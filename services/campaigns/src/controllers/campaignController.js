@@ -1,0 +1,42 @@
+import { z } from 'zod';
+import { parse } from '../lib/errors.js';
+
+const id = z.uuid('Identificador inválido.');
+const campaignBody = z.object({
+  name: z.string().trim().min(2).max(80),
+  system: z.string().trim().min(2).max(40),
+  description: z.string().max(2000).optional(),
+  coverUrl: z.url().optional(),
+});
+const campaignPatch = campaignBody.partial().extend({ status: z.enum(['ativa', 'pausada', 'terminada']).optional() });
+const sessionBody = z.object({ title: z.string().trim().min(2).max(80), scheduledAt: z.iso.datetime({ offset: true }) });
+const noteBody = z.object({ title: z.string().trim().min(1).max(120), body: z.string().max(20000).optional(), campaignId: id.optional() });
+
+export function createCampaignController(s) {
+  const uid = (req) => req.user.id;
+  return {
+    list: async (req, res) => res.json(await s.list(uid(req), parse(z.enum(['mestre', 'jogador']).optional(), req.query.role))),
+    get: async (req, res) => res.json(await s.get(parse(id, req.params.id), uid(req))),
+    create: async (req, res) => res.status(201).json(await s.create(uid(req), parse(campaignBody, req.body))),
+    update: async (req, res) => res.json(await s.update(parse(id, req.params.id), uid(req), parse(campaignPatch, req.body))),
+    remove: async (req, res) => { await s.remove(parse(id, req.params.id), uid(req)); res.status(204).end(); },
+
+    members: async (req, res) => res.json(await s.members(parse(id, req.params.id), uid(req))),
+    membership: async (req, res) => res.json(await s.membership(parse(id, req.params.id), parse(id, req.params.userId), uid(req))),
+    removeMember: async (req, res) => { await s.removeMember(parse(id, req.params.id), parse(id, req.params.userId), uid(req)); res.status(204).end(); },
+    invite: async (req, res) => res.status(201).json(await s.invite(parse(id, req.params.id), uid(req), parse(z.object({ username: z.string().min(2) }), req.body).username, req.token)),
+    join: async (req, res) => res.status(201).json(await s.join(uid(req), parse(z.object({ code: z.string().length(6) }), req.body).code)),
+
+    listSessions: async (req, res) => res.json(await s.listSessions(parse(id, req.params.id), uid(req))),
+    createSession: async (req, res) => res.status(201).json(await s.createSession(parse(id, req.params.id), uid(req), parse(sessionBody, req.body))),
+    updateSession: async (req, res) => res.json(await s.updateSession(parse(id, req.params.sessionId), uid(req), parse(sessionBody.partial(), req.body))),
+    removeSession: async (req, res) => { await s.removeSession(parse(id, req.params.sessionId), uid(req)); res.status(204).end(); },
+    setAttendance: async (req, res) => res.json(await s.setAttendance(parse(id, req.params.sessionId), uid(req), parse(z.object({ status: z.enum(['presente', 'ausente']) }), req.body).status)),
+
+    listNotes: async (req, res) => res.json(await s.listNotes(uid(req), req.query.campaignId ? parse(id, req.query.campaignId) : undefined)),
+    getNote: async (req, res) => res.json(await s.getNote(parse(id, req.params.noteId), uid(req))),
+    createNote: async (req, res) => res.status(201).json(await s.createNote(uid(req), parse(noteBody, req.body))),
+    updateNote: async (req, res) => res.json(await s.updateNote(parse(id, req.params.noteId), uid(req), parse(noteBody.omit({ campaignId: true }).partial(), req.body))),
+    removeNote: async (req, res) => { await s.removeNote(parse(id, req.params.noteId), uid(req)); res.status(204).end(); },
+  };
+}

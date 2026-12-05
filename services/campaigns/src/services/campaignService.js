@@ -1,0 +1,141 @@
+import crypto from 'node:crypto';
+import { config } from '../config.js';
+import { conflict, forbidden, HttpError, notFound } from '../lib/errors.js';
+import { callService } from '../lib/http.js';
+import { publish } from '../lib/events.js';
+
+const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+export const newJoinCode = () => Array.from(crypto.randomBytes(6), (b) => ALPHABET[b % ALPHABET.length]).join('');
+
+/** Regras de negócio das campanhas, membros, sessões e notas. */
+export function createCampaignService({ campaigns, sessions, notes, events = { publish }, http = callService }) {
+  async function requireMember(campaignId, userId) {
+    const campaign = await campaigns.findById(campaignId);
+    if (!campaign) throw notFound('Campanha');
+    const role = await campaigns.getRole(campaignId, userId);
+    if (!role) throw forbidden('Não fazes parte desta campanha.');
+    return { campaign, role };
+  }
+  async function requireMaster(campaignId, userId) {
+    const ctx = await requireMember(campaignId, userId);
+    if (ctx.role !== 'mestre') throw forbidden('Só o mestre pode fazer isto.');
+    return ctx;
+  }
+
+  return {
+    requireMember,
+    list: (userId, role) => campaigns.listForUser(userId, role),
+    async get(id, userId) {
+      const { campaign, role } = await requireMember(id, userId);
+      return { ...campaign, role, members: await campaigns.listMembers(id) };
+    },
+    async create(userId, data) {
+      for (let i = 0; i < 5; i++) {
+        try {
+          return await campaigns.create({ ...data, ownerId: userId, joinCode: newJoinCode() });
+        } catch (err) {
+          if (err.code !== '23505') throw err; // código repetido: tenta outro
+        }
+      }
+      throw new HttpError(500, 'Não foi possível gerar um código de entrada.');
+    },
+    async update(id, userId, data) {
+      await requireMaster(id, userId);
+      return campaigns.update(id, data);
+    },
+    async remove(id, userId) {
+      await requireMaster(id, userId);
+      await campaigns.remove(id);
+    },
+
+    async members(id, userId) {
+      await requireMember(id, userId);
+      return campaigns.listMembers(id);
+    },
+    /** Usado pelo serviço Personagens para confirmar se alguém é membro. */
+    async membership(id, memberId, userId) {
+      await requireMember(id, userId);
+      const role = await campaigns.getRole(id, memberId);
+      if (!role) throw notFound('Membro');
+      return { campaignId: id, userId: memberId, role };
+    },
+    async removeMember(id, memberId, userId) {
+      const { campaign } = await requireMember(id, userId);
+      const isSelf = memberId === userId;
+      if (!isSelf && campaign.ownerId !== userId) throw forbidden('Só o mestre pode remover jogadores.');
+      if (memberId === campaign.ownerId) throw new HttpError(400, 'O mestre não pode sair da própria campanha. Elimina-a em vez disso.');
+      if (!(await campaigns.removeMember(id, memberId))) throw notFound('Membro');
+    },
+
+    /** Convite por nome de utilizador: chamada síncrona ao Auth para confirmar que a pessoa existe. */
+    async invite(id, userId, username, token) {
+      const { campaign } = await requireMaster(id, userId);
+      const res = await http(`${config.authUrl}/api/users/by-username/${encodeURIComponent(username)}`, { token });
+      if (res.status === 404) throw notFound('Utilizador');
+      if (res.status !== 200) throw new HttpError(502, 'Não foi possível confirmar o utilizador.');
+      const invited = res.body;
+      events.publish('convite.criado', { campaignId: id, campaignName: campaign.name, userId: invited.id, joinCode: campaign.joinCode });
+      return { invited, joinCode: campaign.joinCode };
+    },
+    async join(userId, code) {
+      const campaign = await campaigns.findByJoinCode(code.toUpperCase());
+      if (!campaign) throw notFound('Campanha com esse código');
+      if (await campaigns.getRole(campaign.id, userId)) throw conflict('Já fazes parte desta campanha.');
+      await campaigns.addMember(campaign.id, userId, 'jogador');
+      return campaign;
+    },
+
+    async listSessions(id, userId) {
+      await requireMember(id, userId);
+      return sessions.list(id);
+    },
+    async createSession(id, userId, data) {
+      const { campaign } = await requireMaster(id, userId);
+      const session = await sessions.create(id, data);
+      events.publish('sessao.agendada', { campaignId: id, campaignName: campaign.name, sessionId: session.id, title: session.title, scheduledAt: session.scheduledAt });
+      return session;
+    },
+    async updateSession(sessionId, userId, data) {
+      const session = await sessions.findById(sessionId);
+      if (!session) throw notFound('Sessão');
+      await requireMaster(session.campaignId, userId);
+      return sessions.update(sessionId, data);
+    },
+    async removeSession(sessionId, userId) {
+      const session = await sessions.findById(sessionId);
+      if (!session) throw notFound('Sessão');
+      await requireMaster(session.campaignId, userId);
+      await sessions.remove(sessionId);
+    },
+    async setAttendance(sessionId, userId, status) {
+      const session = await sessions.findById(sessionId);
+      if (!session) throw notFound('Sessão');
+      await requireMember(session.campaignId, userId);
+      await sessions.setAttendance(sessionId, userId, status);
+      return { sessionId, userId, status };
+    },
+
+    listNotes: (userId, campaignId) => notes.list(userId, campaignId),
+    async getNote(id, userId) {
+      const note = await notes.findById(id);
+      if (!note) throw notFound('Nota');
+      if (note.ownerId !== userId) throw forbidden();
+      return note;
+    },
+    async createNote(userId, data) {
+      if (data.campaignId) await requireMember(data.campaignId, userId);
+      return notes.create(userId, data);
+    },
+    async updateNote(id, userId, data) {
+      await this.getNote(id, userId);
+      return notes.update(id, data);
+    },
+    async removeNote(id, userId) {
+      await this.getNote(id, userId);
+      await notes.remove(id);
+    },
+
+    /** Consistência eventual: quando o Auth elimina uma conta, apagamos os dados dessa pessoa. */
+    onUserDeleted: (userId) => campaigns.removeUserEverywhere(userId),
+  };
+}

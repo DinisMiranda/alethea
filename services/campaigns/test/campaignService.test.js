@@ -1,0 +1,50 @@
+import { describe, expect, it, vi } from 'vitest';
+import { createCampaignService, newJoinCode } from '../src/services/campaignService.js';
+
+function memory() {
+  const camps = new Map();
+  const members = [];
+  const campaigns = {
+    create: async (d) => { const c = { id: `c${camps.size + 1}`, ...d }; camps.set(c.id, c); members.push({ campaignId: c.id, userId: d.ownerId, role: 'mestre' }); return c; },
+    findById: async (id) => camps.get(id) ?? null,
+    findByJoinCode: async (code) => [...camps.values()].find((c) => c.joinCode === code) ?? null,
+    getRole: async (cid, uid) => members.find((m) => m.campaignId === cid && m.userId === uid)?.role ?? null,
+    addMember: async (cid, uid, role) => { members.push({ campaignId: cid, userId: uid, role }); },
+    listMembers: async (cid) => members.filter((m) => m.campaignId === cid),
+  };
+  const sessions = { create: async (cid, d) => ({ id: 's1', campaignId: cid, ...d }) };
+  return { campaigns, sessions, notes: {} };
+}
+
+describe('campaignService', () => {
+  it('gera códigos de 6 caracteres sem letras ambíguas', () => {
+    const code = newJoinCode();
+    expect(code).toMatch(/^[A-HJ-NP-Z2-9]{6}$/);
+  });
+
+  it('quem cria fica mestre e um jogador entra pelo código', async () => {
+    const s = createCampaignService({ ...memory(), events: { publish: vi.fn() } });
+    const c = await s.create('rita', { name: 'A última profecia', system: 'Ordem Paranormal' });
+    await s.join('tiago', c.joinCode.toLowerCase());
+    const full = await s.get(c.id, 'tiago');
+    expect(full.role).toBe('jogador');
+    expect(full.members).toHaveLength(2);
+  });
+
+  it('só o mestre agenda sessões, e isso publica sessao.agendada', async () => {
+    const events = { publish: vi.fn() };
+    const s = createCampaignService({ ...memory(), events });
+    const c = await s.create('rita', { name: 'Mesa', system: 'D&D 5e' });
+    await s.join('tiago', c.joinCode);
+    await expect(s.createSession(c.id, 'tiago', { title: 'Sessão 1', scheduledAt: '2026-12-12T21:00:00Z' })).rejects.toMatchObject({ status: 403 });
+    await s.createSession(c.id, 'rita', { title: 'Sessão 1', scheduledAt: '2026-12-12T21:00:00Z' });
+    expect(events.publish).toHaveBeenCalledWith('sessao.agendada', expect.objectContaining({ campaignId: c.id }));
+  });
+
+  it('convite falha com 404 se o Auth não conhecer o utilizador', async () => {
+    const http = vi.fn().mockResolvedValue({ status: 404, body: null });
+    const s = createCampaignService({ ...memory(), http, events: { publish: vi.fn() } });
+    const c = await s.create('rita', { name: 'Mesa', system: 'D&D 5e' });
+    await expect(s.invite(c.id, 'rita', 'fantasma', 'tok')).rejects.toMatchObject({ status: 404 });
+  });
+});
