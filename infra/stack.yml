@@ -1,0 +1,154 @@
+# Docker Swarm: docker stack deploy -c infra/stack.yml alethea
+# As imagens são construídas e enviadas para o registo local por scripts/deploy-swarm.sh.
+#
+# Alta disponibilidade
+# - Gateway e serviços com 2+ réplicas: o routing mesh distribui os pedidos e, se uma réplica
+#   falhar, o Swarm deixa de lhe enviar tráfego e cria outra (restart_policy + healthcheck).
+# - Atualizações sem paragem: start-first, uma réplica de cada vez, rollback automático.
+# - Os serviços não guardam estado em memória, por isso escalam com
+#   "docker service scale alethea_dice=5" sem mudar configuração.
+# - Bases de dados: um volume por serviço (database per service). A replicação das bases de
+#   dados (replica set do MongoDB, réplica do PostgreSQL) está descrita no relatório final.
+
+
+x-service-deploy: &service-deploy
+  replicas: 2
+  restart_policy: { condition: any, delay: 3s }
+  update_config: { parallelism: 1, delay: 5s, order: start-first, failure_action: rollback }
+  rollback_config: { parallelism: 1, order: start-first }
+  resources:
+    limits: { cpus: "0.50", memory: 256M }
+
+x-node-env: &node-env
+  LOG_LEVEL: info
+  RABBITMQ_URL: amqp://alethea:alethea@rabbitmq:5672
+  JWT_PUBLIC_KEY_FILE: /run/secrets/jwt_public
+
+x-logging: &logging
+  driver: json-file
+  options: { max-size: "10m", max-file: "3", tag: "{{.Name}}" }
+
+services:
+  gateway:
+    image: ${REGISTRY:-127.0.0.1:5000}/alethea-gateway:latest
+    ports: ["8080:8080"]
+    networks: [backend]
+    logging: *logging
+    deploy:
+      <<: *service-deploy
+      resources: { limits: { cpus: "0.25", memory: 64M } }
+
+  auth:
+    image: ${REGISTRY:-127.0.0.1:5000}/alethea-auth:latest
+    environment:
+      <<: *node-env
+      DATABASE_URL: postgres://alethea:alethea@auth-db:5432/auth
+      JWT_PRIVATE_KEY_FILE: /run/secrets/jwt_private
+    secrets: [jwt_private, jwt_public]
+    networks: [backend]
+    logging: *logging
+    deploy: *service-deploy
+
+  campaigns:
+    image: ${REGISTRY:-127.0.0.1:5000}/alethea-campaigns:latest
+    environment:
+      <<: *node-env
+      DATABASE_URL: postgres://alethea:alethea@campaigns-db:5432/campaigns
+      AUTH_URL: http://auth:3000
+    secrets: [jwt_public]
+    networks: [backend]
+    logging: *logging
+    deploy: *service-deploy
+
+  characters:
+    image: ${REGISTRY:-127.0.0.1:5000}/alethea-characters:latest
+    environment:
+      <<: *node-env
+      MONGO_URL: mongodb://characters-db:27017/characters
+      CAMPAIGNS_URL: http://campaigns:3000
+    secrets: [jwt_public]
+    networks: [backend]
+    logging: *logging
+    deploy: *service-deploy
+
+  dice:
+    image: ${REGISTRY:-127.0.0.1:5000}/alethea-dice:latest
+    environment:
+      LOG_LEVEL: INFO
+      DATABASE_URL: postgresql://alethea:alethea@dice-db:5432/dice
+      RABBITMQ_URL: amqp://alethea:alethea@rabbitmq:5672
+      JWT_PUBLIC_KEY_FILE: /run/secrets/jwt_public
+      CHARACTERS_URL: http://characters:3000
+    secrets: [jwt_public]
+    networks: [backend]
+    logging: *logging
+    deploy:
+      <<: *service-deploy
+      replicas: 3
+
+  notifications:
+    image: ${REGISTRY:-127.0.0.1:5000}/alethea-notifications:latest
+    environment:
+      <<: *node-env
+      MONGO_URL: mongodb://notifications-db:27017/notifications
+      CAMPAIGNS_URL: http://campaigns:3000
+    secrets: [jwt_public]
+    networks: [backend]
+    logging: *logging
+    deploy: *service-deploy
+
+  auth-db:
+    image: postgres:17-alpine
+    environment: { POSTGRES_USER: alethea, POSTGRES_PASSWORD: alethea, POSTGRES_DB: auth }
+    volumes: [auth-data:/var/lib/postgresql/data]
+    networks: [backend]
+    deploy: { replicas: 1, restart_policy: { condition: any } }
+
+  campaigns-db:
+    image: postgres:17-alpine
+    environment: { POSTGRES_USER: alethea, POSTGRES_PASSWORD: alethea, POSTGRES_DB: campaigns }
+    volumes: [campaigns-data:/var/lib/postgresql/data]
+    networks: [backend]
+    deploy: { replicas: 1, restart_policy: { condition: any } }
+
+  dice-db:
+    image: postgres:17-alpine
+    environment: { POSTGRES_USER: alethea, POSTGRES_PASSWORD: alethea, POSTGRES_DB: dice }
+    volumes: [dice-data:/var/lib/postgresql/data]
+    networks: [backend]
+    deploy: { replicas: 1, restart_policy: { condition: any } }
+
+  characters-db:
+    image: mongo:8
+    volumes: [characters-data:/data/db]
+    networks: [backend]
+    deploy: { replicas: 1, restart_policy: { condition: any } }
+
+  notifications-db:
+    image: mongo:8
+    volumes: [notifications-data:/data/db]
+    networks: [backend]
+    deploy: { replicas: 1, restart_policy: { condition: any } }
+
+  rabbitmq:
+    image: rabbitmq:4-management-alpine
+    environment: { RABBITMQ_DEFAULT_USER: alethea, RABBITMQ_DEFAULT_PASS: alethea }
+    ports: ["15672:15672"]
+    networks: [backend]
+    deploy: { replicas: 1, restart_policy: { condition: any } }
+
+networks:
+  backend:
+    driver: overlay
+    attachable: true
+
+secrets:
+  jwt_private: { file: ./secrets/jwt_private.pem }
+  jwt_public: { file: ./secrets/jwt_public.pem }
+
+volumes:
+  auth-data:
+  campaigns-data:
+  dice-data:
+  characters-data:
+  notifications-data:

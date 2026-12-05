@@ -1,0 +1,112 @@
+# Ambiente de desenvolvimento: um contentor por serviço e por base de dados.
+# Para produção / demonstração de alta disponibilidade, ver stack.yml (Docker Swarm).
+name: alethea
+
+x-node-env: &node-env
+  LOG_LEVEL: ${LOG_LEVEL:-info}
+  RABBITMQ_URL: amqp://${RABBITMQ_USER:-alethea}:${RABBITMQ_PASSWORD:-alethea}@rabbitmq:5672
+  JWT_PUBLIC_KEY_FILE: /run/secrets/jwt_public
+
+x-pg-health: &pg-health
+  test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-alethea}"]
+  interval: 5s
+  retries: 10
+
+services:
+  gateway:
+    build: ../gateway
+    ports: ["8080:8080"]
+    depends_on: [auth, campaigns, characters, dice, notifications]
+
+  auth:
+    build: ../services/auth
+    environment:
+      <<: *node-env
+      DATABASE_URL: postgres://${POSTGRES_USER:-alethea}:${POSTGRES_PASSWORD:-alethea}@auth-db:5432/auth
+      JWT_PRIVATE_KEY_FILE: /run/secrets/jwt_private
+    secrets: [jwt_private, jwt_public]
+    depends_on: { auth-db: { condition: service_healthy }, rabbitmq: { condition: service_healthy } }
+
+  campaigns:
+    build: ../services/campaigns
+    environment:
+      <<: *node-env
+      DATABASE_URL: postgres://${POSTGRES_USER:-alethea}:${POSTGRES_PASSWORD:-alethea}@campaigns-db:5432/campaigns
+      AUTH_URL: http://auth:3000
+    secrets: [jwt_public]
+    depends_on: { campaigns-db: { condition: service_healthy }, rabbitmq: { condition: service_healthy } }
+
+  characters:
+    build: ../services/characters
+    environment:
+      <<: *node-env
+      MONGO_URL: mongodb://characters-db:27017/characters
+      CAMPAIGNS_URL: http://campaigns:3000
+    secrets: [jwt_public]
+    depends_on: { characters-db: { condition: service_started }, rabbitmq: { condition: service_healthy } }
+
+  dice:
+    build: ../services/dice
+    environment:
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      DATABASE_URL: postgresql://${POSTGRES_USER:-alethea}:${POSTGRES_PASSWORD:-alethea}@dice-db:5432/dice
+      RABBITMQ_URL: amqp://${RABBITMQ_USER:-alethea}:${RABBITMQ_PASSWORD:-alethea}@rabbitmq:5672
+      JWT_PUBLIC_KEY_FILE: /run/secrets/jwt_public
+      CHARACTERS_URL: http://characters:3000
+    secrets: [jwt_public]
+    depends_on: { dice-db: { condition: service_healthy }, rabbitmq: { condition: service_healthy } }
+
+  notifications:
+    build: ../services/notifications
+    environment:
+      <<: *node-env
+      MONGO_URL: mongodb://notifications-db:27017/notifications
+      CAMPAIGNS_URL: http://campaigns:3000
+    secrets: [jwt_public]
+    depends_on: { notifications-db: { condition: service_started }, rabbitmq: { condition: service_healthy } }
+
+  auth-db:
+    image: postgres:17-alpine
+    environment: { POSTGRES_USER: "${POSTGRES_USER:-alethea}", POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:-alethea}", POSTGRES_DB: auth }
+    volumes: [auth-data:/var/lib/postgresql/data]
+    healthcheck: *pg-health
+
+  campaigns-db:
+    image: postgres:17-alpine
+    environment: { POSTGRES_USER: "${POSTGRES_USER:-alethea}", POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:-alethea}", POSTGRES_DB: campaigns }
+    volumes: [campaigns-data:/var/lib/postgresql/data]
+    healthcheck: *pg-health
+
+  dice-db:
+    image: postgres:17-alpine
+    environment: { POSTGRES_USER: "${POSTGRES_USER:-alethea}", POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:-alethea}", POSTGRES_DB: dice }
+    volumes: [dice-data:/var/lib/postgresql/data]
+    healthcheck: *pg-health
+
+  characters-db:
+    image: mongo:8
+    volumes: [characters-data:/data/db]
+
+  notifications-db:
+    image: mongo:8
+    volumes: [notifications-data:/data/db]
+
+  rabbitmq:
+    image: rabbitmq:4-management-alpine
+    environment: { RABBITMQ_DEFAULT_USER: "${RABBITMQ_USER:-alethea}", RABBITMQ_DEFAULT_PASS: "${RABBITMQ_PASSWORD:-alethea}" }
+    ports: ["15672:15672"]
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 5s
+      retries: 20
+
+secrets:
+  jwt_private: { file: ./secrets/jwt_private.pem }
+  jwt_public: { file: ./secrets/jwt_public.pem }
+
+volumes:
+  auth-data:
+  campaigns-data:
+  dice-data:
+  characters-data:
+  notifications-data:
