@@ -24,12 +24,12 @@ const items = {
 export function createCharacterController(s) {
   const uid = (req) => req.user.id;
   return {
-    list: async (req, res) => res.json(await s.list(uid(req), req.query.campaignId ? parse(z.uuid(), req.query.campaignId) : undefined)),
-    get: async (req, res) => res.json(await s.get(req.params.id, uid(req))),
+    list: async (req, res) => res.json(await s.list(uid(req), req.query.campaignId ? parse(z.uuid(), req.query.campaignId) : undefined, req.token)),
+    get: async (req, res) => res.json(await s.get(req.params.id, uid(req), req.token)),
     create: async (req, res) => res.status(201).json(await s.create(uid(req), parse(body, req.body), req.token)),
     update: async (req, res) => res.json(await s.update(req.params.id, uid(req), parse(body.partial(), req.body), req.token)),
     remove: async (req, res) => { await s.remove(req.params.id, uid(req)); res.status(204).end(); },
-    listItems: async (req, res) => res.json(await s.listItems(req.params.id, uid(req), req.params.list)),
+    listItems: async (req, res) => res.json(await s.listItems(req.params.id, uid(req), req.params.list, req.token)),
     addItem: async (req, res) => {
       const schema = items[req.params.list];
       res.status(201).json(await s.addItem(req.params.id, uid(req), req.params.list, schema ? parse(schema, req.body) : req.body));

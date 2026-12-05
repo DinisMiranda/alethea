@@ -16,16 +16,23 @@ export function createCharacterService({ characters, http = callService }) {
   async function assertMember(campaignId, userId, token) {
     const res = await http(`${config.campaignsUrl}/api/campaigns/${campaignId}/members/${userId}`, { token });
     if (res.status === 200) return;
-    if (res.status === 403 || res.status === 404) throw forbidden('Só podes juntar personagens a campanhas onde estás.');
+    if (res.status === 403 || res.status === 404) throw forbidden('Não fazes parte desta campanha.');
     throw new HttpError(502, 'Não foi possível confirmar a campanha.');
   }
 
   return {
-    list: (userId, campaignId) => characters.list(campaignId ? { campaignId } : { ownerId: userId }),
-    async get(id, userId) {
+    async list(userId, campaignId, token) {
+      if (!campaignId) return characters.list({ ownerId: userId });
+      await assertMember(campaignId, userId, token);
+      return characters.list({ campaignId });
+    },
+    /** O dono vê sempre a ficha; os outros só se forem membros da campanha onde ela está. */
+    async get(id, userId, token) {
       const c = await characters.findById(id);
       if (!c) throw notFound('Personagem');
-      if (c.ownerId !== userId && !c.campaignId) throw forbidden();
+      if (c.ownerId === userId) return c;
+      if (!c.campaignId) throw forbidden('Esta personagem não é tua.');
+      await assertMember(c.campaignId, userId, token);
       return c;
     },
     async create(userId, data, token) {
@@ -41,9 +48,9 @@ export function createCharacterService({ characters, http = callService }) {
       await owned(id, userId);
       await characters.remove(id);
     },
-    async listItems(id, userId, field) {
+    async listItems(id, userId, field, token) {
       if (!LISTS.includes(field)) throw notFound('Lista');
-      return (await this.get(id, userId))[field];
+      return (await this.get(id, userId, token))[field];
     },
     async addItem(id, userId, field, item) {
       if (!LISTS.includes(field)) throw notFound('Lista');

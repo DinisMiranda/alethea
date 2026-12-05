@@ -45,8 +45,8 @@ const mapEntries = (m) => (m instanceof Map ? [...m.entries()] : Object.entries(
 export function createResolvers(service) {
   return {
     Query: {
-      characters: (_, { campaignId }, ctx) => service.list(ctx.user.id, campaignId),
-      character: (_, { id }, ctx) => service.get(id, ctx.user.id),
+      characters: (_, { campaignId }, ctx) => service.list(ctx.user.id, campaignId, ctx.token),
+      character: (_, { id }, ctx) => service.get(id, ctx.user.id, ctx.token),
     },
     Mutation: {
       setResource: (_, { id, key, atual }, ctx) => service.setResource(id, ctx.user.id, key, atual),
