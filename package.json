@@ -5,10 +5,7 @@
   "workspaces": [
     "apps/*",
     "packages/*",
-    "services/auth",
-    "services/campaigns",
-    "services/characters",
-    "services/notifications"
+    "services/*"
   ],
   "scripts": {
     "mobile": "npm --workspace apps/mobile run start",
