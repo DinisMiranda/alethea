@@ -1,0 +1,44 @@
+import mongoose from 'mongoose';
+
+const resource = new mongoose.Schema({ atual: { type: Number, required: true }, maximo: { type: Number, required: true } }, { _id: false });
+const skill = new mongoose.Schema({ nome: { type: String, required: true }, atributo: String, bonus: { type: Number, default: 0 }, treinada: { type: Boolean, default: false } });
+const ritual = new mongoose.Schema({ nome: { type: String, required: true }, circulo: Number, custo: String, formulas: { type: Map, of: String }, descricao: String });
+const weapon = new mongoose.Schema({ nome: { type: String, required: true }, dano: String, critico: String, alcance: String, tipo: String });
+
+/**
+ * Uma ficha por documento. Cada sistema de jogo tem campos diferentes:
+ * os comuns estão tipados e o resto vai em "extra", sem obrigar a mudar o esquema.
+ */
+const characterSchema = new mongoose.Schema(
+  {
+    ownerId: { type: String, required: true, index: true },
+    campaignId: { type: String, index: true },
+    system: { type: String, required: true, default: 'ordem-paranormal' },
+    name: { type: String, required: true, trim: true, maxlength: 60 },
+    avatarUrl: String,
+    origin: String,
+    class: String,
+    level: { type: Number, default: 5 },
+    attributes: { type: Map, of: Number, default: {} },
+    resources: { pv: resource, pe: resource, san: resource },
+    skills: [skill],
+    rituals: [ritual],
+    weapons: [weapon],
+    inventory: [{ nome: String, quantidade: { type: Number, default: 1 }, _id: false }],
+    extra: { type: mongoose.Schema.Types.Mixed, default: {} },
+  },
+  { timestamps: true, toJSON: { virtuals: true, versionKey: false, transform: (_, r) => { r.id = r._id.toString(); delete r._id; return r; } } },
+);
+
+export const Character = mongoose.model('Character', characterSchema);
+
+export const characterModel = {
+  list: (filter) => Character.find(filter).sort({ updatedAt: -1 }),
+  findById: (id) => (mongoose.isValidObjectId(id) ? Character.findById(id) : null),
+  create: (data) => Character.create(data),
+  update: (id, data) => Character.findByIdAndUpdate(id, { $set: data }, { new: true, runValidators: true }),
+  remove: (id) => Character.findByIdAndDelete(id),
+  pushItem: (id, field, item) => Character.findByIdAndUpdate(id, { $push: { [field]: item } }, { new: true, runValidators: true }),
+  pullItem: (id, field, itemId) => Character.findByIdAndUpdate(id, { $pull: { [field]: { _id: itemId } } }, { new: true }),
+  removeByOwner: (ownerId) => Character.deleteMany({ ownerId }),
+};

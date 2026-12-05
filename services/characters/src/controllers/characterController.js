@@ -1,0 +1,40 @@
+import { z } from 'zod';
+import { parse } from '../lib/errors.js';
+
+const resource = z.object({ atual: z.number().int().min(0), maximo: z.number().int().min(1) });
+const body = z.object({
+  name: z.string().trim().min(1).max(60),
+  system: z.string().min(2).max(40).optional(),
+  campaignId: z.uuid().optional(),
+  avatarUrl: z.url().optional(),
+  origin: z.string().max(60).optional(),
+  class: z.string().max(60).optional(),
+  level: z.number().int().min(1).max(99).optional(),
+  attributes: z.record(z.string(), z.number().int()).optional(),
+  resources: z.object({ pv: resource, pe: resource, san: resource }).partial().optional(),
+  inventory: z.array(z.object({ nome: z.string(), quantidade: z.number().int().min(1).default(1) })).optional(),
+  extra: z.record(z.string(), z.unknown()).optional(),
+});
+const items = {
+  skills: z.object({ nome: z.string().min(1), atributo: z.string().optional(), bonus: z.number().int().default(0), treinada: z.boolean().default(false) }),
+  rituals: z.object({ nome: z.string().min(1), circulo: z.number().int().min(1).max(5).optional(), custo: z.string().optional(), formulas: z.record(z.string(), z.string()).optional(), descricao: z.string().optional() }),
+  weapons: z.object({ nome: z.string().min(1), dano: z.string().optional(), critico: z.string().optional(), alcance: z.string().optional(), tipo: z.string().optional() }),
+};
+
+export function createCharacterController(s) {
+  const uid = (req) => req.user.id;
+  return {
+    list: async (req, res) => res.json(await s.list(uid(req), req.query.campaignId ? parse(z.uuid(), req.query.campaignId) : undefined)),
+    get: async (req, res) => res.json(await s.get(req.params.id, uid(req))),
+    create: async (req, res) => res.status(201).json(await s.create(uid(req), parse(body, req.body), req.token)),
+    update: async (req, res) => res.json(await s.update(req.params.id, uid(req), parse(body.partial(), req.body), req.token)),
+    remove: async (req, res) => { await s.remove(req.params.id, uid(req)); res.status(204).end(); },
+    listItems: async (req, res) => res.json(await s.listItems(req.params.id, uid(req), req.params.list)),
+    addItem: async (req, res) => {
+      const schema = items[req.params.list];
+      res.status(201).json(await s.addItem(req.params.id, uid(req), req.params.list, schema ? parse(schema, req.body) : req.body));
+    },
+    removeItem: async (req, res) => { await s.removeItem(req.params.id, uid(req), req.params.list, req.params.itemId); res.status(204).end(); },
+    setResource: async (req, res) => res.json(await s.setResource(req.params.id, uid(req), parse(z.enum(['pv', 'pe', 'san']), req.params.key), parse(z.object({ atual: z.number().int() }), req.body).atual)),
+  };
+}
