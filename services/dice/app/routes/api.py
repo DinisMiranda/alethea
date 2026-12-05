@@ -24,9 +24,9 @@ async def history(campaignId: str | None = None, limit: int = Query(default=30, 
     return await s.history(user, campaignId, limit)
 
 
-@router.get("/rolls/{roll_id}", summary="Ver um lançamento")
+@router.get("/rolls/{roll_id}", summary="Ver um lançamento (meu ou de uma campanha onde estou)")
 async def get_roll(roll_id: str, user: CurrentUser = Depends(require_user), s=Depends(service)):
-    return await s.get(roll_id)
+    return await s.get(user, roll_id)
 
 
 @router.delete("/rolls/{roll_id}", status_code=204, summary="Apagar um lançamento meu")

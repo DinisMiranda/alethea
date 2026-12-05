@@ -72,6 +72,7 @@ Usada quando a resposta é precisa para responder ao utilizador:
 | campaigns | auth `GET /api/users/by-username/:u` | Encontrar o utilizador a convidar |
 | characters | campaigns `GET /api/campaigns/:id/members/:userId` | Confirmar que o utilizador pertence à campanha da ficha |
 | dice | characters `POST /api/characters/graphql` | Ler atributo e perícia para lançar a partir da ficha |
+| dice | campaigns `GET /api/campaigns/:id/members/:userId` | Confirmar que quem lança ou vê lançamentos de uma campanha é membro |
 | notifications | campaigns `GET /internal/campaigns/:id/members` | Saber a quem enviar o aviso |
 
 Todas as chamadas têm **timeout de 2 s e um retry**. Se o outro serviço não responder, o pedido falha com `503` e uma mensagem clara, em vez de ficar pendurado. As rotas `/internal/*` não passam no gateway (devolve 404), só são acessíveis dentro da rede dos serviços.

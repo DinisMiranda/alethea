@@ -79,6 +79,7 @@ services:
       RABBITMQ_URL: amqp://alethea:alethea@rabbitmq:5672
       JWT_PUBLIC_KEY_FILE: /run/secrets/jwt_public
       CHARACTERS_URL: http://characters:3000
+      CAMPAIGNS_URL: http://campaigns:3000
     secrets: [jwt_public]
     networks: [backend]
     logging: *logging

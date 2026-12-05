@@ -12,6 +12,7 @@ class Config:
     jwt_public_key: str | None = os.getenv("JWT_PUBLIC_KEY")
     jwt_public_key_file: str | None = os.getenv("JWT_PUBLIC_KEY_FILE")
     characters_url: str = os.getenv("CHARACTERS_URL", "http://characters:3000")
+    campaigns_url: str = os.getenv("CAMPAIGNS_URL", "http://campaigns:3000")
 
 
 config = Config()
