@@ -14,7 +14,6 @@ from dataclasses import dataclass, field
 
 TERM = re.compile(r"([+-]?)(?:(\d*)d(\d+)(?:(kh|kl)(\d+))?|(\d+))", re.IGNORECASE)
 MAX_DICE = 100
-MAX_SIDES = 1000
 ALLOWED_SIDES = {2, 3, 4, 6, 8, 10, 12, 20, 100}
 
 
@@ -65,8 +64,9 @@ def parse_and_roll(expression: str, rng: random.Random | None = None) -> RollRes
             n, s = int(count or 1), int(sides)
             if not 1 <= n <= MAX_DICE:
                 raise DiceError(f"Podes lançar entre 1 e {MAX_DICE} dados de cada vez.")
-            if s not in ALLOWED_SIDES or s > MAX_SIDES:
-                raise DiceError(f"O d{s} não existe. Usa d4, d6, d8, d10, d12, d20 ou d100.")
+            if s not in ALLOWED_SIDES:
+                validos = ", ".join(f"d{x}" for x in sorted(ALLOWED_SIDES))
+                raise DiceError(f"O d{s} não existe. Usa {validos}.")
             rolls = [rng.randint(1, s) for _ in range(n)]
             kept = rolls
             if keep:
