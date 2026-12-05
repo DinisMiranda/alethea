@@ -1,0 +1,23 @@
+{
+  "name": "alethea",
+  "private": true,
+  "description": "Alethea — app para acompanhar sessões de RPG de mesa (CMU) com backend em microserviços (SIC).",
+  "workspaces": [
+    "apps/*",
+    "packages/*",
+    "services/auth",
+    "services/campaigns",
+    "services/characters",
+    "services/notifications"
+  ],
+  "scripts": {
+    "mobile": "npm --workspace apps/mobile run start",
+    "lint": "npm run lint --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present",
+    "dev:backend": "docker compose -f infra/docker-compose.yml up --build"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

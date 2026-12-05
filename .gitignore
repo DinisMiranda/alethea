@@ -1,0 +1,40 @@
+# Dependências
+node_modules/
+.pnp.*
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Builds e caches
+dist/
+build/
+.expo/
+.expo-shared/
+web-build/
+coverage/
+.pytest_cache/
+.turbo/
+
+# Ambiente
+.env
+.env.*
+!.env.example
+
+# Sistema e editores
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
+*.log
+npm-debug.log*
+
+# Expo / nativo
+ios/
+android/
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
