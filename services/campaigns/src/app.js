@@ -24,6 +24,11 @@ export function createApp({ service, health = async () => true }) {
   app.get('/api/campaigns/openapi.json', (req, res) => res.json(openapi));
 
   const routes = createRoutes(createCampaignController(service));
+  // Endpoint interno (rede overlay): o gateway não o expõe. Usado pelo serviço Notificações.
+  app.get('/internal/campaigns/:id/members', async (req, res, next) => {
+    try { res.json(await service.internalMembers(req.params.id)); } catch (err) { next(err); }
+  });
+
   app.use('/api/campaigns', routes.campaigns);
   app.use('/api/sessions', routes.sessions);
   app.use('/api/notes', routes.notes);

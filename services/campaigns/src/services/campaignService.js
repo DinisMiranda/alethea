@@ -52,6 +52,8 @@ export function createCampaignService({ campaigns, sessions, notes, events = { p
       await requireMember(id, userId);
       return campaigns.listMembers(id);
     },
+    /** Só para a rede interna (Notificações): não verifica o token. */
+    internalMembers: (id) => campaigns.listMembers(id),
     /** Usado pelo serviço Personagens para confirmar se alguém é membro. */
     async membership(id, memberId, userId) {
       await requireMember(id, userId);
