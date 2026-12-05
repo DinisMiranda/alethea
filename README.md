@@ -82,10 +82,30 @@ alethea/
 
 ```bash
 cp infra/.env.example infra/.env
+./infra/scripts/gerar-chaves.sh   # chaves RS256 do JWT (só da primeira vez)
 npm run dev:backend
 ```
 
-O gateway fica em `http://localhost:8080`. Cada serviço tem a documentação Swagger em `http://localhost:8080/api/<serviço>/docs`.
+O gateway fica em `http://localhost:8080` e o painel do RabbitMQ em `http://localhost:15672`.
+
+| Serviço | Swagger |
+|---|---|
+| Auth | http://localhost:8080/api/auth/docs |
+| Campanhas | http://localhost:8080/api/campaigns/docs |
+| Personagens | http://localhost:8080/api/characters/docs (GraphQL em `/api/characters/graphql`) |
+| Dados | http://localhost:8080/api/dice/docs |
+| Notificações | http://localhost:8080/api/notifications/docs |
+
+Para testar todos os pedidos de uma vez, usa a coleção em [`postman/`](postman).
+
+### Docker Swarm
+
+```bash
+./infra/scripts/deploy-swarm.sh
+docker stack services alethea
+```
+
+O script inicia o Swarm (se for preciso), constrói as imagens, envia-as para um registo local e faz o deploy de `infra/stack.yml`, com 2 réplicas do gateway e de cada serviço e 3 do serviço de dados.
 
 ### App
 
