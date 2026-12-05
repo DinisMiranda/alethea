@@ -5,11 +5,11 @@ function memory() {
   const camps = new Map();
   const members = [];
   const campaigns = {
-    create: async (d) => { const c = { id: `c${camps.size + 1}`, ...d }; camps.set(c.id, c); members.push({ campaignId: c.id, userId: d.ownerId, role: 'mestre' }); return c; },
+    create: async (d) => { const c = { id: `c${camps.size + 1}`, ...d }; camps.set(c.id, c); members.push({ campaignId: c.id, userId: d.ownerId, role: 'mestre', username: d.ownerUsername }); return c; },
     findById: async (id) => camps.get(id) ?? null,
     findByJoinCode: async (code) => [...camps.values()].find((c) => c.joinCode === code) ?? null,
     getRole: async (cid, uid) => members.find((m) => m.campaignId === cid && m.userId === uid)?.role ?? null,
-    addMember: async (cid, uid, role) => { members.push({ campaignId: cid, userId: uid, role }); },
+    addMember: async (cid, uid, role, username) => { members.push({ campaignId: cid, userId: uid, role, username }); },
     listMembers: async (cid) => members.filter((m) => m.campaignId === cid),
   };
   const sessions = { create: async (cid, d) => ({ id: 's1', campaignId: cid, ...d }) };
@@ -29,6 +29,16 @@ describe('campaignService', () => {
     const full = await s.get(c.id, 'tiago');
     expect(full.role).toBe('jogador');
     expect(full.members).toHaveLength(2);
+  });
+
+  it('guarda as regras da casa e o nome de quem entra', async () => {
+    const s = createCampaignService({ ...memory(), events: { publish: vi.fn() } });
+    const rules = [{ texto: 'Crítico com dano máximo', ativa: true }];
+    const c = await s.create('rita', { name: 'Mesa', system: 'D&D 5e', houseRules: rules }, 'rita.m');
+    await s.join('tiago', c.joinCode, 'tiago.rola');
+    const full = await s.get(c.id, 'rita');
+    expect(full.houseRules).toEqual(rules);
+    expect(full.members.map((m) => m.username)).toEqual(['rita.m', 'tiago.rola']);
   });
 
   it('só o mestre agenda sessões, e isso publica sessao.agendada', async () => {

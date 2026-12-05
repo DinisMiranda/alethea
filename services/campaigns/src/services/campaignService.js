@@ -29,10 +29,10 @@ export function createCampaignService({ campaigns, sessions, notes, events = { p
       const { campaign, role } = await requireMember(id, userId);
       return { ...campaign, role, members: await campaigns.listMembers(id) };
     },
-    async create(userId, data) {
+    async create(userId, data, username) {
       for (let i = 0; i < 5; i++) {
         try {
-          return await campaigns.create({ ...data, ownerId: userId, joinCode: newJoinCode() });
+          return await campaigns.create({ ...data, ownerId: userId, ownerUsername: username, joinCode: newJoinCode() });
         } catch (err) {
           if (err.code !== '23505') throw err; // código repetido: tenta outro
         }
@@ -79,11 +79,11 @@ export function createCampaignService({ campaigns, sessions, notes, events = { p
       events.publish('convite.criado', { campaignId: id, campaignName: campaign.name, userId: invited.id, joinCode: campaign.joinCode });
       return { invited, joinCode: campaign.joinCode };
     },
-    async join(userId, code) {
+    async join(userId, code, username) {
       const campaign = await campaigns.findByJoinCode(code.toUpperCase());
       if (!campaign) throw notFound('Campanha com esse código');
       if (await campaigns.getRole(campaign.id, userId)) throw conflict('Já fazes parte desta campanha.');
-      await campaigns.addMember(campaign.id, userId, 'jogador');
+      await campaigns.addMember(campaign.id, userId, 'jogador', username);
       return campaign;
     },
 

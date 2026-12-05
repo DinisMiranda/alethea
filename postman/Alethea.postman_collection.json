@@ -392,7 +392,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"A Ordem do Véu\",\n  \"system\": \"Ordem Paranormal\",\n  \"description\": \"Campanha de teste\"\n}",
+              "raw": "{\n  \"name\": \"A Ordem do Véu\",\n  \"system\": \"Ordem Paranormal\",\n  \"description\": \"Campanha de teste\",\n  \"houseRules\": [\n    {\n      \"texto\": \"Crítico com dano máximo\",\n      \"ativa\": true\n    },\n    {\n      \"texto\": \"Rolagens do mestre escondidas\",\n      \"ativa\": false\n    }\n  ]\n}",
               "options": {
                 "raw": {
                   "language": "json"

@@ -7,6 +7,7 @@ const campaignBody = z.object({
   system: z.string().trim().min(2).max(40),
   description: z.string().max(2000).optional(),
   coverUrl: z.url().optional(),
+  houseRules: z.array(z.object({ texto: z.string().trim().min(1).max(120), ativa: z.boolean().default(true) })).max(20).optional(),
 });
 const campaignPatch = campaignBody.partial().extend({ status: z.enum(['ativa', 'pausada', 'terminada']).optional() });
 const sessionBody = z.object({ title: z.string().trim().min(2).max(80), scheduledAt: z.iso.datetime({ offset: true }) });
@@ -17,7 +18,7 @@ export function createCampaignController(s) {
   return {
     list: async (req, res) => res.json(await s.list(uid(req), parse(z.enum(['mestre', 'jogador']).optional(), req.query.role))),
     get: async (req, res) => res.json(await s.get(parse(id, req.params.id), uid(req))),
-    create: async (req, res) => res.status(201).json(await s.create(uid(req), parse(campaignBody, req.body))),
+    create: async (req, res) => res.status(201).json(await s.create(uid(req), parse(campaignBody, req.body), req.user.username)),
     update: async (req, res) => res.json(await s.update(parse(id, req.params.id), uid(req), parse(campaignPatch, req.body))),
     remove: async (req, res) => { await s.remove(parse(id, req.params.id), uid(req)); res.status(204).end(); },
 
@@ -25,7 +26,7 @@ export function createCampaignController(s) {
     membership: async (req, res) => res.json(await s.membership(parse(id, req.params.id), parse(id, req.params.userId), uid(req))),
     removeMember: async (req, res) => { await s.removeMember(parse(id, req.params.id), parse(id, req.params.userId), uid(req)); res.status(204).end(); },
     invite: async (req, res) => res.status(201).json(await s.invite(parse(id, req.params.id), uid(req), parse(z.object({ username: z.string().min(2) }), req.body).username, req.token)),
-    join: async (req, res) => res.status(201).json(await s.join(uid(req), parse(z.object({ code: z.string().length(6) }), req.body).code)),
+    join: async (req, res) => res.status(201).json(await s.join(uid(req), parse(z.object({ code: z.string().length(6) }), req.body).code, req.user.username)),
 
     listSessions: async (req, res) => res.json(await s.listSessions(parse(id, req.params.id), uid(req))),
     createSession: async (req, res) => res.status(201).json(await s.createSession(parse(id, req.params.id), uid(req), parse(sessionBody, req.body))),
