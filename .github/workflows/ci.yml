@@ -1,0 +1,74 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  node:
+    name: Node (tokens, app e serviços)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Lint
+        run: npm run lint
+        env:
+          EXPO_OFFLINE: "1"
+      - name: Testes
+        run: npm test
+
+  dice:
+    name: Python (serviço Dados)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: services/dice
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: services/dice/requirements*.txt
+      - run: pip install -r requirements.txt -r requirements-dev.txt
+      - run: pytest -q
+
+  docker:
+    name: Imagens Docker
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include:
+          - { name: gateway, path: gateway }
+          - { name: auth, path: services/auth }
+          - { name: campaigns, path: services/campaigns }
+          - { name: characters, path: services/characters }
+          - { name: dice, path: services/dice }
+          - { name: notifications, path: services/notifications }
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build ${{ matrix.name }}
+        run: docker build -t alethea-${{ matrix.name }} ${{ matrix.path }}
+
+  compose:
+    name: Validar compose e stack
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          mkdir -p infra/secrets && touch infra/secrets/jwt_private.pem infra/secrets/jwt_public.pem
+          cp infra/.env.example infra/.env
+          docker compose -f infra/docker-compose.yml config -q
+          docker compose -f infra/stack.yml config -q
