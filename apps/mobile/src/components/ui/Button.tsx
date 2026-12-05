@@ -9,15 +9,19 @@ export type ButtonProps = Omit<PressableProps, 'children'> & {
   label: string;
   variant?: Variant;
   loading?: boolean;
+  /** l: 65 (ecrãs de entrada); m: 50 (botões dentro de listas e formulários, como no Figma). */
+  size?: 'l' | 'm';
 };
 
 /**
  * Botão do DS2: Primário (só um por ecrã), Contorno (segunda ação) e Perigo (ações sem volta).
  * Estados: normal, pressionado e desativado. Altura 65, sempre em pílula.
  */
-export function Button({ label, variant = 'primario', loading, disabled, style, ...rest }: ButtonProps) {
+export function Button({ label, variant = 'primario', size = 'l', loading, disabled, style, ...rest }: ButtonProps) {
   const { colors } = useTheme();
   const isDisabled = disabled || loading;
+  const compact = size === 'm';
+  const doubleBorder = variant === 'contorno' && !compact;
 
   return (
     <Pressable
@@ -32,22 +36,22 @@ export function Button({ label, variant = 'primario', loading, disabled, style, 
           : 'transparent';
         return [
           {
-            height: 65,
+            height: compact ? 50 : 65,
             borderRadius: radius.pill,
             alignItems: 'center',
             justifyContent: 'center',
             backgroundColor: isDisabled && variant !== 'contorno' ? colors.estado.desativado.fundo : fundo,
-            borderWidth: variant === 'contorno' ? 2 : 0,
+            borderWidth: variant === 'contorno' ? (compact ? 1 : 2) : 0,
             borderColor: colors.botao.secundario.contorno,
             opacity: variant === 'contorno' && state.pressed ? 0.7 : 1,
-            padding: variant === 'contorno' ? 4 : 0,
+            padding: doubleBorder ? 4 : 0,
           },
           base,
         ];
       }}
       {...rest}
     >
-      {variant === 'contorno' && (
+      {doubleBorder && (
         <View pointerEvents="none" style={{ position: 'absolute', top: 4, bottom: 4, left: 4, right: 4, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.botao.secundario.contorno }} />
       )}
       {loading ? (
@@ -56,11 +60,11 @@ export function Button({ label, variant = 'primario', loading, disabled, style, 
         <Text
           style={{
             fontFamily: fonts.textoSemiBold,
-            fontSize: 20,
+            fontSize: compact ? 18 : 20,
             color: isDisabled ? colors.estado.desativado.texto
               : variant === 'primario' ? colors.botao.primario.texto
               : variant === 'perigo' ? colors.botao.perigo.texto
-              : colors.texto.principal,
+              : compact ? colors.botao.secundario.texto : colors.texto.principal,
           }}
         >
           {label}

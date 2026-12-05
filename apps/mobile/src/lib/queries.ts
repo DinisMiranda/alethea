@@ -1,0 +1,44 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { api } from './api';
+import type { Campaign, CampaignDetail, Character, Note, Notification, Profile, Roll, Role } from './types';
+
+/** Hooks de dados. As chaves agrupam por serviço para invalidar tudo de uma vez depois de uma alteração. */
+export const keys = {
+  campaigns: (role?: Role) => ['campaigns', role ?? 'todas'] as const,
+  campaign: (id: string) => ['campaigns', 'detail', id] as const,
+  characters: ['characters'] as const,
+  character: (id: string) => ['characters', id] as const,
+  notes: ['notes'] as const,
+  rolls: ['rolls'] as const,
+  me: ['me'] as const,
+  notifications: ['notifications'] as const,
+};
+
+export const useCampaigns = (role?: Role) =>
+  useQuery({ queryKey: keys.campaigns(role), queryFn: () => api<Campaign[]>(`/campaigns${role ? `?role=${role}` : ''}`) });
+
+export const useCampaign = (id: string) =>
+  useQuery({ queryKey: keys.campaign(id), queryFn: () => api<CampaignDetail>(`/campaigns/${id}`), enabled: !!id });
+
+export const useCharacters = () => useQuery({ queryKey: keys.characters, queryFn: () => api<Character[]>('/characters') });
+
+export const useCharacter = (id: string) =>
+  useQuery({ queryKey: keys.character(id), queryFn: () => api<Character>(`/characters/${id}`), enabled: !!id });
+
+export const useNotes = () => useQuery({ queryKey: keys.notes, queryFn: () => api<Note[]>('/notes') });
+
+export const useRolls = () => useQuery({ queryKey: keys.rolls, queryFn: () => api<Roll[]>('/dice/rolls?limit=20') });
+
+export const useProfile = () => useQuery({ queryKey: keys.me, queryFn: () => api<Profile>('/users/me') });
+
+export const useNotifications = () =>
+  useQuery({ queryKey: keys.notifications, queryFn: () => api<Notification[]>('/notifications'), refetchInterval: 30_000 });
+
+/** Mutação que, no fim, invalida as listas do serviço afetado. */
+export function useApiMutation<TVars, TData = unknown>(fn: (v: TVars) => Promise<TData>, invalidate: readonly (readonly unknown[])[]) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: fn,
+    onSuccess: () => Promise.all(invalidate.map((queryKey) => qc.invalidateQueries({ queryKey: [...queryKey] }))),
+  });
+}
