@@ -36,7 +36,7 @@ export function Cartao({ children, titulo }: { children: React.ReactNode; titulo
   const { colors } = useTheme();
   return (
     <View style={{ backgroundColor: colors.superficie.cartao, borderRadius: radius.l, padding: spacing.s, gap: spacing.xs }}>
-      {titulo ? <Text variant="titulo/xs" style={{ fontFamily: fonts.goticaSemiBold, fontSize: 22 }}>{titulo}</Text> : null}
+      {titulo ? <Text variant="nome/s">{titulo}</Text> : null}
       {children}
     </View>
   );

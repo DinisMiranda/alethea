@@ -51,7 +51,7 @@ export default function Dados() {
         ListEmptyComponent={<Text variant="corpo/s" tone="secundario">{historico.isError ? 'Não foi possível carregar o histórico.' : 'Ainda não lançaste nenhum dado.'}</Text>}
         renderItem={({ item }) => (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.s, paddingVertical: spacing.xs, borderBottomWidth: 1, borderBottomColor: colors.borda.subtil }}>
-            <Text tone="marca" style={{ fontFamily: fonts.gotica, fontSize: 30, minWidth: 48, textAlign: 'center' }}>{item.total}</Text>
+            <Text variant="titulo/m" tone="marca" align="center" style={{ minWidth: 48 }}>{item.total}</Text>
             <View style={{ flex: 1 }}>
               <Text variant="corpo/m" numberOfLines={1}>{item.label ?? item.expression}</Text>
               <Text variant="corpo/xs" tone="secundario" numberOfLines={1}>{detalhe(item)}</Text>

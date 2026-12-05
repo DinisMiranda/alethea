@@ -1,5 +1,5 @@
 import { View } from 'react-native';
-import { fonts, spacing } from '@alethea/tokens';
+import { spacing } from '@alethea/tokens';
 import type { Roll } from '@/lib/types';
 import { Button, Sheet, Text } from './ui';
 
@@ -23,7 +23,7 @@ export function ResultadoDado({ roll, onClose, onAgain }: { roll: Roll | null; o
     <Sheet visible={!!roll} title={roll?.label ?? 'Resultado'} onClose={onClose}>
       {roll ? (
         <View style={{ alignItems: 'center', gap: spacing.xs }} accessibilityLiveRegion="assertive">
-          <Text tone="marca" accessibilityLabel={`Saiu ${roll.total}`} style={{ fontFamily: fonts.gotica, fontSize: 96, lineHeight: 104 }}>{roll.total}</Text>
+          <Text variant="numero/l" tone="marca" accessibilityLabel={`Saiu ${roll.total}`}>{roll.total}</Text>
           <Text variant="corpo/m">{roll.expression}</Text>
           <Text variant="corpo/s" tone="secundario" align="center">{detalhe(roll)}</Text>
         </View>

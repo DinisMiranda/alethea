@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { ActivityIndicator, ScrollView, Share, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
-import { fonts, radius, spacing } from '@alethea/tokens';
+import { radius, spacing } from '@alethea/tokens';
 import { Button, Header, ListRow, Rotulo, Screen, Text, TextField } from '@/components/ui';
 import { api, erroDe } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
@@ -51,7 +51,7 @@ export default function Campanha() {
         <View style={{ backgroundColor: colors.superficie.campo, borderRadius: radius.m, padding: spacing.s, gap: spacing.xs }}>
           <Rotulo>Código da campanha</Rotulo>
           <Text selectable accessibilityLabel={`Código ${c.joinCode.split('').join(' ')}`} align="center"
-            style={{ fontFamily: fonts.textoBold, fontSize: 24, letterSpacing: 2, marginBottom: spacing.xs }}>{formatar(c.joinCode)}</Text>
+            variant="titulo/s" style={{ letterSpacing: 2, marginBottom: spacing.xs }}>{formatar(c.joinCode)}</Text>
         </View>
         <Button label="Partilhar…" variant="contorno" size="m"
           onPress={() => Share.share({ message: `Junta-te à minha mesa "${c.name}" na Alethea com o código ${formatar(c.joinCode)}.\n${link}` })} />

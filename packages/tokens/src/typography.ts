@@ -42,7 +42,20 @@ export const typography = {
     s: { fontFamily: fonts.texto, fontSize: 14 },
     xs: { fontFamily: fonts.texto, fontSize: 12 },
   },
+  /** Números grandes: resultado do dado e valor de um recurso. */
+  numero: {
+    l: { fontFamily: fonts.gotica, fontSize: 96, lineHeight: 104 },
+    m: { fontFamily: fonts.gotica, fontSize: 56 },
+  },
+  /** Nomes em gótico semibold: nome no perfil, título de nota, título de cartão da ficha. */
+  nome: {
+    l: { fontFamily: fonts.goticaSemiBold, fontSize: 40 },
+    m: { fontFamily: fonts.goticaSemiBold, fontSize: 26 },
+    s: { fontFamily: fonts.goticaSemiBold, fontSize: 22 },
+  },
   legenda: { fontFamily: fonts.textoLight, fontSize: 12, fontStyle: 'italic' },
   rotulo: { fontFamily: fonts.textoBold, fontSize: 14, letterSpacing: 1.4, textTransform: 'uppercase' },
   botao: { fontFamily: fonts.textoBold, fontSize: 12 },
+  navegacao: { fontFamily: fonts.textoBold, fontSize: 11 },
+  campo: { fontFamily: fonts.texto, fontSize: 16 },
 } satisfies Record<string, TextStyleToken | Record<string, TextStyleToken>>;

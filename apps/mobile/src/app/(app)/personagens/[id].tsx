@@ -125,7 +125,7 @@ export default function Ficha() {
       <ResultadoDado roll={resultado?.roll ?? null} onClose={() => setResultado(null)} onAgain={() => resultado && lancar(resultado.body)} />
 
       <Sheet visible={!!recurso} title={recurso ? NOME_RECURSO[recurso] : ''} onClose={() => setRecurso(null)}>
-        <Text align="center" tone="marca" style={{ fontFamily: fonts.gotica, fontSize: 56 }}>{valor} / {maxRecurso}</Text>
+        <Text variant="numero/m" align="center" tone="marca">{valor} / {maxRecurso}</Text>
         <View style={{ flexDirection: 'row', justifyContent: 'center', gap: spacing.xs }}>
           {[-5, -1, 1, 5].map((d) => <Chip key={d} label={fmtBonus(d)} onPress={() => setValor((v) => Math.max(0, Math.min(maxRecurso, v + d)))} />)}
         </View>

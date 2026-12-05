@@ -15,7 +15,7 @@ function Estatistica({ valor, rotulo }: { valor: number | string; rotulo: string
   const { colors } = useTheme();
   return (
     <View accessible accessibilityLabel={`${valor} ${rotulo}`} style={{ flex: 1, backgroundColor: colors.superficie.cartao, borderRadius: radius.m, paddingVertical: spacing.s, alignItems: 'center', gap: 2 }}>
-      <Text tone="marca" style={{ fontFamily: fonts.gotica, fontSize: 30 }}>{valor}</Text>
+      <Text variant="titulo/m" tone="marca">{valor}</Text>
       <Text variant="corpo/s" tone="marca">{rotulo}</Text>
     </View>
   );
@@ -50,7 +50,7 @@ export default function Perfil() {
       <ScrollView contentContainerStyle={{ paddingBottom: spacing.xl, gap: spacing.m }}>
         <View style={{ alignItems: 'center', gap: spacing.xs, marginTop: spacing.l }}>
           <ArcCard star showName={false} title={nomeVisivel || '?'} width={110} />
-          <Text tone="marca" accessibilityRole="header" align="center" style={{ fontFamily: fonts.goticaSemiBold, fontSize: 40 }} numberOfLines={1}>{nomeVisivel}</Text>
+          <Text variant="nome/l" tone="marca" accessibilityRole="header" align="center" numberOfLines={1}>{nomeVisivel}</Text>
           {p ? <Text variant="legenda" tone="secundario">@{p.username} · Jogador desde {new Date(p.createdAt).getFullYear()}</Text> : null}
         </View>
 

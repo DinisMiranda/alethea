@@ -2,7 +2,7 @@ import { Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CalendarDays, Pencil, User, Users, type LucideIcon } from 'lucide-react-native';
 import Svg, { Path } from 'react-native-svg';
-import { fonts, spacing } from '@alethea/tokens';
+import { spacing } from '@alethea/tokens';
 import { useTheme } from '@/theme';
 import { Text } from './ui';
 
@@ -62,7 +62,7 @@ export function NavBar({ state, navigation }: TabBarProps) {
             <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: colors.superficie.marca, alignItems: 'center', justifyContent: 'center', borderWidth: active ? 2 : 0, borderColor: colors.texto.principal }}>
               <Icon size={20} color={colors.icone.sobreMarca} strokeWidth={1.8} />
             </View>
-            <Text style={{ fontFamily: fonts.textoBold, fontSize: 11, color: colors.texto.principal }}>{label}</Text>
+            <Text variant="navegacao">{label}</Text>
           </Pressable>
         );
       })}

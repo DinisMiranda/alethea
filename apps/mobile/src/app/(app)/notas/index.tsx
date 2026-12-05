@@ -24,7 +24,7 @@ function NotaCard({ nota, campanha }: { nota: Note; campanha?: string }) {
           </View>
           <Text variant="corpo/xs" tone="secundario">{data(nota.updatedAt)}</Text>
         </View>
-        <Text variant="titulo/m" style={{ fontFamily: fonts.goticaSemiBold, fontSize: 26 }} numberOfLines={1}>{nota.title}</Text>
+        <Text variant="nome/m" numberOfLines={1}>{nota.title}</Text>
         {nota.body ? <Text variant="corpo/s" tone="secundario" numberOfLines={2}>{nota.body}</Text> : null}
         <View style={{ alignItems: 'flex-end' }}><ChevronRight size={16} color={colors.icone.marca} /></View>
       </View>

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { router } from 'expo-router';
 import { Minus, Plus } from 'lucide-react-native';
-import { fonts, spacing } from '@alethea/tokens';
+import { spacing } from '@alethea/tokens';
 import { Button, ChipRow, Header, Rotulo, Screen, Text, TextField } from '@/components/ui';
 import { api, erroDe } from '@/lib/api';
 import { useApiMutation, useCampaigns } from '@/lib/queries';
@@ -25,7 +25,7 @@ function Stepper({ label, value, onChange, min = 0, max = 99 }: { label: string;
       <Text variant="corpo/m">{label}</Text>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.s }} accessibilityLabel={`${label}: ${value}`}>
         {btn(Minus, -1, 'Diminuir')}
-        <Text style={{ fontFamily: fonts.textoBold, fontSize: 20, minWidth: 32, textAlign: 'center' }}>{value}</Text>
+        <Text variant="titulo/xs" align="center" style={{ minWidth: 32 }}>{value}</Text>
         {btn(Plus, 1, 'Aumentar')}
       </View>
     </View>

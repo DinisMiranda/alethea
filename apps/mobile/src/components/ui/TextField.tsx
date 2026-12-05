@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { TextInput, View, type TextInputProps } from 'react-native';
 import { CircleAlert } from 'lucide-react-native';
-import { fonts, radius, spacing } from '@alethea/tokens';
+import { radius, spacing, typography } from '@alethea/tokens';
 import { useTheme } from '@/theme';
 import { Text } from './Text';
 
@@ -28,8 +28,7 @@ export function TextField({ label, error, style, onFocus, onBlur, ...rest }: Tex
             backgroundColor: colors.superficie.campo,
             paddingHorizontal: spacing.m,
             color: colors.texto.principal,
-            fontFamily: fonts.texto,
-            fontSize: 16,
+            ...typography.campo,
             borderWidth: 1.5,
             borderColor,
           },

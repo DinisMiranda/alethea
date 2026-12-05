@@ -6,7 +6,9 @@ export type TextVariant =
   | 'display/dice' | 'display/l' | 'display/m'
   | 'titulo/xl' | 'titulo/l' | 'titulo/m' | 'titulo/s' | 'titulo/xs'
   | 'corpo/l' | 'corpo/m' | 'corpo/s' | 'corpo/xs'
-  | 'legenda' | 'rotulo' | 'botao';
+  | 'numero/l' | 'numero/m'
+  | 'nome/l' | 'nome/m' | 'nome/s'
+  | 'legenda' | 'rotulo' | 'botao' | 'navegacao' | 'campo';
 
 export type TextTone = 'principal' | 'secundario' | 'marca' | 'sobreMarca' | 'perigo' | 'sucesso' | 'aviso';
 
