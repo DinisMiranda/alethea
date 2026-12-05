@@ -44,12 +44,12 @@ export default function Inicio() {
       <View style={{ marginTop: spacing.xl }}>
         <Section title="Personagens" items={characters.data} cardWidth={110}
           empty={characters.isError ? 'Não foi possível carregar as personagens.' : 'Ainda não tens personagens.'}
-          onPress={() => router.navigate('/(app)/personagens')} />
+          onPress={(c) => router.navigate(`/personagens/${c.id}`)} />
       </View>
       <View style={{ alignItems: 'center', marginVertical: spacing.xl }}><Divisor /></View>
       <Section title="Campanhas" items={campaigns.data} cardWidth={220}
         empty={campaigns.isError ? 'Não foi possível carregar as campanhas.' : 'Ainda não estás em nenhuma campanha.'}
-        onPress={() => router.navigate('/(app)/campanhas')} />
+        onPress={(c) => router.navigate(`/campanhas/${c.id}`)} />
     </Screen>
   );
 }
