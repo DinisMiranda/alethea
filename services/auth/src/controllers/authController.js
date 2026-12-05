@@ -1,0 +1,33 @@
+import { z } from 'zod';
+import { parse } from '../lib/errors.js';
+
+const registerSchema = z.object({
+  username: z.string().trim().min(2, 'Pelo menos 2 letras.').max(32).regex(/^[a-zA-Z0-9._-]+$/, 'Só letras, números, ponto, hífen e underscore.'),
+  email: z.email('Email inválido.').transform((e) => e.toLowerCase()),
+  password: z.string().min(8, 'Pelo menos 8 caracteres.').max(128),
+});
+const loginSchema = z.object({ email: z.email().transform((e) => e.toLowerCase()), password: z.string().min(1) });
+const updateSchema = z.object({
+  displayName: z.string().trim().min(1).max(64).optional(),
+  preferences: z.object({
+    idioma: z.enum(['pt-PT', 'en']).optional(),
+    tema: z.enum(['claro', 'escuro']).optional(),
+    sistemas: z.array(z.string()).optional(),
+    tamanhoTexto: z.number().min(1).max(1.3).optional(),
+  }).optional(),
+});
+
+/** Camada de controlador: lê o pedido, valida e devolve a resposta com o código certo. */
+export function createAuthController(service) {
+  return {
+    register: async (req, res) => res.status(201).json(await service.register(parse(registerSchema, req.body))),
+    login: async (req, res) => res.json(await service.login(parse(loginSchema, req.body))),
+    me: async (req, res) => res.json(await service.me(req.user.id)),
+    updateMe: async (req, res) => res.json(await service.updateMe(req.user.id, parse(updateSchema, req.body))),
+    deleteMe: async (req, res) => {
+      await service.deleteMe(req.user.id);
+      res.status(204).end();
+    },
+    byUsername: async (req, res) => res.json(await service.findByUsername(req.params.username)),
+  };
+}
