@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { router } from 'expo-router';
 import { spacing } from '@alethea/tokens';
-import { api, ApiError } from '@/lib/api';
+import { api, erroDe } from '@/lib/api';
 import { keys, useApiMutation, useCampaigns } from '@/lib/queries';
 import type { Note } from '@/lib/types';
 import { Button, ChipRow, Header, Rotulo, Screen, TextField } from './ui';
@@ -40,7 +40,7 @@ export function NotaForm({ nota }: { nota?: Note }) {
           </View>
         ) : null}
         <TextField label="Título" placeholder="Ex.: Resumo da sessão" value={titulo} onChangeText={setTitulo} maxLength={120}
-          error={guardar.error instanceof ApiError ? guardar.error.message : undefined} />
+          error={erroDe(guardar.error)} />
         <TextField label="Apontamentos" placeholder={'Escreve aqui o que aconteceu no jogo, pistas,\nnomes de personagens e ideias para a próxima sessão…'}
           value={corpo} onChangeText={setCorpo} multiline textAlignVertical="top" style={{ minHeight: 160, height: undefined, paddingTop: spacing.s, paddingBottom: spacing.s }} maxLength={20000} />
         <Button label="Guardar nota" size="m" disabled={!titulo.trim()} loading={guardar.isPending} onPress={submeter} />

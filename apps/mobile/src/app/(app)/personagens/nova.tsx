@@ -4,7 +4,7 @@ import { router } from 'expo-router';
 import { Minus, Plus } from 'lucide-react-native';
 import { fonts, spacing } from '@alethea/tokens';
 import { Button, ChipRow, Header, Rotulo, Screen, Text, TextField } from '@/components/ui';
-import { api, ApiError } from '@/lib/api';
+import { api, erroDe } from '@/lib/api';
 import { useApiMutation, useCampaigns } from '@/lib/queries';
 import { SISTEMAS } from '@/lib/sistemas';
 import type { Character } from '@/lib/types';
@@ -58,7 +58,7 @@ export default function NovaPersonagem() {
       <Header title="Nova personagem" back />
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: spacing.m, paddingBottom: spacing.xl }}>
         <TextField label="Nome" placeholder="Como se chama?" value={nome} onChangeText={setNome} maxLength={60}
-          error={criar.error instanceof ApiError ? criar.error.message : undefined} />
+          error={erroDe(criar.error)} />
         <View style={{ gap: spacing.xs }}>
           <Rotulo>Sistema</Rotulo>
           <ChipRow value={sistema} onChange={setSistema} options={SISTEMAS.map((s) => ({ value: s.nome, label: s.nome }))} />

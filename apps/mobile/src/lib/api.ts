@@ -10,6 +10,12 @@ export class ApiError extends Error {
   }
 }
 
+/** Mensagem a mostrar num campo para um erro da API (ou nada). Permite trocar a mensagem por código, ex.: { 404: 'Não existe.' }. */
+export function erroDe(error: unknown, porCodigo: Record<number, string> = {}): string | undefined {
+  if (!(error instanceof ApiError)) return undefined;
+  return porCodigo[error.status] ?? error.message;
+}
+
 let tokenProvider: () => string | null = () => null;
 export function setTokenProvider(fn: () => string | null) {
   tokenProvider = fn;

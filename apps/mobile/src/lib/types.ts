@@ -54,6 +54,9 @@ export type Roll = {
 
 export const itemId = (i: { id?: string; _id?: string }) => i.id ?? i._id ?? '';
 
+/** Corpo de POST /dice/rolls: uma expressão, ou atributo (e perícia) de uma ficha. */
+export type RollBody = { expression?: string; label?: string; characterId?: string; attribute?: string; skill?: string; campaignId?: string };
+
 export type Preferences = { idioma?: 'pt-PT' | 'en'; tema?: 'claro' | 'escuro'; sistemas?: string[]; tamanhoTexto?: number };
 export type Profile = { id: string; username: string; email: string; displayName: string | null; preferences: Preferences; createdAt: string };
 

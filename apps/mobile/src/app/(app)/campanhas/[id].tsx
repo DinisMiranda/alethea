@@ -3,7 +3,7 @@ import { ActivityIndicator, ScrollView, Share, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { fonts, radius, spacing } from '@alethea/tokens';
 import { Button, Header, ListRow, Rotulo, Screen, Text, TextField } from '@/components/ui';
-import { api, ApiError } from '@/lib/api';
+import { api, erroDe } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { keys, useApiMutation, useCampaign } from '@/lib/queries';
 import { ESTADO_CAMPANHA, PAPEL } from '@/lib/sistemas';
@@ -39,9 +39,7 @@ export default function Campanha() {
     const u = username.trim();
     convidar.mutate(u, { onSuccess: () => { setEnviados((e) => [...e, u]); setUsername(''); } });
   };
-  const erro = convidar.error instanceof ApiError
-    ? convidar.error.status === 404 ? 'Não existe ninguém com esse nome de utilizador.' : convidar.error.message
-    : undefined;
+  const erro = erroDe(convidar.error, { 404: 'Não existe ninguém com esse nome de utilizador.' });
 
   return (
     <Screen>

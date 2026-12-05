@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { router } from 'expo-router';
 import { spacing } from '@alethea/tokens';
 import { View } from 'react-native';
-import { api, ApiError } from '@/lib/api';
+import { api, erroDe } from '@/lib/api';
 import { useApiMutation } from '@/lib/queries';
 import type { Campaign } from '@/lib/types';
 import { Button, Sheet, Text, TextField } from './ui';
@@ -18,9 +18,7 @@ export function EntrarComCodigo({ visible, onClose }: { visible: boolean; onClos
     onSuccess: (c) => { fechar(); router.push(`/campanhas/${c.id}`); },
   });
 
-  const erro = join.error instanceof ApiError
-    ? join.error.status === 404 ? 'Não encontrámos nenhuma campanha com esse código.' : join.error.message
-    : undefined;
+  const erro = erroDe(join.error, { 404: 'Não encontrámos nenhuma campanha com esse código.' });
 
   return (
     <Sheet visible={visible} title="Entrar numa campanha" onClose={fechar}>

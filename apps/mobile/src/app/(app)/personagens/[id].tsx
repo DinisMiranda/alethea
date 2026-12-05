@@ -7,12 +7,10 @@ import { BarraRecurso, Cartao, fmtBonus, NOME_RECURSO, type RecursoKey } from '@
 import { Hexagono } from '@/components/Hexagono';
 import { ResultadoDado } from '@/components/ResultadoDado';
 import { Button, Chip, ChipRow, Header, ListRow, Screen, Sheet, Text, TextField } from '@/components/ui';
-import { api, ApiError } from '@/lib/api';
-import { keys, useApiMutation, useCharacter } from '@/lib/queries';
-import { itemId, type Character, type Roll } from '@/lib/types';
+import { api, erroDe } from '@/lib/api';
+import { keys, useApiMutation, useCharacter, useRolar } from '@/lib/queries';
+import { itemId, type Character, type Roll, type RollBody } from '@/lib/types';
 import { useTheme } from '@/theme';
-
-type RollBody = { expression?: string; label?: string; characterId?: string; attribute?: string; skill?: string; campaignId?: string };
 
 /** CharSheet · Ficha: recursos, perícias, atributos, rituais e armas. Tocar num valor lança os dados certos. */
 export default function Ficha() {
@@ -25,7 +23,7 @@ export default function Ficha() {
   const [novaPericia, setNovaPericia] = useState(false);
   const [pericia, setPericia] = useState({ nome: '', atributo: 'AGI', bonus: '0', treinada: false });
 
-  const rolar = useApiMutation((body: RollBody) => api<Roll>('/dice/rolls', { method: 'POST', json: body }), [keys.rolls]);
+  const rolar = useRolar();
   const atualizar = useApiMutation((v: { k: RecursoKey; atual: number }) => api<Character>(`/characters/${id}/resources/${v.k}`, { method: 'PUT', json: { atual: v.atual } }), [keys.character(id)]);
   const addPericia = useApiMutation((b: object) => api(`/characters/${id}/skills`, { method: 'POST', json: b }), [keys.character(id)]);
   const apagar = useApiMutation(() => api(`/characters/${id}`, { method: 'DELETE' }), [keys.characters]);
@@ -137,7 +135,7 @@ export default function Ficha() {
 
       <Sheet visible={novaPericia} title="Nova perícia" onClose={() => setNovaPericia(false)}>
         <TextField label="Nome" placeholder="Ex.: Percepção" value={pericia.nome} onChangeText={(nome) => setPericia((p) => ({ ...p, nome }))}
-          error={addPericia.error instanceof ApiError ? addPericia.error.message : undefined} />
+          error={erroDe(addPericia.error)} />
         <ChipRow value={pericia.atributo} onChange={(atributo) => setPericia((p) => ({ ...p, atributo }))} options={atributos.map(([a]) => ({ value: a, label: a }))} />
         <TextField label="Bónus" keyboardType="numbers-and-punctuation" value={pericia.bonus} onChangeText={(bonus) => setPericia((p) => ({ ...p, bonus }))} />
         <Chip label={pericia.treinada ? 'Treinada ✓' : 'Não treinada'} active={pericia.treinada} onPress={() => setPericia((p) => ({ ...p, treinada: !p.treinada }))} />

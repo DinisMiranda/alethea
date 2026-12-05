@@ -25,32 +25,31 @@ type AuthState = {
   logout: () => Promise<void>;
 };
 
-export const useAuth = create<AuthState>((set, get) => ({
-  user: null,
-  token: null,
-  ready: false,
-  restore: async () => {
-    const raw = await storage.get();
-    if (raw) {
-      const { user, token } = JSON.parse(raw) as { user: User; token: string };
-      set({ user, token });
-    }
-    set({ ready: true });
-  },
-  login: async (email, password) => {
-    const res = await api<AuthResponse>('/auth/login', { method: 'POST', json: { email, password } });
+export const useAuth = create<AuthState>((set) => {
+  /** Guarda a sessão devolvida pelo Auth (login ou registo). */
+  const entrar = async (res: AuthResponse) => {
     await storage.set(JSON.stringify({ user: res.user, token: res.accessToken }));
     set({ user: res.user, token: res.accessToken });
-  },
-  register: async (username, email, password) => {
-    const res = await api<AuthResponse>('/auth/register', { method: 'POST', json: { username, email, password } });
-    await storage.set(JSON.stringify({ user: res.user, token: res.accessToken }));
-    set({ user: res.user, token: res.accessToken });
-  },
-  logout: async () => {
-    await storage.clear();
-    set({ user: null, token: null });
-  },
-}));
+  };
+  return {
+    user: null,
+    token: null,
+    ready: false,
+    restore: async () => {
+      const raw = await storage.get();
+      if (raw) {
+        const { user, token } = JSON.parse(raw) as { user: User; token: string };
+        set({ user, token });
+      }
+      set({ ready: true });
+    },
+    login: async (email, password) => entrar(await api<AuthResponse>('/auth/login', { method: 'POST', json: { email, password } })),
+    register: async (username, email, password) => entrar(await api<AuthResponse>('/auth/register', { method: 'POST', json: { username, email, password } })),
+    logout: async () => {
+      await storage.clear();
+      set({ user: null, token: null });
+    },
+  };
+});
 
 setTokenProvider(() => useAuth.getState().token);

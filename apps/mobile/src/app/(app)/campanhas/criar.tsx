@@ -3,7 +3,7 @@ import { Pressable, ScrollView, View } from 'react-native';
 import { router } from 'expo-router';
 import { fonts, radius, spacing } from '@alethea/tokens';
 import { Button, Header, ListRow, Rotulo, Screen, Text, TextField } from '@/components/ui';
-import { api, ApiError } from '@/lib/api';
+import { api, erroDe } from '@/lib/api';
 import { useApiMutation } from '@/lib/queries';
 import { SISTEMAS } from '@/lib/sistemas';
 import type { Campaign, HouseRule } from '@/lib/types';
@@ -53,7 +53,7 @@ export default function CriarCampanha() {
     );
   };
 
-  const erroNome = criar.error instanceof ApiError ? criar.error.message : undefined;
+  const erroNome = erroDe(criar.error);
 
   return (
     <Screen>

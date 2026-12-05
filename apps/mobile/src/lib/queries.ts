@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from './api';
-import type { Campaign, CampaignDetail, Character, Note, Notification, Profile, Roll, Role } from './types';
+import type { Campaign, CampaignDetail, Character, Note, Notification, Profile, Roll, RollBody, Role } from './types';
 
 /** Hooks de dados. As chaves agrupam por serviço para invalidar tudo de uma vez depois de uma alteração. */
 export const keys = {
@@ -33,6 +33,9 @@ export const useProfile = () => useQuery({ queryKey: keys.me, queryFn: () => api
 
 export const useNotifications = () =>
   useQuery({ queryKey: keys.notifications, queryFn: () => api<Notification[]>('/notifications'), refetchInterval: 30_000 });
+
+/** Lançar dados no serviço Dados (livre, fórmula ou a partir da ficha). */
+export const useRolar = () => useApiMutation((body: RollBody) => api<Roll>('/dice/rolls', { method: 'POST', json: body }), [keys.rolls]);
 
 /** Mutação que, no fim, invalida as listas do serviço afetado. */
 export function useApiMutation<TVars, TData = unknown>(fn: (v: TVars) => Promise<TData>, invalidate: readonly (readonly unknown[])[]) {

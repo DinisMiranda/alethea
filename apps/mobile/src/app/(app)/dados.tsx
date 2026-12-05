@@ -5,8 +5,8 @@ import { fonts, spacing } from '@alethea/tokens';
 import { Hexagono } from '@/components/Hexagono';
 import { detalhe, ResultadoDado } from '@/components/ResultadoDado';
 import { Button, Header, Rotulo, Screen, Text, TextField } from '@/components/ui';
-import { api, ApiError } from '@/lib/api';
-import { keys, useApiMutation, useRolls } from '@/lib/queries';
+import { erroDe } from '@/lib/api';
+import { useRolar, useRolls } from '@/lib/queries';
 import type { Roll } from '@/lib/types';
 import { useTheme } from '@/theme';
 
@@ -35,10 +35,10 @@ export default function Dados() {
   const [expressao, setExpressao] = useState('');
   const [ultimo, setUltimo] = useState<{ roll: Roll; expression: string } | null>(null);
   const historico = useRolls();
-  const rolar = useApiMutation((expression: string) => api<Roll>('/dice/rolls', { method: 'POST', json: { expression } }), [keys.rolls]);
+  const rolar = useRolar();
 
-  const lancar = (expression: string) => rolar.mutate(expression, { onSuccess: (roll) => setUltimo({ roll, expression }) });
-  const erro = rolar.error instanceof ApiError ? rolar.error.message : undefined;
+  const lancar = (expression: string) => rolar.mutate({ expression }, { onSuccess: (roll) => setUltimo({ roll, expression }) });
+  const erro = erroDe(rolar.error);
 
   return (
     <Screen>
