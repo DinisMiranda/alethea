@@ -1,7 +1,7 @@
 import { Pressable, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CalendarDays, Pencil, User, Users, type LucideIcon } from 'lucide-react-native';
 import Svg, { Path } from 'react-native-svg';
+import type { BottomTabBarProps } from 'expo-router/js-tabs';
 import { spacing } from '@alethea/tokens';
 import { useTheme } from '@/theme';
 import { Text } from './ui';
@@ -24,17 +24,16 @@ export function D20Icon({ size = 37, color }: { size?: number; color: string }) 
   );
 }
 
-type TabBarProps = {
-  state: { index: number; routes: { key: string; name: string }[] };
-  navigation: { navigate: (name: string) => void };
-};
-
 /** Tab bar do DS2: quatro destinos em círculos dourados e o dado ao centro, em azul. */
-export function NavBar({ state, navigation }: TabBarProps) {
+export function NavBar({ state, navigateToTab, insets }: BottomTabBarProps) {
   const { colors } = useTheme();
-  const insets = useSafeAreaInsets();
   const current = state.routes[state.index]?.name;
   const order = ['campanhas', 'personagens', 'dados', 'notas', 'perfil'];
+  /** O navegador de tabs navega pela chave da rota, não pelo nome. */
+  const ir = (name: string) => {
+    const route = state.routes.find((r) => r.name === name);
+    if (route) navigateToTab(route.key);
+  };
 
   return (
     <View
@@ -49,7 +48,7 @@ export function NavBar({ state, navigation }: TabBarProps) {
         if (name === 'dados') {
           return (
             <Pressable key={name} accessibilityRole="button" accessibilityLabel="Dados" accessibilityState={{ selected: active }}
-              onPress={() => navigation.navigate(name)}
+              onPress={() => ir(name)}
               style={({ pressed }) => ({ width: 70, height: 70, borderRadius: 35, backgroundColor: colors.superficie.destaque, alignItems: 'center', justifyContent: 'center', marginBottom: spacing.m, opacity: pressed ? 0.85 : 1 })}>
               <D20Icon color={colors.icone.sobreDestaque} />
             </Pressable>
@@ -58,7 +57,7 @@ export function NavBar({ state, navigation }: TabBarProps) {
         const { label, Icon } = ITEMS[name];
         return (
           <Pressable key={name} accessibilityRole="tab" accessibilityLabel={label} accessibilityState={{ selected: active }}
-            onPress={() => navigation.navigate(name)} style={{ alignItems: 'center', gap: spacing.xxs, minWidth: 56 }}>
+            onPress={() => ir(name)} style={{ alignItems: 'center', gap: spacing.xxs, minWidth: 56 }}>
             <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: colors.superficie.marca, alignItems: 'center', justifyContent: 'center', borderWidth: active ? 2 : 0, borderColor: colors.texto.principal }}>
               <Icon size={20} color={colors.icone.sobreMarca} strokeWidth={1.8} />
             </View>

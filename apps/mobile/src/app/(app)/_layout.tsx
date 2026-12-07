@@ -11,7 +11,7 @@ export default function AppLayout() {
 
   return (
     <Tabs
-      tabBar={(props) => <NavBar {...(props as unknown as Parameters<typeof NavBar>[0])} />}
+      tabBar={(props) => <NavBar {...props} />}
       screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: colors.superficie.fundo } }}
     >
       <Tabs.Screen name="index" options={{ title: 'Início' }} />
