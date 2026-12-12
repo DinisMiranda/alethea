@@ -34,7 +34,26 @@ export const openapi = {
       get: { tags: ['Utilizadores'], summary: 'O meu perfil', security: [{ bearer: [] }], responses: { 200: { description: 'Perfil', ...json(user) }, 401: { description: 'Sem sessão', ...json(error) } } },
       patch: {
         tags: ['Utilizadores'], summary: 'Editar perfil e preferências', security: [{ bearer: [] }],
-        requestBody: json({ type: 'object', properties: { displayName: { type: 'string' }, preferences: { type: 'object' } } }),
+        requestBody: json({
+          type: 'object',
+          properties: {
+            displayName: { type: 'string' },
+            preferences: {
+              type: 'object',
+              description: 'Junção rasa: um subobjeto (notificacoes, acessibilidade) substitui o anterior por inteiro.',
+              properties: {
+                idioma: { type: 'string', enum: ['pt-PT', 'en'] },
+                tema: { type: 'string', enum: ['claro', 'escuro', 'automatico'] },
+                sistemas: { type: 'array', maxItems: 30, items: { type: 'string', maxLength: 40 } },
+                tamanhoTexto: { type: 'number', minimum: 1, maximum: 1.3 },
+                bio: { type: 'string', maxLength: 280 },
+                papelMesa: { type: 'string', enum: ['jogador', 'mestre', 'ambos'] },
+                notificacoes: { type: 'object', properties: { sessoes: { type: 'boolean' }, lembreteAtivo: { type: 'boolean' }, lembrete: { type: 'string', enum: ['1h', '1d'] }, convites: { type: 'boolean' } } },
+                acessibilidade: { type: 'object', properties: { reduzirAnimacoes: { type: 'boolean' }, negrito: { type: 'boolean' }, vibrarDados: { type: 'boolean' } } },
+              },
+            },
+          },
+        }),
         responses: { 200: { description: 'Perfil atualizado', ...json(user) } },
       },
       delete: { tags: ['Utilizadores'], summary: 'Eliminar conta (publica utilizador.eliminado)', security: [{ bearer: [] }], responses: { 204: { description: 'Conta eliminada' } } },

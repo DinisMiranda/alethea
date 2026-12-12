@@ -7,13 +7,28 @@ const registerSchema = z.object({
   password: z.string().min(8, 'Pelo menos 8 caracteres.').max(128),
 });
 const loginSchema = z.object({ email: z.email().transform((e) => e.toLowerCase()), password: z.string().min(1) });
-const updateSchema = z.object({
+// As preferências são guardadas por junção rasa (preferences || novo): um subobjeto
+// (notificacoes, acessibilidade) tem de vir sempre inteiro, senão perde os outros campos.
+export const updateSchema = z.object({
   displayName: z.string().trim().min(1).max(64).optional(),
   preferences: z.object({
     idioma: z.enum(['pt-PT', 'en']).optional(),
-    tema: z.enum(['claro', 'escuro']).optional(),
-    sistemas: z.array(z.string()).optional(),
+    tema: z.enum(['claro', 'escuro', 'automatico']).optional(),
+    sistemas: z.array(z.string().trim().min(1).max(40)).max(30).optional(),
     tamanhoTexto: z.number().min(1).max(1.3).optional(),
+    bio: z.string().trim().max(280).optional(),
+    papelMesa: z.enum(['jogador', 'mestre', 'ambos']).optional(),
+    notificacoes: z.object({
+      sessoes: z.boolean(),
+      lembreteAtivo: z.boolean(),
+      lembrete: z.enum(['1h', '1d']),
+      convites: z.boolean(),
+    }).partial().optional(),
+    acessibilidade: z.object({
+      reduzirAnimacoes: z.boolean(),
+      negrito: z.boolean(),
+      vibrarDados: z.boolean(),
+    }).partial().optional(),
   }).optional(),
 });
 
