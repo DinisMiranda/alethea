@@ -3,13 +3,13 @@
     "name": "Alethea",
     "slug": "alethea",
     "version": "1.0.0",
-    "orientation": "portrait",
+    "orientation": "default",
     "icon": "./assets/images/icon.png",
     "scheme": "alethea",
     "userInterfaceStyle": "dark",
     "ios": {
       "bundleIdentifier": "pt.esmad.alethea",
-      "supportsTablet": false
+      "supportsTablet": true
     },
     "android": {
       "adaptiveIcon": {

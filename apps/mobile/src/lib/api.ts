@@ -1,6 +1,6 @@
 /**
  * Cliente HTTP da app. Fala só com o API Gateway (ponto único de entrada do backend de SIC).
- * Define EXPO_PUBLIC_API_URL em apps/mobile/.env (ex.: http://192.168.1.10:8080).
+ * Define EXPO_PUBLIC_API_URL em apps/mobile/.env (ex.: http://192.168.1.10:8080, ou o porto de GATEWAY_PORT).
  */
 export const API_URL = process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:8080';
 
@@ -19,6 +19,12 @@ export function erroDe(error: unknown, porCodigo: Record<number, string> = {}): 
 let tokenProvider: () => string | null = () => null;
 export function setTokenProvider(fn: () => string | null) {
   tokenProvider = fn;
+}
+
+// Chamado quando a API recusa o token guardado (expirou ou é inválido): a app termina a sessão.
+let onUnauthorized: () => void = () => {};
+export function setUnauthorizedHandler(fn: () => void) {
+  onUnauthorized = fn;
 }
 
 export async function api<T>(path: string, init: RequestInit & { json?: unknown } = {}): Promise<T> {
@@ -41,6 +47,7 @@ export async function api<T>(path: string, init: RequestInit & { json?: unknown 
   }
   const body = res.status === 204 ? null : await res.json().catch(() => null);
   if (!res.ok) {
+    if (res.status === 401 && token && token === tokenProvider()) onUnauthorized();
     const message = (body as { message?: string } | null)?.message ?? 'Algo correu mal. Tenta outra vez.';
     throw new ApiError(res.status, message, body);
   }

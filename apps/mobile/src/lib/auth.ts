@@ -1,18 +1,17 @@
-import * as SecureStore from 'expo-secure-store';
-import { Platform } from 'react-native';
 import { create } from 'zustand';
-import { api, setTokenProvider } from './api';
+import { api, setTokenProvider, setUnauthorizedHandler } from './api';
+import { queryClient } from './queryClient';
+import { storage as local } from './storage';
 
 export type User = { id: string; username: string; email: string };
 type AuthResponse = { user: User; accessToken: string };
 
 const KEY = 'alethea.session';
 
-// No web (vista TV) não há SecureStore: guarda-se só em memória.
 const storage = {
-  get: () => (Platform.OS === 'web' ? Promise.resolve(null) : SecureStore.getItemAsync(KEY)),
-  set: (v: string) => (Platform.OS === 'web' ? Promise.resolve() : SecureStore.setItemAsync(KEY, v)),
-  clear: () => (Platform.OS === 'web' ? Promise.resolve() : SecureStore.deleteItemAsync(KEY)),
+  get: () => local.get(KEY, { sessao: true }),
+  set: (v: string) => local.set(KEY, v, { sessao: true }),
+  clear: () => local.remove(KEY, { sessao: true }),
 };
 
 type AuthState = {
@@ -36,10 +35,14 @@ export const useAuth = create<AuthState>((set) => {
     token: null,
     ready: false,
     restore: async () => {
-      const raw = await storage.get();
+      const raw = await storage.get().catch(() => null);
       if (raw) {
-        const { user, token } = JSON.parse(raw) as { user: User; token: string };
-        set({ user, token });
+        try {
+          const { user, token } = JSON.parse(raw) as { user: User; token: string };
+          set({ user, token });
+        } catch {
+          await storage.clear(); // sessão guardada corrompida: começa sem sessão
+        }
       }
       set({ ready: true });
     },
@@ -48,8 +51,12 @@ export const useAuth = create<AuthState>((set) => {
     logout: async () => {
       await storage.clear();
       set({ user: null, token: null });
+      queryClient.clear();
     },
   };
 });
 
 setTokenProvider(() => useAuth.getState().token);
+setUnauthorizedHandler(() => {
+  void useAuth.getState().logout();
+});
