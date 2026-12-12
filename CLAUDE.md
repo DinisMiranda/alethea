@@ -52,6 +52,7 @@ npm install                                # raiz (workspaces npm)
 cp infra/.env.example infra/.env
 ./infra/scripts/gerar-chaves.sh            # chaves JWT, só da primeira vez
 npm run dev:backend                        # docker compose: gateway em http://localhost:8080
+npm run seed:demo                          # conta demo@alethea.pt / alethea123 com campanhas, fichas, notas e dados (-- --reset para recriar)
 npm run mobile                             # Expo (define EXPO_PUBLIC_API_URL em apps/mobile/.env com o IP do Mac para testar no telemóvel)
 
 npm run typecheck && npm run lint && npm test   # o mesmo que o CI corre
