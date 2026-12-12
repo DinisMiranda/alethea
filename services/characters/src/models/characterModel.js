@@ -1,7 +1,7 @@
 import mongoose from 'mongoose';
 
 const resource = new mongoose.Schema({ atual: { type: Number, required: true }, maximo: { type: Number, required: true } }, { _id: false });
-const skill = new mongoose.Schema({ nome: { type: String, required: true }, atributo: String, bonus: { type: Number, default: 0 }, treinada: { type: Boolean, default: false } });
+const skill = new mongoose.Schema({ nome: { type: String, required: true }, atributo: String, bonus: { type: Number, default: 0 }, treinada: { type: Boolean, default: false }, treino: { type: Number, default: 0 }, outro: { type: Number, default: 0 } });
 const ritual = new mongoose.Schema({ nome: { type: String, required: true }, circulo: Number, custo: String, formulas: { type: Map, of: String }, descricao: String });
 const weapon = new mongoose.Schema({ nome: { type: String, required: true }, dano: String, critico: String, alcance: String, tipo: String });
 
@@ -16,6 +16,8 @@ const characterSchema = new mongoose.Schema(
     system: { type: String, required: true, default: 'ordem-paranormal' },
     name: { type: String, required: true, trim: true, maxlength: 60 },
     avatarUrl: String,
+    descricao: { type: String, maxlength: 500 },
+    historia: { type: String, maxlength: 5000 }, // privada: só o dono a recebe (characterService)
     origin: String,
     class: String,
     level: { type: Number, default: 5 },

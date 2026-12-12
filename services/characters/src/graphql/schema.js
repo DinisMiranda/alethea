@@ -7,7 +7,7 @@ export const typeDefs = /* GraphQL */ `
   type Resource { atual: Int!, maximo: Int! }
   type Resources { pv: Resource, pe: Resource, san: Resource }
   type Attribute { nome: String!, valor: Int! }
-  type Skill { id: ID!, nome: String!, atributo: String, bonus: Int!, treinada: Boolean! }
+  type Skill { id: ID!, nome: String!, atributo: String, bonus: Int!, treinada: Boolean!, treino: Int!, outro: Int! }
   type Formula { versao: String!, expressao: String! }
   type Ritual { id: ID!, nome: String!, circulo: Int, custo: String, descricao: String, formulas: [Formula!]! }
   type Weapon { id: ID!, nome: String!, dano: String, critico: String, alcance: String, tipo: String }
@@ -18,6 +18,7 @@ export const typeDefs = /* GraphQL */ `
     system: String!
     campaignId: String
     avatarUrl: String
+    descricao: String
     origin: String
     class: String
     level: Int
@@ -57,7 +58,8 @@ export function createResolvers(service) {
       attribute: (c, { nome }) => (c.attributes instanceof Map ? c.attributes.get(nome) : c.attributes?.[nome]) ?? null,
       skill: (c, { nome }) => c.skills.find((s) => s.nome.toLowerCase() === nome.toLowerCase()) ?? null,
     },
-    Skill: { id: (s) => s._id?.toString() ?? s.id },
+    // Fichas antigas não têm treino nem outro: contam como 0.
+    Skill: { id: (s) => s._id?.toString() ?? s.id, treino: (s) => s.treino ?? 0, outro: (s) => s.outro ?? 0 },
     Weapon: { id: (w) => w._id?.toString() ?? w.id },
     Ritual: {
       id: (r) => r._id?.toString() ?? r.id,

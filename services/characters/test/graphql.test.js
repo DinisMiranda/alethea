@@ -32,4 +32,11 @@ describe('GraphQL de personagens', () => {
       rituals: [{ formulas: [{ versao: 'Normal', expressao: '2d8+2' }, { versao: 'Discente', expressao: '3d8+3' }] }],
     });
   });
+
+  it('as perícias trazem treino e outro (0 nas fichas antigas) e a história não existe no esquema', async () => {
+    const r = await run('{ character(id: "c1") { skills { bonus treino outro } } }');
+    expect(r.data.character.skills).toEqual([{ bonus: 5, treino: 0, outro: 0 }]);
+    const h = await run('{ character(id: "c1") { historia } }');
+    expect(h.errors?.[0].message).toMatch(/historia/);
+  });
 });

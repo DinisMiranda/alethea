@@ -9,6 +9,16 @@ export const openapi = {
   components: {
     securitySchemes: { bearer: { type: 'http', scheme: 'bearer', bearerFormat: 'JWT' } },
     schemas: {
+      Skill: {
+        type: 'object',
+        required: ['nome'],
+        description: 'Com treino e/ou outro, o bónus é calculado (treino + outro) e treinada = treino > 0.',
+        properties: {
+          id: { type: 'string' }, nome: { type: 'string', example: 'Ocultismo' }, atributo: { type: 'string', example: 'INT' },
+          treino: { type: 'integer', minimum: 0, maximum: 99, example: 5 }, outro: { type: 'integer', minimum: -99, maximum: 99, example: 2 },
+          bonus: { type: 'integer', example: 7 }, treinada: { type: 'boolean', example: true },
+        },
+      },
       Character: {
         type: 'object',
         properties: {
@@ -16,7 +26,9 @@ export const openapi = {
           origin: { type: 'string', example: 'Acadêmico' }, class: { type: 'string', example: 'Ocultista' }, level: { type: 'integer', example: 5 },
           attributes: { type: 'object', additionalProperties: { type: 'integer' }, example: { AGI: 2, FOR: 1, INT: 3, PRE: 2, VIG: 1 } },
           resources: { type: 'object', example: { pv: { atual: 18, maximo: 24 }, pe: { atual: 9, maximo: 12 }, san: { atual: 20, maximo: 30 } } },
-          skills: { type: 'array', items: { type: 'object' } }, rituals: { type: 'array', items: { type: 'object' } }, weapons: { type: 'array', items: { type: 'object' } },
+          descricao: { type: 'string', maxLength: 500, example: 'Investigadora calada, de olhar atento.' },
+          historia: { type: 'string', maxLength: 5000, description: 'Privada: só o dono da ficha a recebe.' },
+          skills: { type: 'array', items: ref('Skill') }, rituals: { type: 'array', items: { type: 'object' } }, weapons: { type: 'array', items: { type: 'object' } },
         },
       },
     },

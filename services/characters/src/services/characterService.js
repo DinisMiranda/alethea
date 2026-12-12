@@ -4,6 +4,28 @@ import { callService } from '../lib/http.js';
 
 const LISTS = ['skills', 'rituals', 'weapons'];
 
+/**
+ * Ordem Paranormal separa o bónus de uma perícia em treino (0, 5, 10, 15) e outros bónus.
+ * Quando vêm, o bónus total passa a ser a soma e "treinada" quer dizer treino > 0.
+ * O serviço Dados continua a ler só o "bonus".
+ */
+export function normalizarPericia(p) {
+  if (p.treino === undefined && p.outro === undefined) return p;
+  const treino = p.treino ?? 0;
+  const outro = p.outro ?? 0;
+  return { ...p, treino, outro, bonus: treino + outro, treinada: treino > 0 };
+}
+
+const normalizarFicha = (data) => (data.skills ? { ...data, skills: data.skills.map(normalizarPericia) } : data);
+
+/** A história é privada: quem não é dono da ficha recebe-a sem esse campo. */
+function vistaPara(c, userId) {
+  if (c.ownerId === userId) return c;
+  const o = typeof c.toJSON === 'function' ? c.toJSON() : { ...c };
+  delete o.historia;
+  return o;
+}
+
 export function createCharacterService({ characters, http = callService }) {
   async function owned(id, userId) {
     const c = await characters.findById(id);
@@ -24,7 +46,7 @@ export function createCharacterService({ characters, http = callService }) {
     async list(userId, campaignId, token) {
       if (!campaignId) return characters.list({ ownerId: userId });
       await assertMember(campaignId, userId, token);
-      return characters.list({ campaignId });
+      return (await characters.list({ campaignId })).map((c) => vistaPara(c, userId));
     },
     /** O dono vê sempre a ficha; os outros só se forem membros da campanha onde ela está. */
     async get(id, userId, token) {
@@ -33,16 +55,16 @@ export function createCharacterService({ characters, http = callService }) {
       if (c.ownerId === userId) return c;
       if (!c.campaignId) throw forbidden('Esta personagem não é tua.');
       await assertMember(c.campaignId, userId, token);
-      return c;
+      return vistaPara(c, userId);
     },
     async create(userId, data, token) {
       if (data.campaignId) await assertMember(data.campaignId, userId, token);
-      return characters.create({ ...data, ownerId: userId });
+      return characters.create({ ...normalizarFicha(data), ownerId: userId });
     },
     async update(id, userId, data, token) {
       await owned(id, userId);
       if (data.campaignId) await assertMember(data.campaignId, userId, token);
-      return characters.update(id, data);
+      return characters.update(id, normalizarFicha(data));
     },
     async remove(id, userId) {
       await owned(id, userId);
@@ -55,7 +77,7 @@ export function createCharacterService({ characters, http = callService }) {
     async addItem(id, userId, field, item) {
       if (!LISTS.includes(field)) throw notFound('Lista');
       await owned(id, userId);
-      return (await characters.pushItem(id, field, item))[field];
+      return (await characters.pushItem(id, field, field === 'skills' ? normalizarPericia(item) : item))[field];
     },
     async removeItem(id, userId, field, itemId) {
       if (!LISTS.includes(field)) throw notFound('Lista');

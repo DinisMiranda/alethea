@@ -35,3 +35,54 @@ describe('permissões de leitura das fichas', () => {
     await expect(s.list('u3', 'camp1', 't')).rejects.toMatchObject({ status: 403 });
   });
 });
+
+describe('perícias com treino e outro (Ordem Paranormal)', () => {
+  const criadas = [];
+  const repo = {
+    create: async (data) => { criadas.push(data); return data; },
+    findById: async () => ({ id: 'c9', ownerId: 'u1' }),
+    pushItem: async (_id, _f, item) => ({ skills: [item] }),
+  };
+  const svc = createCharacterService({ characters: repo, http });
+
+  it('o bónus é a soma de treino e outro, e treino > 0 marca a perícia como treinada', async () => {
+    const [p] = await svc.addItem('c9', 'u1', 'skills', { nome: 'Ocultismo', atributo: 'INT', treino: 5, outro: 2 });
+    expect(p).toMatchObject({ bonus: 7, treinada: true, treino: 5, outro: 2 });
+  });
+
+  it('sem treino nem outro, o bónus enviado mantém-se', async () => {
+    const [p] = await svc.addItem('c9', 'u1', 'skills', { nome: 'Luta', bonus: 3, treinada: false });
+    expect(p).toMatchObject({ bonus: 3, treinada: false });
+  });
+
+  it('a criação aceita as perícias todas de uma vez', async () => {
+    await svc.create('u1', { name: 'Nova', skills: [{ nome: 'Atletismo', treino: 0, outro: 0 }, { nome: 'Luta', treino: 5 }] });
+    const ficha = criadas.at(-1);
+    expect(ficha.skills).toHaveLength(2);
+    expect(ficha.skills[1]).toMatchObject({ bonus: 5, treinada: true, outro: 0 });
+  });
+});
+
+describe('história privada', () => {
+  const ficha = { id: 'h1', name: 'Vex', ownerId: 'u1', campaignId: 'camp1', descricao: 'Pública', historia: 'Segredo' };
+  const repo = {
+    findById: async () => ficha,
+    list: async () => [ficha],
+  };
+  const svc = createCharacterService({ characters: repo, http });
+
+  it('o dono vê a história', async () => {
+    expect((await svc.get('h1', 'u1', 't')).historia).toBe('Segredo');
+  });
+
+  it('um membro da campanha vê a descrição mas não a história', async () => {
+    const vista = await svc.get('h1', 'u2', 't');
+    expect(vista.descricao).toBe('Pública');
+    expect(vista).not.toHaveProperty('historia');
+  });
+
+  it('a lista da campanha também esconde a história das fichas dos outros', async () => {
+    const [vista] = await svc.list('u2', 'camp1', 't');
+    expect(vista).not.toHaveProperty('historia');
+  });
+});

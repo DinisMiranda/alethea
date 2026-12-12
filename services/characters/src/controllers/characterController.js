@@ -1,6 +1,14 @@
 import { z } from 'zod';
 import { parse } from '../lib/errors.js';
 
+const skill = z.object({
+  nome: z.string().min(1).max(60),
+  atributo: z.string().max(10).optional(),
+  bonus: z.number().int().default(0),
+  treinada: z.boolean().default(false),
+  treino: z.number().int().min(0).max(99).optional(),
+  outro: z.number().int().min(-99).max(99).optional(),
+});
 const resource = z.object({ atual: z.number().int().min(0), maximo: z.number().int().min(1) });
 const body = z.object({
   name: z.string().trim().min(1).max(60),
@@ -12,11 +20,14 @@ const body = z.object({
   level: z.number().int().min(1).max(99).optional(),
   attributes: z.record(z.string(), z.number().int()).optional(),
   resources: z.object({ pv: resource, pe: resource, san: resource }).partial().optional(),
+  descricao: z.string().trim().max(500).optional(),
+  historia: z.string().trim().max(5000).optional(),
+  skills: z.array(skill).max(60).optional(),
   inventory: z.array(z.object({ nome: z.string(), quantidade: z.number().int().min(1).default(1) })).optional(),
   extra: z.record(z.string(), z.unknown()).optional(),
 });
 const items = {
-  skills: z.object({ nome: z.string().min(1), atributo: z.string().optional(), bonus: z.number().int().default(0), treinada: z.boolean().default(false) }),
+  skills: skill,
   rituals: z.object({ nome: z.string().min(1), circulo: z.number().int().min(1).max(5).optional(), custo: z.string().optional(), formulas: z.record(z.string(), z.string()).optional(), descricao: z.string().optional() }),
   weapons: z.object({ nome: z.string().min(1), dano: z.string().optional(), critico: z.string().optional(), alcance: z.string().optional(), tipo: z.string().optional() }),
 };
