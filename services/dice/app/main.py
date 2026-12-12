@@ -3,8 +3,10 @@ import time
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
+from app.config import config
 from app.db import migrate, pool
 from app.lib.errors import HttpError, http_error_handler
 from app.lib.events import close_events, connect_events, publish
@@ -35,6 +37,26 @@ app = FastAPI(
     docs_url="/api/dice/docs",
     openapi_url="/api/dice/openapi.json",
     lifespan=lifespan,
+)
+@app.middleware("http")
+async def erro_inesperado(request: Request, call_next):
+    """Erros não previstos viram 500 em JSON aqui dentro, para a resposta passar pelo CORS
+    (senão o browser mostra "CORS error" em vez do 500). Fica por baixo do CORS porque é registado antes."""
+    try:
+        return await call_next(request)
+    except Exception:
+        logging.getLogger("dice").exception("erro inesperado")
+        return JSONResponse(status_code=500, content={"message": "Algo correu mal no serviço Dados."})
+
+
+# A app web chama a API a partir do browser. O token vai no cabeçalho Authorization (sem cookies),
+# por isso não há credenciais a partilhar entre origens.
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=list(config.cors_origins),
+    allow_methods=["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
+    allow_headers=["Authorization", "Content-Type", "X-Request-Id"],
+    expose_headers=["X-Request-Id"],
 )
 app.add_exception_handler(HttpError, http_error_handler)
 app.include_router(router)

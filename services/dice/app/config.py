@@ -13,6 +13,8 @@ class Config:
     jwt_public_key_file: str | None = os.getenv("JWT_PUBLIC_KEY_FILE")
     characters_url: str = os.getenv("CHARACTERS_URL", "http://characters:3000")
     campaigns_url: str = os.getenv("CAMPAIGNS_URL", "http://campaigns:3000")
+    # Origens que podem chamar a API a partir do browser (app web). "*" em dev, como os serviços Node.
+    cors_origins: tuple[str, ...] = tuple(o.strip() for o in os.getenv("CORS_ORIGINS", "*").split(",") if o.strip())
 
 
 config = Config()

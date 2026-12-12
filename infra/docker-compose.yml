@@ -15,7 +15,7 @@ x-pg-health: &pg-health
 services:
   gateway:
     build: ../gateway
-    ports: ["8080:8080"]
+    ports: ["${GATEWAY_PORT:-8080}:8080"]
     depends_on: [auth, campaigns, characters, dice, notifications]
 
   auth:
@@ -54,6 +54,7 @@ services:
       JWT_PUBLIC_KEY_FILE: /run/secrets/jwt_public
       CHARACTERS_URL: http://characters:3000
       CAMPAIGNS_URL: http://campaigns:3000
+      CORS_ORIGINS: ${CORS_ORIGINS:-*}
     secrets: [jwt_public]
     depends_on: { dice-db: { condition: service_healthy }, rabbitmq: { condition: service_healthy } }
 
