@@ -59,6 +59,8 @@ cd services/dice && pytest -q                    # testes do serviço Python
 ./infra/scripts/deploy-swarm.sh                  # deploy no Docker Swarm
 ```
 
+**Verificações automáticas** (`.claude/settings.json` → `.claude/hooks/verificar.sh`): depois de cada edição, o Claude Code verifica a parte do projeto que mudou (eslint e tsc na app, vitest no serviço Node, pytest no Dados); antes de terminar, corre typecheck, lint e todos os testes. Se falhar, tem de corrigir. Precisa de `jq` e, para o Python, de `services/dice/.venv` (`python3.13 -m venv .venv && .venv/bin/pip install -r requirements.txt -r requirements-dev.txt`).
+
 Swagger de cada serviço: `http://localhost:8080/api/<auth|campaigns|characters|dice|notifications>/docs`.
 GraphQL: `POST /api/characters/graphql`. Painel do RabbitMQ: `http://localhost:15672`.
 
