@@ -11,7 +11,7 @@ const campaignBody = z.object({
 });
 const campaignPatch = campaignBody.partial().extend({ status: z.enum(['ativa', 'pausada', 'terminada']).optional() });
 const sessionBody = z.object({ title: z.string().trim().min(2).max(80), scheduledAt: z.iso.datetime({ offset: true }) });
-const noteBody = z.object({ title: z.string().trim().min(1).max(120), body: z.string().max(20000).optional(), campaignId: id.optional() });
+const noteBody = z.object({ title: z.string().trim().min(1).max(120), body: z.string().max(20000).optional(), campaignId: id.optional(), sessionId: id.nullable().optional() });
 
 export function createCampaignController(s) {
   const uid = (req) => req.user.id;

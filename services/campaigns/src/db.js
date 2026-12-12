@@ -52,6 +52,8 @@ export async function migrate() {
     ALTER TABLE campaign_members ADD COLUMN IF NOT EXISTS username VARCHAR(32);
     CREATE INDEX IF NOT EXISTS idx_members_user ON campaign_members(user_id);
     CREATE INDEX IF NOT EXISTS idx_notes_owner ON notes(owner_id);
+    ALTER TABLE notes ADD COLUMN IF NOT EXISTS session_id UUID REFERENCES sessions(id) ON DELETE SET NULL;
+    CREATE INDEX IF NOT EXISTS idx_notes_session ON notes(session_id);
   `);
   logger.info('migração concluída');
 }

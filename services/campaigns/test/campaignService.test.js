@@ -58,3 +58,45 @@ describe('campaignService', () => {
     await expect(s.invite(c.id, 'rita', 'fantasma', 'tok')).rejects.toMatchObject({ status: 404 });
   });
 });
+
+describe('notas ligadas a sessões', () => {
+  function setup() {
+    const m = memory();
+    const guardadas = [];
+    m.sessions = {
+      ...m.sessions,
+      findById: async (id) => ({ s1: { id: 's1', campaignId: 'c1' }, s2: { id: 's2', campaignId: 'c2' } })[id] ?? null,
+    };
+    m.notes = {
+      create: async (uid, d) => { const n = { id: 'n1', ownerId: uid, ...d }; guardadas.push(n); return n; },
+      findById: async (id) => guardadas.find((n) => n.id === id) ?? null,
+      update: async (id, d) => ({ ...guardadas.find((n) => n.id === id), ...d }),
+    };
+    const s = createCampaignService({ ...m, events: { publish: vi.fn() } });
+    return { s, m };
+  }
+
+  it('aceita uma sessão da mesma campanha', async () => {
+    const { s } = setup();
+    await s.create('rita', { name: 'Mesa', system: 'D&D 5e' });
+    const n = await s.createNote('rita', { title: 'Pistas', campaignId: 'c1', sessionId: 's1' });
+    expect(n.sessionId).toBe('s1');
+  });
+
+  it('recusa sessão sem campanha (400), de outra campanha (400) e inexistente (404)', async () => {
+    const { s } = setup();
+    await s.create('rita', { name: 'Mesa', system: 'D&D 5e' });
+    await expect(s.createNote('rita', { title: 'x', sessionId: 's1' })).rejects.toMatchObject({ status: 400 });
+    await expect(s.createNote('rita', { title: 'x', campaignId: 'c1', sessionId: 's2' })).rejects.toMatchObject({ status: 400 });
+    await expect(s.createNote('rita', { title: 'x', campaignId: 'c1', sessionId: 'zz' })).rejects.toMatchObject({ status: 404 });
+  });
+
+  it('ao editar, valida contra a campanha da nota e deixa desligar a sessão com null', async () => {
+    const { s } = setup();
+    await s.create('rita', { name: 'Mesa', system: 'D&D 5e' });
+    await s.createNote('rita', { title: 'Pistas', campaignId: 'c1' });
+    await expect(s.updateNote('n1', 'rita', { sessionId: 's2' })).rejects.toMatchObject({ status: 400 });
+    expect((await s.updateNote('n1', 'rita', { sessionId: 's1' })).sessionId).toBe('s1');
+    expect((await s.updateNote('n1', 'rita', { sessionId: null })).sessionId).toBeNull();
+  });
+});

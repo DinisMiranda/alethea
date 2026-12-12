@@ -118,6 +118,13 @@ export function createCampaignService({ campaigns, sessions, notes, events = { p
     },
 
     listNotes: (userId, campaignId) => notes.list(userId, campaignId),
+    /** Uma nota só se liga a uma sessão da sua própria campanha. */
+    async assertSessaoDaCampanha(sessionId, campaignId) {
+      if (!campaignId) throw new HttpError(400, 'Só uma nota de campanha pode ficar ligada a uma sessão.');
+      const session = await sessions.findById(sessionId);
+      if (!session) throw notFound('Sessão');
+      if (session.campaignId !== campaignId) throw new HttpError(400, 'Essa sessão é de outra campanha.');
+    },
     async getNote(id, userId) {
       const note = await notes.findById(id);
       if (!note) throw notFound('Nota');
@@ -126,10 +133,12 @@ export function createCampaignService({ campaigns, sessions, notes, events = { p
     },
     async createNote(userId, data) {
       if (data.campaignId) await requireMember(data.campaignId, userId);
+      if (data.sessionId) await this.assertSessaoDaCampanha(data.sessionId, data.campaignId);
       return notes.create(userId, data);
     },
     async updateNote(id, userId, data) {
-      await this.getNote(id, userId);
+      const note = await this.getNote(id, userId);
+      if (data.sessionId) await this.assertSessaoDaCampanha(data.sessionId, note.campaignId);
       return notes.update(id, data);
     },
     async removeNote(id, userId) {
