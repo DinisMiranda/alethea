@@ -182,14 +182,16 @@ async function main() {
       level: 5,
       attributes: { AGI: 2, FOR: 1, INT: 3, PRE: 3, VIG: 1 },
       resources: { pv: { atual: 14, maximo: 18 }, pe: { atual: 9, maximo: 12 }, san: { atual: 17, maximo: 20 } },
+      descricao: 'Ocultista de óculos redondos, sempre com o caderno das pistas.',
+      historia: 'Perdeu o irmão para o Outro Lado em Santo Berço. Ainda não contou à equipa.',
     },
     {
       pericias: [
-        { nome: 'Percepção', atributo: 'PRE', bonus: 5, treinada: true },
-        { nome: 'Ocultismo', atributo: 'INT', bonus: 10, treinada: true },
-        { nome: 'Investigação', atributo: 'INT', bonus: 5, treinada: true },
-        { nome: 'Vontade', atributo: 'PRE', bonus: 5, treinada: true },
-        { nome: 'Furtividade', atributo: 'AGI', bonus: 0, treinada: false },
+        { nome: 'Percepção', atributo: 'PRE', treino: 5, outro: 0 },
+        { nome: 'Ocultismo', atributo: 'INT', treino: 10, outro: 0 },
+        { nome: 'Investigação', atributo: 'INT', treino: 5, outro: 0 },
+        { nome: 'Vontade', atributo: 'PRE', treino: 5, outro: 2 },
+        { nome: 'Furtividade', atributo: 'AGI', treino: 0, outro: 0 },
       ],
       rituais: [
         { nome: 'Decadência', circulo: 1, custo: '1 PE', formulas: { Normal: '2d8+2', Discente: '3d8+3', Verdadeiro: '8d8+8' } },
@@ -241,7 +243,7 @@ async function main() {
 
   // Notas
   const notas = [
-    { title: 'Pistas da sessão 1', body: 'O símbolo no altar repete-se no diário do padre e na porta da cave.', campaignId: veu.id },
+    { title: 'Pistas da sessão 1', body: 'O símbolo no altar repete-se no diário do padre e na porta da cave.', campaignId: veu.id, sessionId: s1.id },
     { title: 'NPCs da vila', body: 'Dona Celeste (taberna) sabe mais do que diz. O guarda Rui evita falar da capela.', campaignId: veu.id },
     { title: 'Dívidas a bordo', body: 'Devemos 40 peças de ouro ao intendente. O capitão não pode saber.', campaignId: costa.id },
     { title: 'Ideias soltas', body: 'Experimentar uma personagem de Tormenta20 para o one-shot.' },

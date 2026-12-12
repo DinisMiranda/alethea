@@ -356,6 +356,54 @@
           ]
         },
         {
+          "name": "Preferências do perfil (Drafts3)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/users/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "me"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"preferences\": {\n    \"tema\": \"automatico\",\n    \"bio\": \"Mestre às sextas, jogador aos sábados.\",\n    \"papelMesa\": \"ambos\",\n    \"notificacoes\": {\n      \"sessoes\": true,\n      \"lembreteAtivo\": true,\n      \"lembrete\": \"1d\",\n      \"convites\": true\n    },\n    \"acessibilidade\": {\n      \"reduzirAnimacoes\": false,\n      \"negrito\": false,\n      \"vibrarDados\": true\n    }\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('Guarda o tema automático e as notificações', () => {",
+                  "  pm.expect(j.preferences.tema).to.eql('automatico');",
+                  "  pm.expect(j.preferences.notificacoes.lembrete).to.eql('1d');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "name": "Procurar por username",
           "request": {
             "method": "GET",
@@ -880,6 +928,53 @@
           ]
         },
         {
+          "name": "Nota ligada a uma sessão",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/notes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "notes"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Resumo da sessão 1\",\n  \"body\": \"O padre mentiu sobre a chave.\",\n  \"campaignId\": \"{{campaignId}}\",\n  \"sessionId\": \"{{sessionId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', () => pm.response.to.have.status(201));",
+                  "const j = pm.response.json();",
+                  "pm.test('Vem com o título e o número da sessão', () => {",
+                  "  pm.expect(j.sessionId).to.eql(pm.collectionVariables.get('sessionId'));",
+                  "  pm.expect(j.sessionNumber).to.eql(1);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "name": "Listar notas",
           "request": {
             "method": "GET",
@@ -1035,7 +1130,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"Vex\",\n  \"system\": \"Ordem Paranormal\",\n  \"campaignId\": \"{{campaignId}}\",\n  \"origin\": \"Investigador\",\n  \"class\": \"Ocultista\",\n  \"level\": 5,\n  \"attributes\": {\n    \"AGI\": 2,\n    \"FOR\": 1,\n    \"INT\": 3,\n    \"PRE\": 3,\n    \"VIG\": 1\n  },\n  \"resources\": {\n    \"pv\": {\n      \"atual\": 18,\n      \"maximo\": 18\n    },\n    \"pe\": {\n      \"atual\": 12,\n      \"maximo\": 12\n    },\n    \"san\": {\n      \"atual\": 20,\n      \"maximo\": 20\n    }\n  }\n}",
+              "raw": "{\n  \"name\": \"Vex\",\n  \"system\": \"Ordem Paranormal\",\n  \"campaignId\": \"{{campaignId}}\",\n  \"origin\": \"Investigador\",\n  \"class\": \"Ocultista\",\n  \"level\": 5,\n  \"attributes\": {\n    \"AGI\": 2,\n    \"FOR\": 1,\n    \"INT\": 3,\n    \"PRE\": 3,\n    \"VIG\": 1\n  },\n  \"resources\": {\n    \"pv\": {\n      \"atual\": 18,\n      \"maximo\": 18\n    },\n    \"pe\": {\n      \"atual\": 12,\n      \"maximo\": 12\n    },\n    \"san\": {\n      \"atual\": 20,\n      \"maximo\": 20\n    }\n  },\n  \"descricao\": \"Ocultista de óculos redondos, sempre com o caderno.\",\n  \"historia\": \"Perdeu o irmão para o Outro Lado. Ninguém da mesa sabe.\",\n  \"skills\": [\n    {\n      \"nome\": \"Ocultismo\",\n      \"atributo\": \"INT\",\n      \"treino\": 10,\n      \"outro\": 2\n    },\n    {\n      \"nome\": \"Percepção\",\n      \"atributo\": \"PRE\",\n      \"treino\": 5,\n      \"outro\": 0\n    },\n    {\n      \"nome\": \"Luta\",\n      \"atributo\": \"FOR\",\n      \"treino\": 0,\n      \"outro\": 0\n    }\n  ]\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1051,7 +1146,13 @@
                 "exec": [
                   "pm.test('Status 201', () => pm.response.to.have.status(201));",
                   "const j = pm.response.json();",
-                  "pm.collectionVariables.set('characterId', j.id);"
+                  "pm.collectionVariables.set('characterId', j.id);",
+                  "pm.test('Bónus das perícias = treino + outro', () => {",
+                  "  const oc = j.skills.find((s) => s.nome === 'Ocultismo');",
+                  "  pm.expect(oc.bonus).to.eql(12);",
+                  "  pm.expect(oc.treinada).to.eql(true);",
+                  "});",
+                  "pm.test('O dono recebe a história', () => pm.expect(j.historia).to.be.a('string'));"
                 ]
               }
             }
@@ -2515,7 +2616,8 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('Status 200', () => pm.response.to.have.status(200));"
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('A história da ficha de outro jogador não vem', () => pm.expect(pm.response.json()).to.not.have.property('historia'));"
                 ]
               }
             }
