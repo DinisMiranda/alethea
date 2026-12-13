@@ -56,6 +56,6 @@ export const typography = {
   legenda: { fontFamily: fonts.textoLight, fontSize: 12, fontStyle: 'italic' },
   rotulo: { fontFamily: fonts.textoBold, fontSize: 14, letterSpacing: 1.4, textTransform: 'uppercase' },
   botao: { fontFamily: fonts.textoBold, fontSize: 12 },
-  navegacao: { fontFamily: fonts.textoBold, fontSize: 11 },
+  navegacao: { fontFamily: fonts.textoBold, fontSize: 12 },
   campo: { fontFamily: fonts.texto, fontSize: 16 },
 } satisfies Record<string, TextStyleToken | Record<string, TextStyleToken>>;

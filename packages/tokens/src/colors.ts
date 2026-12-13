@@ -15,7 +15,7 @@ export type ColorTokens = {
     perigo: { fundo: string; texto: string; pressionado: string };
   };
   estado: { desativado: { fundo: string; texto: string } };
-  fixa: { branco: string; preto: string; dourado: string; vermelhoDado: string; escurecimento: string };
+  fixa: { branco: string; preto: string; dourado: string; vermelhoDado: string; escurecimento: string; escurecimentoForte: string };
 };
 
 const fixa = {
@@ -24,6 +24,8 @@ const fixa = {
   dourado: p.dourado[500],
   vermelhoDado: p.vermelho[700],
   escurecimento: '#19151499',
+  /** Preto a 85%: fundo do Menu dos Dados (Drafts3, 851:5955). */
+  escurecimentoForte: '#191514D9',
 };
 
 export const escuro: ColorTokens = {
