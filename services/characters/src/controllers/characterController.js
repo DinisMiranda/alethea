@@ -13,11 +13,13 @@ const skill = z.object({
   outro: z.number().int().min(-99).max(99).optional(),
 });
 const resource = z.object({ atual: z.number().int().min(0), maximo: z.number().int().min(1) });
+/** Imagens: só http(s) e a arte que vem com a app (alethea://retratos/…); nunca javascript: nem data:. */
+const imagemUrl = z.url({ protocol: /^(https?|alethea)$/ }).max(500);
 const body = z.object({
   name: z.string().trim().min(1).max(60),
   system: z.string().min(2).max(40).optional(),
   campaignId: z.uuid().optional(),
-  avatarUrl: z.url().optional(),
+  avatarUrl: imagemUrl.optional(),
   origin: z.string().max(60).optional(),
   class: z.string().max(60).optional(),
   level: z.number().int().min(1).max(99).optional(),
@@ -38,6 +40,7 @@ const items = {
 
 /** Exportados para os testes de validação. */
 export const schemas = items;
+export const characterBody = body;
 
 export function createCharacterController(s) {
   const uid = (req) => req.user.id;

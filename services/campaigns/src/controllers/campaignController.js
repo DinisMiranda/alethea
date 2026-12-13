@@ -2,11 +2,13 @@ import { z } from 'zod';
 import { parse } from '../lib/errors.js';
 
 const id = z.uuid('Identificador inválido.');
-const campaignBody = z.object({
+/** Imagens: só http(s) e a arte que vem com a app (alethea://retratos/…); nunca javascript: nem data:. */
+const imagemUrl = z.url({ protocol: /^(https?|alethea)$/ }).max(500);
+export const campaignBody = z.object({
   name: z.string().trim().min(2).max(80),
   system: z.string().trim().min(2).max(40),
   description: z.string().max(2000).optional(),
-  coverUrl: z.url().optional(),
+  coverUrl: imagemUrl.optional(),
   houseRules: z.array(z.object({ texto: z.string().trim().min(1).max(120), ativa: z.boolean().default(true) })).max(20).optional(),
 });
 const campaignPatch = campaignBody.partial().extend({ status: z.enum(['ativa', 'pausada', 'terminada']).optional() });

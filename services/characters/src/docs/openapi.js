@@ -26,6 +26,7 @@ export const openapi = {
           origin: { type: 'string', example: 'Acadêmico' }, class: { type: 'string', example: 'Ocultista' }, level: { type: 'integer', example: 5 },
           attributes: { type: 'object', additionalProperties: { type: 'integer' }, example: { AGI: 2, FOR: 1, INT: 3, PRE: 2, VIG: 1 } },
           resources: { type: 'object', example: { pv: { atual: 18, maximo: 24 }, pe: { atual: 9, maximo: 12 }, san: { atual: 20, maximo: 30 } } },
+          avatarUrl: { type: 'string', maxLength: 500, description: 'http(s) ou arte da app (alethea://retratos/…)', example: 'alethea://retratos/ocultista' },
           descricao: { type: 'string', maxLength: 500, example: 'Investigadora calada, de olhar atento.' },
           historia: { type: 'string', maxLength: 5000, description: 'Privada: só o dono da ficha a recebe.' },
           skills: { type: 'array', items: ref('Skill') }, rituals: { type: 'array', items: { type: 'object' } }, weapons: { type: 'array', items: { type: 'object' } },
