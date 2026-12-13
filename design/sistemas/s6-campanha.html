@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>S6 · Campanha pronta a jogar</title>
+<link rel="stylesheet" href="tokens.css"><link rel="stylesheet" href="base.css">
+<style>
+  .sub { margin-top: calc(-1 * var(--espaco-m)); display: grid; gap: var(--espaco-xxs); margin-bottom: var(--espaco-l); }
+  .pronto { display: grid; grid-template-columns: repeat(3, 1fr); border-top: 1px solid var(--borda-subtil); border-bottom: 1px solid var(--borda-subtil); margin-bottom: var(--espaco-l); }
+  .pronto button { min-height: 72px; padding: var(--espaco-s) var(--espaco-xs); text-align: left; display: grid; gap: 4px; align-content: center; }
+  .pronto button + button { border-left: 1px solid var(--borda-subtil); padding-left: var(--espaco-s); }
+  .pronto .v { font-family: 'GrenzeGotisch_600SemiBold'; font-size: 22px; display: flex; align-items: center; gap: 6px; }
+  .pronto .v.falta { color: var(--texto-secundario); }
+  .losango { width: 7px; height: 7px; background: var(--superficie-marca); transform: rotate(45deg); flex: none; }
+  .tabs { margin-bottom: var(--espaco-l); }
+  .colunas { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--espaco-xl); }
+  .col { display: grid; gap: var(--espaco-xl); align-content: start; }
+  section { display: grid; gap: var(--espaco-xs); }
+  .tit { display: flex; align-items: baseline; justify-content: space-between; border-bottom: 1px solid var(--borda-marca); padding-bottom: var(--espaco-xxs); }
+  .data { font-family: 'GrenzeGotisch_400Regular'; font-size: 30px; line-height: 1.1; }
+  .caixa { width: 22px; height: 22px; border-radius: 4px; border: 1.5px solid var(--borda-marca); display: grid; place-items: center; flex: none; transition: background var(--duracao-rapida) ease-out; }
+  .caixa svg { opacity: 0; }
+  [aria-checked="true"] .caixa { background: var(--superficie-marca); }
+  [aria-checked="true"] .caixa svg { opacity: 1; }
+  [aria-checked="true"] .t b { color: var(--texto-secundario); }
+  .so-leitura .caixa { border-color: var(--borda-subtil); }
+  .so-leitura [aria-checked="true"] .caixa { background: var(--superficie-campo); border-color: var(--borda-subtil); }
+  .so-leitura [aria-checked="true"] .caixa svg path { stroke: var(--texto-marca); }
+  ol.rubrica { list-style: none; display: grid; gap: var(--espaco-s); counter-reset: n; }
+  ol.rubrica li { display: grid; grid-template-columns: 28px 1fr; gap: var(--espaco-xs); font-size: 14px; line-height: 1.45; counter-increment: n; }
+  ol.rubrica li::before { content: counter(n); font-family: 'GrenzeGotisch_600SemiBold'; font-size: 24px; line-height: 0.9; color: var(--texto-marca); }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  td { height: 36px; border-bottom: 1px solid var(--borda-subtil); }
+  td:last-child { text-align: right; font-family: 'AfacadFlux_600SemiBold'; }
+  details summary { list-style: none; min-height: 44px; display: flex; align-items: center; justify-content: space-between; cursor: pointer; }
+  details summary::after { content: '+'; color: var(--texto-marca); font-size: 20px; }
+  details[open] summary::after { content: '−'; }
+  .codigo { background: var(--superficie-campo); border-radius: var(--raio-m); padding: var(--espaco-s); text-align: center; display: grid; gap: var(--espaco-xxs); }
+  .codigo b { font-family: 'AfacadFlux_700Bold'; font-size: 24px; letter-spacing: 2px; }
+  .duas { display: grid; grid-template-columns: 1fr 1fr; gap: var(--espaco-xs); }
+  .nota { padding: var(--espaco-s) 0; border-bottom: 1px solid var(--borda-subtil); display: grid; gap: 2px; }
+  .nota b { font-family: 'GrenzeGotisch_600SemiBold'; font-weight: normal; font-size: 20px; }
+  .ola { font-size: 14px; color: var(--texto-secundario); }
+  [hidden] { display: none !important; }
+  @media (min-width: 600px) { .ecra { max-width: 560px; } }
+  @media (min-width: 1024px) {
+    .ecra { max-width: 1040px; }
+    .tabs { display: none; }
+    .colunas { grid-template-columns: 3fr 2fr; gap: var(--espaco-xxl); }
+    .col[hidden] { display: grid !important; }
+    .col.glosa { position: sticky; top: var(--espaco-l); padding-left: var(--espaco-xl); border-left: 1px solid var(--borda-subtil); }
+    .pronto { max-width: 620px; }
+  }
+</style>
+</head>
+<body>
+<main class="ecra">
+  <div class="divisor" aria-hidden="true"><i></i></div>
+  <header class="cabecalho">
+    <button class="voltar" aria-label="Voltar"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg></button>
+    <h1>A última profecia</h1>
+  </header>
+  <div class="sub">
+    <span class="rotulo">D&amp;D 5e (2024) · Ativa</span>
+    <span class="t-corpo-s sec">Uma profecia esquecida acorda em Vel Darun. Cinco estranhos herdam o mesmo sonho.</span>
+  </div>
+
+  <nav class="pronto" aria-label="Pronto a jogar: sessão zero 4 de 7, fichas 2 de 3, próxima sessão sexta, 19 de dezembro">
+    <button data-ir="zero"><span class="rotulo">Sessão zero</span><span class="v falta" id="pz">4 de 7</span></button>
+    <button data-ir="mesa"><span class="rotulo">Fichas</span><span class="v falta">2 de 3</span></button>
+    <button data-ir="proxima"><span class="rotulo">Próxima</span><span class="v"><i class="losango"></i>Sex 19</span></button>
+  </nav>
+
+  <div class="seg tabs" role="tablist" aria-label="Secções da campanha">
+    <button role="tab" aria-selected="true" data-tab="mesa-col">A mesa</button>
+    <button role="tab" aria-selected="false" data-tab="jogo-col">O jogo</button>
+  </div>
+
+  <div class="colunas">
+    <div class="col" id="mesa-col">
+      <section id="proxima">
+        <div class="tit"><h2 class="nome-s">Próxima sessão</h2><span class="rotulo">Sessão 4</span></div>
+        <p class="data">Sexta, 19 de dezembro</p>
+        <p class="t-corpo-s sec">21:00 · daqui a 6 dias · Mariana, Rui e tu</p>
+        <div class="seg" role="radiogroup" aria-label="Vais a esta sessão?">
+          <button role="radio" aria-checked="true">Vou</button>
+          <button role="radio" aria-checked="false">Não vou</button>
+        </div>
+        <button class="btn contorno so-mestre">Agendar sessão</button>
+      </section>
+
+      <section id="zero">
+        <div class="tit"><h2 class="nome-s">Sessão zero</h2><span class="rotulo" id="cz">4 de 7</span></div>
+        <p class="t-corpo-s sec so-jogador" hidden>O mestre marca o que ficou combinado.</p>
+        <div id="lista-zero"></div>
+      </section>
+
+      <section id="mesa">
+        <div class="tit"><h2 class="nome-s">Mesa</h2><span class="rotulo">4 na mesa</span></div>
+        <div class="linha"><span class="t"><b>Dinis</b><small>Mestre</small></span><span class="meta">Criador</span></div>
+        <button class="linha"><span class="t"><b>Mariana</b><small>Maren · Guerreira, nível 1</small></span><span class="meta sucesso">Ficha pronta</span></button>
+        <button class="linha"><span class="t"><b>Rui</b><small>Tobias Vell · Clérigo, nível 1</small></span><span class="meta sucesso">Ficha pronta</span></button>
+        <div class="linha" style="flex-wrap:wrap"><span class="t"><b>Tu</b><small>Ainda sem personagem</small></span><span class="meta sec" style="font-family:'AfacadFlux_300Light';font-style:italic">Sem ficha</span>
+          <button class="btn primario" style="margin-top:var(--espaco-xs)">Criar personagem</button></div>
+      </section>
+
+      <section id="convite">
+        <div class="tit"><h2 class="nome-s">Convite</h2></div>
+        <div class="codigo"><span class="rotulo">Código da campanha</span><b>D7V-42Q</b></div>
+        <div class="duas so-mestre"><button class="btn suave">Copiar código</button><button class="btn contorno">Partilhar…</button></div>
+      </section>
+
+      <section>
+        <div class="tit"><h2 class="nome-s">Notas recentes</h2><a class="rotulo" href="#" style="text-decoration:none;min-height:44px;display:flex;align-items:center">Ver todas</a></div>
+        <div class="nota"><b>O mapa de Ossário</b><span class="ola">Sessão 3 · Os túneis por baixo do mosteiro levam ao rio…</span></div>
+        <div class="nota"><b>Quem é a mulher de cinzento?</b><span class="ola">Sessão 2 · Apareceu duas vezes, sempre perto do sino…</span></div>
+      </section>
+    </div>
+
+    <div class="col glosa" id="jogo-col" hidden>
+      <section>
+        <div class="tit"><h2 class="nome-s">O sistema</h2><span class="rotulo">SRD 5.2</span></div>
+        <p class="t-corpo-m">Aventureiros exploram masmorras, enfrentam monstros e mudam o destino de reinos de fantasia. Combate tático, magia e muita improvisação.</p>
+        <p class="rotulo" style="margin-top:var(--espaco-s)">Como se joga</p>
+        <ol class="rubrica">
+          <li>Diz o que a tua personagem quer fazer; o mestre decide se é preciso lançar.</li>
+          <li>Lança 1d20 e soma o modificador do atributo.</li>
+          <li>Se fores treinado na perícia, soma a proficiência (+2 ao nível 1).</li>
+          <li>Com vantagem lanças 2d20 e ficas com o maior; com desvantagem, com o menor.</li>
+          <li>Iguala ou supera a CD para conseguir.</li>
+        </ol>
+      </section>
+      <section>
+        <div class="tit"><h2 class="nome-s" id="para-ti">Para o mestre</h2></div>
+        <ol class="rubrica" id="lista-para-ti"></ol>
+      </section>
+      <section>
+        <div class="tit"><h2 class="nome-s">Regras da casa</h2></div>
+        <div class="linha"><span class="t"><b>Poções bebem-se como ação bónus</b></span><span class="meta">Ligada</span></div>
+        <div class="linha"><span class="t"><b>Críticos com dano máximo + dado</b></span><span class="meta sec">Desligada</span></div>
+      </section>
+      <section>
+        <div class="tit"><h2 class="nome-s">Referências</h2></div>
+        <details open><summary class="rotulo">Classes de Dificuldade</summary>
+          <table><tr><td>Muito fácil</td><td>5</td></tr><tr><td>Fácil</td><td>10</td></tr><tr><td>Média</td><td>15</td></tr><tr><td>Difícil</td><td>20</td></tr><tr><td>Muito difícil</td><td>25</td></tr><tr><td>Quase impossível</td><td>30</td></tr></table></details>
+        <details><summary class="rotulo">Modificadores</summary>
+          <table><tr><td>8–9</td><td>−1</td></tr><tr><td>10–11</td><td>+0</td></tr><tr><td>12–13</td><td>+1</td></tr><tr><td>14–15</td><td>+2</td></tr><tr><td>16–17</td><td>+3</td></tr><tr><td>18–19</td><td>+4</td></tr><tr><td>20</td><td>+5</td></tr></table></details>
+        <details><summary class="rotulo">Proficiência por nível</summary>
+          <table><tr><td>1–4</td><td>+2</td></tr><tr><td>5–8</td><td>+3</td></tr><tr><td>9–12</td><td>+4</td></tr><tr><td>13–16</td><td>+5</td></tr><tr><td>17–20</td><td>+6</td></tr></table></details>
+      </section>
+    </div>
+  </div>
+</main>
+
+<div class="proto"><a href="?papel=mestre">mestre</a><a href="?papel=jogador">jogador</a></div>
+
+<script>
+  const jogador = new URLSearchParams(location.search).get('papel') === 'jogador';
+  document.querySelectorAll('.proto a').forEach((a) => a.classList.toggle('on', a.search.includes(jogador ? 'jogador' : 'mestre')));
+  if (window.self !== window.top) document.body.classList.add('quadro');
+  document.querySelectorAll('.so-mestre').forEach((e) => (e.hidden = jogador));
+  document.querySelectorAll('.so-jogador').forEach((e) => (e.hidden = !jogador));
+
+  const zero = [
+    ['Nível inicial e geração de atributos', 'Nível 1 · matriz padrão', true],
+    ['Livros e opções permitidos', 'Só regras base', true],
+    ['Porque é que o grupo está junto', null, false],
+    ['Tom', 'Heroico, com momentos sombrios', true],
+    ['Limites', 'Nada de violência contra crianças', true],
+    ['Frequência', null, false],
+    ['Ligar as personagens', null, false],
+  ];
+  const lista = document.getElementById('lista-zero');
+  if (jogador) lista.classList.add('so-leitura');
+  const visto = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M5 12l5 5 9-10" stroke="var(--icone-sobreMarca)" stroke-width="3" stroke-linecap="round"/></svg>';
+  const contar = () => {
+    const n = lista.querySelectorAll('[aria-checked="true"]').length;
+    document.getElementById('cz').textContent = `${n} de ${zero.length}`;
+    document.getElementById('pz').textContent = `${n} de ${zero.length}`;
+  };
+  zero.forEach(([t, v, feito]) => {
+    const b = document.createElement(jogador ? 'div' : 'button');
+    b.className = 'linha'; b.setAttribute('role', 'checkbox'); b.setAttribute('aria-checked', feito);
+    if (jogador) b.setAttribute('aria-readonly', 'true');
+    b.innerHTML = `<span class="t"><b>${t}</b>${v ? `<small>${v}</small>` : ''}</span><span class="caixa" aria-hidden="true">${visto}</span>`;
+    if (!jogador) b.onclick = () => { b.setAttribute('aria-checked', b.getAttribute('aria-checked') !== 'true'); contar(); };
+    lista.append(b);
+  });
+
+  document.getElementById('para-ti').textContent = jogador ? 'Para os jogadores' : 'Para o mestre';
+  const paraTi = jogador
+    ? ['Escolhe classe, espécie e antecedente; distribui os atributos.', 'Anota as salvaguardas e as perícias com proficiência.', 'Calcula a CA, os PV e a iniciativa.', 'Se tiveres magia, escolhe os truques e feitiços preparados.']
+    : ['Prepara um encontro de cada pilar: combate, exploração e interação.', 'Não peças testes quando falhar não tem consequências.', 'Dá vantagem por boas ideias e desvantagem por más condições.', 'Tem à mão as fichas dos monstros e a iniciativa de cada um.'];
+  document.getElementById('lista-para-ti').innerHTML = paraTi.map((p) => `<li>${p}</li>`).join('');
+
+  const tabs = document.querySelectorAll('[role="tab"]');
+  const mostrar = (id) => {
+    tabs.forEach((t) => t.setAttribute('aria-selected', t.dataset.tab === id));
+    ['mesa-col', 'jogo-col'].forEach((c) => (document.getElementById(c).hidden = c !== id));
+  };
+  tabs.forEach((t) => (t.onclick = () => mostrar(t.dataset.tab)));
+  document.querySelectorAll('[data-ir]').forEach((b) => (b.onclick = () => { mostrar('mesa-col'); document.getElementById(b.dataset.ir).scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }));
+  document.querySelectorAll('[role="radiogroup"] [role="radio"]').forEach((r, _, todos) => (r.onclick = () => todos.forEach((o) => o.setAttribute('aria-checked', o === r))));
+</script>
+</body>
+</html>

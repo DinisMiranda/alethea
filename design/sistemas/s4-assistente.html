@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>S4 · Assistente de criação</title>
+<link rel="stylesheet" href="tokens.css"><link rel="stylesheet" href="base.css">
+<style>
+  .ecra { display: flex; flex-direction: column; min-height: 100vh; padding-bottom: var(--espaco-l); }
+  .barra-topo { display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; margin-top: var(--espaco-l); }
+  .barra-topo h1 { font-family: 'GrenzeGotisch_600SemiBold'; font-weight: normal; font-size: 30px; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .voltar[disabled] { border-color: var(--borda-subtil); color: var(--estado-desativado-texto); cursor: not-allowed; }
+  .prog { display: grid; gap: var(--espaco-xxs); margin: var(--espaco-m) 0 var(--espaco-l); }
+  .prog .segs { display: flex; gap: 4px; }
+  .prog .segs i { flex: 1; height: 3px; border-radius: var(--raio-pill); background: var(--superficie-campo); }
+  .prog .segs i.feito { background: var(--superficie-marca); }
+  .conteudo { flex: 1; display: grid; gap: var(--espaco-s); align-content: start; }
+  .pe { text-align: center; display: grid; gap: var(--espaco-xs); margin-top: var(--espaco-l); }
+  .pe h2 { font-family: 'AfacadFlux_600SemiBold'; font-weight: normal; font-size: 42px; line-height: 1; }
+  .pe p { font-size: 14px; line-height: 1.45; }
+  .aviso-linha { color: var(--texto-aviso); font-family: 'AfacadFlux_600SemiBold'; font-size: 14px; min-height: 20px; }
+  /* Linha de atributo do Figma (851:5389) */
+  .attr { border: 1.5px solid var(--borda-marca); border-radius: var(--raio-m); padding: 3px; }
+  .attr > div { border: 1px solid var(--borda-marca); border-radius: calc(var(--raio-m) - 3px); display: flex; align-items: center; gap: var(--espaco-xs); padding: var(--espaco-xs) var(--espaco-xs) var(--espaco-xs) var(--espaco-s); }
+  .attr .t { flex: 1; display: grid; }
+  .attr .t b { font-family: 'AfacadFlux_700Bold'; font-weight: normal; font-size: 20px; }
+  .attr .t small { font-size: 12px; color: var(--texto-secundario); }
+  .seta { width: 44px; height: 44px; display: grid; place-items: center; color: var(--texto-marca); font-size: 26px; font-family: 'AfacadFlux_300Light'; }
+  .seta[disabled] { color: var(--estado-desativado-texto); cursor: not-allowed; }
+  .hx { width: 52px; height: 52px; position: relative; display: grid; place-items: center; font-family: 'AfacadFlux_700Bold'; font-size: 22px; }
+  .hx svg { position: absolute; inset: 0; }
+  .contador { text-align: center; font-family: 'AfacadFlux_600SemiBold'; font-size: 20px; }
+  .contador b { color: var(--texto-marca); font-weight: normal; }
+  /* Matriz D&D */
+  .fichas { display: flex; justify-content: center; gap: var(--espaco-xs); flex-wrap: wrap; }
+  .ficha { width: 48px; height: 48px; border-radius: 50%; border: 1.5px solid var(--borda-marca); display: grid; place-items: center; font-family: 'GrenzeGotisch_600SemiBold'; font-size: 22px; color: var(--texto-marca); }
+  .ficha[aria-pressed="true"] { background: var(--superficie-marca); color: var(--texto-sobreMarca); }
+  .ficha.usada { opacity: .3; border-style: dashed; }
+  .dnd { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--espaco-xs); }
+  .dnd button { border: 1px solid var(--borda-subtil); border-radius: var(--raio-s); min-height: 96px; display: grid; justify-items: center; align-content: center; gap: 2px; }
+  .dnd button[aria-pressed="true"] { border-color: var(--borda-marca); border-width: 2px; }
+  .dnd b { font-family: 'AfacadFlux_700Bold'; font-weight: normal; font-size: 14px; }
+  .dnd .val { font-family: 'GrenzeGotisch_600SemiBold'; font-size: 32px; line-height: 1; }
+  .dnd .val.vazio { color: var(--texto-secundario); }
+  .dnd small { font-size: 12px; color: var(--texto-secundario); }
+  .dnd .mais { color: var(--texto-marca); font-family: 'AfacadFlux_600SemiBold'; font-size: 12px; }
+  /* Vampiro */
+  .regua { display: flex; justify-content: center; gap: var(--espaco-m); flex-wrap: wrap; padding: var(--espaco-s) 0; border-top: 1px solid var(--borda-subtil); border-bottom: 1px solid var(--borda-subtil); }
+  .regua span { display: flex; align-items: center; gap: 4px; font-family: 'AfacadFlux_600SemiBold'; font-size: 14px; }
+  .regua i { width: 14px; height: 14px; border-radius: 50%; background: var(--superficie-marca); }
+  .regua i.gasta { background: none; border: 1.5px dashed var(--borda-subtil); }
+  .vgrelha { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--espaco-m) var(--espaco-xs); }
+  .vg { display: grid; gap: 4px; align-content: start; }
+  .tr { display: grid; gap: 2px; padding: 4px 0; }
+  .tr b { font-size: 14px; font-family: 'AfacadFlux_600SemiBold'; font-weight: normal; }
+  .pts { display: flex; gap: 0; }
+  .pts button { width: 22px; height: 44px; display: grid; place-items: center; }
+  .pts button i { width: 14px; height: 14px; border-radius: 50%; border: 1.5px solid var(--borda-subtil); }
+  .pts button.on i { background: var(--superficie-marca); border-color: var(--superficie-marca); }
+  .per-linha { display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--borda-subtil); min-height: 44px; }
+  .per-linha span { font-size: 16px; }
+  /* Escolher N */
+  .caixa { width: 22px; height: 22px; border-radius: 4px; border: 1.5px solid var(--borda-marca); display: grid; place-items: center; flex: none; }
+  [aria-checked="true"] .caixa { background: var(--superficie-marca); }
+  .linha[aria-disabled="true"] { opacity: .5; cursor: not-allowed; }
+  .linha.trancada .caixa { background: var(--superficie-campo); border-color: var(--borda-subtil); }
+  /* Escolha em cartões */
+  .op { border: 1px solid var(--borda-subtil); border-radius: var(--raio-l); padding: var(--espaco-m); display: grid; gap: 4px; text-align: left; width: 100%; position: relative; }
+  .op[aria-checked="true"] { border: 1.5px solid var(--borda-marca); box-shadow: inset 0 0 0 3px var(--superficie-fundo), inset 0 0 0 4px var(--borda-marca); }
+  .op .cab { display: flex; justify-content: space-between; align-items: center; gap: var(--espaco-s); }
+  .op ul { list-style: none; display: grid; gap: 4px; margin-top: var(--espaco-xs); font-size: 14px; }
+  .op li { display: flex; align-items: center; gap: var(--espaco-xs); }
+  .op li::before { content: ''; width: 6px; height: 6px; background: var(--superficie-marca); transform: rotate(45deg); flex: none; }
+  .radio { width: 18px; height: 18px; border-radius: 50%; border: 1.5px solid var(--borda-marca); display: grid; place-items: center; flex: none; }
+  [aria-checked="true"] > .cab .radio::after { content: ''; width: 10px; height: 10px; border-radius: 50%; background: var(--superficie-marca); }
+  .passos { display: none; }
+  @media (min-width: 600px) {
+    .ecra { max-width: 560px; }
+    .pe { margin: 0 0 var(--espaco-l); text-align: left; }
+    .conteudo { order: 1; } .nav-largo { order: 2; }
+    .pe h2 { font-size: 36px; font-family: 'GrenzeGotisch_600SemiBold'; }
+  }
+  @media (min-width: 1024px) {
+    .ecra { max-width: 1040px; display: grid; grid-template-columns: 300px minmax(0, 1fr); column-gap: var(--espaco-xxl); align-content: start;
+      grid-template-areas: "div div" "topo topo" "passos pe" "passos cont" "passos nav"; }
+    .divisor { grid-area: div; }
+    .barra-topo { grid-area: topo; }
+    .barra-topo h1 { text-align: left; padding-left: var(--espaco-s); }
+    .barra-topo .seguinte { display: none; }
+    .prog { display: none; }
+    .passos { grid-area: passos; display: grid; align-content: start; border-right: 1px solid var(--borda-subtil); padding-right: var(--espaco-l); margin-top: var(--espaco-l); }
+    .passos button { display: flex; align-items: center; gap: var(--espaco-s); min-height: 48px; text-align: left; font-size: 16px; color: var(--texto-secundario); }
+    .passos button .n { width: 26px; height: 26px; border-radius: 50%; border: 1px solid var(--borda-subtil); display: grid; place-items: center; font-size: 13px; font-family: 'AfacadFlux_600SemiBold'; }
+    .passos button.feito { color: var(--texto-principal); }
+    .passos button.feito .n { background: var(--superficie-marca); border-color: var(--superficie-marca); color: var(--texto-sobreMarca); }
+    .passos button[aria-current="step"] { color: var(--texto-marca); font-family: 'AfacadFlux_600SemiBold'; }
+    .passos button[aria-current="step"] .n { border-color: var(--borda-marca); color: var(--texto-marca); }
+    .pe { grid-area: pe; order: 0; margin: var(--espaco-l) 0; }
+    .conteudo { grid-area: cont; }
+    .nav-largo { grid-area: nav; display: grid !important; grid-template-columns: 1fr 1fr; gap: var(--espaco-s); margin-top: var(--espaco-l); }
+    .dnd { grid-template-columns: repeat(6, 1fr); }
+  }
+  .nav-largo { display: none; }
+</style>
+</head>
+<body>
+<main class="ecra">
+  <div class="divisor" aria-hidden="true"><i></i></div>
+  <div class="barra-topo">
+    <button class="voltar" aria-label="Passo anterior"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg></button>
+    <h1 id="sistema"></h1>
+    <button class="voltar seguinte" id="seguinte" aria-label="Passo seguinte"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg></button>
+  </div>
+  <div class="prog"><div class="segs" id="segs"></div><span class="rotulo" id="passo-n"></span></div>
+  <nav class="passos" id="passos" aria-label="Passos"></nav>
+  <div class="conteudo" id="conteudo"></div>
+  <div class="pe"><h2 id="titulo"></h2><p class="sec" id="ajuda"></p><p class="aviso-linha" id="aviso" role="status"></p></div>
+  <div class="nav-largo"><button class="btn contorno">Anterior</button><button class="btn primario" id="seguinte-largo">Seguinte</button></div>
+</main>
+<div class="proto" id="proto"></div>
+
+<script>
+const PASSO = new URLSearchParams(location.search).get('passo') || 'ordem-atributos';
+if (window.self !== window.top) document.body.classList.add('quadro');
+const TODOS = ['ordem-atributos', 'dnd-antecedente', 'dnd-atributos', 'dnd-aumentos', 'dnd-pericias', 'vtm-atributos', 'vtm-pericias'];
+document.getElementById('proto').innerHTML = TODOS.map((p) => `<a class="${p === PASSO ? 'on' : ''}" href="?passo=${p}">${p}</a>`).join('');
+const $ = (id) => document.getElementById(id);
+const C = $('conteudo');
+const hexSvg = '<svg viewBox="0 0 100 100"><polygon points="26,8 74,8 97,50 74,92 26,92 3,50" fill="none" stroke="var(--borda-marca)" stroke-width="5" stroke-linejoin="round"/></svg>';
+const mod = (v) => { const m = Math.floor((v - 10) / 2); return m >= 0 ? `+${m}` : `−${-m}`; };
+
+function moldura(sistema, passos, atual, titulo, ajuda) {
+  $('sistema').textContent = sistema;
+  $('segs').innerHTML = passos.map((_, i) => `<i class="${i < atual ? 'feito' : ''}"></i>`).join('');
+  $('passo-n').textContent = `Passo ${atual + 1} de ${passos.length} · ${passos[atual]}`;
+  $('passos').innerHTML = passos.map((p, i) => `<button class="${i < atual ? 'feito' : ''}" ${i === atual ? 'aria-current="step"' : ''} ${i > atual ? 'disabled' : ''}><span class="n">${i < atual ? '✓' : i + 1}</span>${p}</button>`).join('');
+  $('titulo').textContent = titulo; $('ajuda').textContent = ajuda;
+  document.title = `${titulo} · ${sistema}`;
+}
+const avisar = (txt) => { $('aviso').textContent = txt || ''; $('seguinte').disabled = !!txt; $('seguinte-largo').disabled = !!txt; };
+
+const P_ORDEM = ['Identidade', 'Origem', 'Classe', 'Atributos', 'Perícias', 'Resumo'];
+const P_DND = ['Identidade', 'Classe', 'Espécie', 'Antecedente', 'Atributos', 'Aumentos', 'Perícias', 'Resumo'];
+const P_VTM = ['Identidade', 'Clã', 'Predador', 'Geração', 'Atributos', 'Perícias', 'Resumo'];
+
+const passos = {
+  'ordem-atributos'() {
+    moldura('Ordem Paranormal', P_ORDEM, 3, 'Atributos', 'Cada atributo começa em 1 e tens 4 pontos. Podes baixar um a 0 para ganhar 1 ponto. O máximo inicial é 3.');
+    const A = [['AGI', 'Agilidade', 'Coordenação, reflexos e destreza manual', 2], ['FOR', 'Força', 'Potência muscular e atletismo', 1], ['INT', 'Intelecto', 'Raciocínio, memória e educação', 3], ['PRE', 'Presença', 'Sentidos, vontade e trato social', 1], ['VIG', 'Vigor', 'Saúde e resistência', 1]];
+    const desenhar = () => {
+      const resto = 9 - A.reduce((t, a) => t + a[3], 0);
+      const zeros = A.filter((a) => a[3] === 0).length;
+      C.innerHTML = `<p class="contador">Pontos restantes: <b>${resto}</b></p>` + A.map(([s, n, d, v], i) => `<div class="attr"><div><span class="t"><b>${n}</b><small>${d}</small></span>
+        <button class="seta" data-i="${i}" data-d="-1" aria-label="Baixar ${n}" ${v === 0 || (v === 1 && zeros) ? 'disabled' : ''}>‹</button>
+        <span class="hx" role="img" aria-label="${n} ${v}">${hexSvg}${v}</span>
+        <button class="seta" data-i="${i}" data-d="1" aria-label="Subir ${n}" ${v === 3 || resto <= 0 ? 'disabled' : ''}>›</button></div></div>`).join('');
+      C.querySelectorAll('.seta').forEach((b) => (b.onclick = () => { A[b.dataset.i][3] += +b.dataset.d; desenhar(); }));
+      avisar(resto > 0 ? `Ainda tens ${resto} ${resto === 1 ? 'ponto' : 'pontos'} para gastar.` : '');
+    };
+    desenhar();
+  },
+  'dnd-antecedente'() {
+    moldura('D&D 5e', P_DND, 3, 'Antecedente', 'O que fazias antes de seres aventureiro. Dá três atributos para subir, duas perícias e um talento.');
+    const O = [['Acólito', 'Serviste num templo e conheces os ritos.', ['Atributos: INT, SAB, CAR', 'Intuição e Religião', 'Talento: Iniciado em magia (clérigo)']],
+      ['Criminoso', 'Ganhavas a vida do lado errado da lei.', ['Atributos: DES, CON, INT', 'Furtividade e Prestidigitação', 'Talento: Alerta']],
+      ['Soldado', 'Treinaste e combateste num exército.', ['Atributos: FOR, DES, CON', 'Atletismo e Intimidação', 'Talento: Atacante selvagem']],
+      ['Sábio', 'Passaste anos entre livros e mestres.', ['Atributos: CON, INT, SAB', 'Arcanismo e História', 'Talento: Iniciado em magia (mago)']]];
+    let esc = 2;
+    const desenhar = () => {
+      C.setAttribute('role', 'radiogroup'); C.setAttribute('aria-label', 'Antecedente');
+      C.innerHTML = O.map(([n, d, det], i) => `<button class="op" role="radio" aria-checked="${i === esc}" data-i="${i}"><span class="cab"><span class="nome-s">${n}</span><span class="radio"></span></span><span class="t-corpo-s sec">${d}</span>${i === esc ? `<ul>${det.map((x) => `<li>${x}</li>`).join('')}</ul>` : ''}</button>`).join('');
+      C.querySelectorAll('.op').forEach((b) => (b.onclick = () => { esc = +b.dataset.i; desenhar(); }));
+    };
+    desenhar(); avisar('');
+  },
+  'dnd-atributos'() {
+    moldura('D&D 5e', P_DND, 4, 'Atributos', 'Matriz padrão: toca num atributo e depois no valor. Cada valor usa-se uma vez.');
+    const S = ['FOR', 'DES', 'CON', 'INT', 'SAB', 'CAR'];
+    const val = { FOR: 15, DES: 13, CON: 14, INT: 8, SAB: null, CAR: null };
+    let sel = 'SAB';
+    const desenhar = () => {
+      const usados = Object.values(val).filter(Boolean);
+      C.innerHTML = `<div class="seg" role="radiogroup" aria-label="Como gerar"><button role="radio" aria-checked="true">Matriz</button><button role="radio" aria-checked="false">Compra</button><button role="radio" aria-checked="false">Dados</button></div>
+        <div class="fichas" style="margin:var(--espaco-s) 0">${[15, 14, 13, 12, 10, 8].map((v) => `<button class="ficha ${usados.includes(v) ? 'usada' : ''}" data-v="${v}" aria-label="Valor ${v}${usados.includes(v) ? ', já usado' : ''}">${v}</button>`).join('')}</div>
+        <div class="dnd">${S.map((s) => `<button aria-pressed="${s === sel}" data-s="${s}" aria-label="${s}${val[s] ? ` ${val[s]}, modificador ${mod(val[s])}` : ', sem valor'}"><b>${s}</b><span class="val ${val[s] ? '' : 'vazio'}">${val[s] ?? '–'}</span><small>${val[s] ? mod(val[s]) : 'escolhe'}</small></button>`).join('')}</div>`;
+      C.querySelectorAll('.dnd button').forEach((b) => (b.onclick = () => { sel = b.dataset.s; desenhar(); }));
+      C.querySelectorAll('.ficha').forEach((b) => (b.onclick = () => { const v = +b.dataset.v; for (const k of S) if (val[k] === v) val[k] = null; val[sel] = v; sel = S.find((k) => !val[k]) ?? sel; desenhar(); }));
+      const falta = S.filter((s) => !val[s]).length;
+      avisar(falta ? `Falta dar valor a ${falta} ${falta === 1 ? 'atributo' : 'atributos'}.` : '');
+    };
+    desenhar();
+  },
+  'dnd-aumentos'() {
+    moldura('D&D 5e', P_DND, 5, 'Aumentos', 'O Soldado sobe FOR, DES ou CON: +2 num e +1 noutro, ou +1 nos três. Nenhum passa de 20.');
+    const base = { FOR: 15, DES: 13, CON: 14 };
+    const inc = { FOR: 2, DES: 0, CON: 1 };
+    C.innerHTML = `<div class="seg" role="radiogroup" aria-label="Forma dos aumentos"><button role="radio" aria-checked="true">+2 e +1</button><button role="radio" aria-checked="false">+1 em três</button></div>
+      <div class="dnd" style="grid-template-columns:repeat(3,1fr);margin-top:var(--espaco-s)">${Object.keys(base).map((s) => `<button aria-pressed="${inc[s] > 0}"><b>${s}</b><span class="val">${base[s] + inc[s]}</span><small>${base[s]} → ${base[s] + inc[s]} (${mod(base[s] + inc[s])})</small><span class="mais">${inc[s] ? `+${inc[s]}` : 'toca para subir'}</span></button>`).join('')}</div>`;
+    avisar('');
+  },
+  'dnd-pericias'() {
+    moldura('D&D 5e', P_DND, 6, 'Perícias', 'O Guerreiro escolhe 2 desta lista. As do antecedente já vêm marcadas.');
+    const L = [['Atletismo', 'do antecedente', true, true], ['Intimidação', 'do antecedente', true, true], ['Acrobacia', 'DES', false], ['Lidar com Animais', 'SAB', false], ['Intuição', 'SAB', true], ['Percepção', 'SAB', true], ['História', 'INT', false], ['Sobrevivência', 'SAB', false]];
+    const desenhar = () => {
+      const n = L.filter((l) => l[2] && !l[3]).length;
+      C.innerHTML = `<p class="rotulo" style="text-align:right">${n} de 2</p>` + L.map(([nome, meta, on, tranc], i) => {
+        const cheio = n >= 2 && !on;
+        return `<button class="linha ${tranc ? 'trancada' : ''}" role="checkbox" aria-checked="${on}" ${tranc || cheio ? 'aria-disabled="true"' : ''} data-i="${i}"><span class="t"><b>${nome}</b></span><span class="meta ${tranc ? '' : 'sec'}">${meta}</span><span class="caixa" aria-hidden="true">${on ? '<svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M5 12l5 5 9-10" stroke="var(--icone-sobreMarca)" stroke-width="3" stroke-linecap="round"/></svg>' : ''}</span></button>`;
+      }).join('');
+      C.querySelectorAll('.linha').forEach((b) => (b.onclick = () => { const l = L[b.dataset.i]; if (l[3] || b.getAttribute('aria-disabled')) return; l[2] = !l[2]; desenhar(); }));
+      avisar(n < 2 ? `Escolhe mais ${2 - n}.` : '');
+      if (n >= 2) $('aviso').textContent = '';
+    };
+    desenhar();
+  },
+  'vtm-atributos'() {
+    moldura('Vampiro V5', P_VTM, 4, 'Atributos', 'Um atributo a 4, três a 3, quatro a 2 e um a 1. Toca no ponto que queres.');
+    const G = { Físicos: { FOR: 1, DES: 3, VIG: 2 }, Sociais: { CAR: 4, MAN: 3, AUT: 2 }, Mentais: { INT: 2, RAC: 2, DET: 2 } };
+    const QUER = { 4: 1, 3: 3, 2: 4, 1: 1 };
+    const desenhar = () => {
+      const tem = { 4: 0, 3: 0, 2: 0, 1: 0 };
+      Object.values(G).forEach((g) => Object.values(g).forEach((v) => tem[v]++));
+      const regua = [4, 3, 2, 1].map((v) => `<span>${v} ${Array.from({ length: QUER[v] }, (_, i) => `<i class="${i < tem[v] ? 'gasta' : ''}"></i>`).join('')}</span>`).join('');
+      const falta = [4, 3, 2, 1].filter((v) => tem[v] < QUER[v]).map((v) => `um ${v}`);
+      C.innerHTML = `<div class="regua" role="img" aria-label="Falta pôr: ${falta.join(', ') || 'nada'}"><span class="rotulo">Por pôr</span>${regua}</div><div class="vgrelha">${Object.entries(G).map(([g, at]) => `<div class="vg"><span class="rotulo">${g}</span>${Object.entries(at).map(([s, v]) => `<div class="tr"><b>${s}</b><span class="pts" role="adjustable" aria-label="${s}" aria-valuenow="${v}">${[1, 2, 3, 4, 5].map((n) => `<button class="${n <= v ? 'on' : ''}" data-g="${g}" data-s="${s}" data-n="${n}" aria-label="${s} a ${n}" ${n === 5 ? 'disabled' : ''}><i></i></button>`).join('')}</span></div>`).join('')}</div>`).join('')}</div>`;
+      C.querySelectorAll('.pts button').forEach((b) => (b.onclick = () => { G[b.dataset.g][b.dataset.s] = +b.dataset.n; desenhar(); }));
+      const sobra = [4, 3, 2, 1].filter((v) => tem[v] > QUER[v]).map((v) => `${tem[v] - QUER[v]} a ${v} a mais`);
+      avisar(falta.length ? `Falta pôr ${falta.join(', ')}${sobra.length ? `; tens ${sobra.join(', ')}` : ''}.` : '');
+    };
+    desenhar();
+  },
+  'vtm-pericias'() {
+    moldura('Vampiro V5', P_VTM, 5, 'Perícias', 'Escolhe um modelo e distribui os pontos. A régua mostra o que falta pôr.');
+    const radio = (n, sub, on) => `<button class="linha" role="radio" aria-checked="${on}" style="min-height:56px"><span class="t"><b>${n}</b><small>${sub}</small></span><span class="radio" style="display:grid;place-items:center">${on ? '<i style="width:10px;height:10px;border-radius:50%;background:var(--superficie-marca)"></i>' : ''}</span></button>`;
+    C.innerHTML = `<div role="radiogroup" aria-label="Modelo de perícias">${radio('Pau para toda a obra', 'uma a 3, oito a 2, dez a 1', false)}${radio('Equilibrado', 'três a 3, cinco a 2, sete a 1', true)}${radio('Especialista', 'uma a 4, três a 3, três a 2, três a 1', false)}</div>
+      <div class="regua"><span class="rotulo">Por pôr</span><span>3 <i class="gasta"></i><i class="gasta"></i><i></i></span><span>2 <i class="gasta"></i><i class="gasta"></i><i></i><i></i><i></i></span><span>1 <i class="gasta"></i><i></i><i></i><i></i><i></i><i></i><i></i></span></div>`
+      + [['Atuação', 3], ['Persuasão', 3], ['Etiqueta', 2], ['Lábia', 2], ['Prontidão', 1], ['Furtividade', 0], ['Intuição', 0], ['Investigação', 0]].map(([n, v]) => `<div class="per-linha"><span>${n}</span><span class="pts">${[1, 2, 3, 4, 5].map((k) => `<button class="${k <= v ? 'on' : ''}" aria-label="${n} a ${k}"><i></i></button>`).join('')}</span></div>`).join('');
+    avisar('Falta pôr um 3, três 2 e seis 1.');
+  },
+};
+passos[PASSO]();
+document.addEventListener('click', (e) => { const r = e.target.closest('.seg [role="radio"]'); if (r) r.parentElement.querySelectorAll('[role="radio"]').forEach((o) => o.setAttribute('aria-checked', o === r)); });
+</script>
+</body>
+</html>

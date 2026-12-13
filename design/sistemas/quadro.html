@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<title>Alethea · quadro dos protótipos S3, S4 e S6</title>
+<link rel="stylesheet" href="tokens.css">
+<style>
+  body { margin: 0; background: var(--superficie-campo); color: var(--texto-secundario); font: 13px ui-monospace, monospace; padding: 24px; }
+  .fila { display: flex; gap: 24px; align-items: flex-start; flex-wrap: wrap; }
+  figure { margin: 0; display: grid; gap: 6px; }
+  iframe { border: 1px solid var(--borda-subtil); background: var(--superficie-fundo); display: block; }
+</style>
+</head>
+<body>
+<!-- Uso: quadro.html?f=s6-campanha.html&q=papel=jogador&h=1400  (q = parâmetros passados ao protótipo) -->
+<div class="fila" id="fila"></div>
+<script>
+  const p = new URLSearchParams(location.search);
+  const f = p.get('f') || 's6-campanha.html';
+  // q pode ter um conjunto de parâmetros por moldura, separados por "|".
+  const qs = (p.get('q') || '').split('|');
+  const h = +(p.get('h') || 1400);
+  const tamanhos = (p.get('w') || '402,1280').split(',').map(Number);
+  document.getElementById('fila').innerHTML = tamanhos
+    .map((w, i) => {
+      const q = qs[i] ?? qs[0];
+      return `<figure><figcaption>${w} px · ${w < 600 ? 'compacto' : w < 1024 ? 'médio' : 'largo'}${q ? ` · ${q}` : ''}</figcaption><iframe src="${f}${q ? `?${q}` : ''}" width="${w}" height="${h}" title="${f} a ${w} px"></iframe></figure>`;
+    })
+    .join('');
+</script>
+</body>
+</html>

@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>S3 · Ficha genérica</title>
+<link rel="stylesheet" href="tokens.css"><link rel="stylesheet" href="base.css">
+<style>
+  .topo { display: flex; gap: var(--espaco-s); align-items: flex-end; margin: var(--espaco-l) 0; }
+  .arco { width: 92px; height: 124px; flex: none; border: 1.5px solid var(--borda-marca); border-radius: 46px 46px var(--raio-s) var(--raio-s); position: relative; background: var(--superficie-cartao); display: grid; place-items: center; }
+  .arco::before { content: ''; position: absolute; top: -9px; left: 50%; width: 12px; height: 12px; margin-left: -6px; background: var(--superficie-marca); clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%); }
+  .arco span { font-family: 'GrenzeGotisch_600SemiBold'; font-size: 40px; color: var(--texto-marca); }
+  .id { flex: 1; min-width: 0; display: grid; gap: var(--espaco-xs); }
+  .id h1 { font-family: 'GrenzeGotisch_600SemiBold'; font-weight: normal; font-size: 30px; line-height: 1; }
+  .rec { display: grid; gap: 4px; min-height: 44px; align-content: center; text-align: left; width: 100%; }
+  .rec .l { display: flex; justify-content: space-between; align-items: baseline; font-size: 16px; }
+  .rec .l em { font-style: normal; font-family: 'AfacadFlux_500Medium'; color: var(--texto-marca); }
+  .barra { height: 6px; border-radius: var(--raio-pill); background: var(--superficie-campo); overflow: hidden; }
+  .barra i { display: block; height: 100%; background: var(--superficie-marca); border-radius: inherit; }
+  .q { display: flex; gap: 4px; }
+  .q i { width: 18px; height: 18px; border-radius: 3px; border: 1.5px solid var(--borda-subtil); }
+  .q i.on { background: var(--superficie-marca); border-color: var(--superficie-marca); }
+  .q.fome i.on { background: var(--fixa-vermelhoDado); border-color: var(--fixa-vermelhoDado); }
+  .p { display: flex; gap: 4px; align-items: center; }
+  .p i { width: 10px; height: 10px; border-radius: 50%; border: 1.5px solid var(--borda-subtil); }
+  .p i.on { background: var(--superficie-marca); border-color: var(--superficie-marca); }
+  .recs-duplos { display: grid; grid-template-columns: 1fr 1fr; gap: 0 var(--espaco-l); }
+  .rec .l span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  @media (min-width: 1024px) { .recs-duplos { grid-template-columns: repeat(4, 1fr); } }
+  .corpo { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--espaco-m); }
+  .hex { display: grid; justify-items: center; gap: 2px; min-width: 64px; min-height: 44px; }
+  .hex svg { display: block; }
+  .hex b { font-family: 'AfacadFlux_700Bold'; font-size: 14px; font-weight: normal; }
+  .hex small { font-size: 12px; color: var(--texto-secundario); margin-top: -2px; }
+  .hexes { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--espaco-s); }
+  .vamp { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--espaco-s); }
+  .vamp .colv { display: grid; gap: 2px; align-content: start; }
+  .vamp button { display: flex; justify-content: space-between; align-items: center; min-height: 44px; padding: 0 6px; border-radius: var(--raio-s); border: 1px solid transparent; font-family: 'AfacadFlux_600SemiBold'; font-size: 14px; gap: 6px; }
+  .vamp button[aria-pressed="true"] { border-color: var(--borda-marca); }
+  .coc { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--espaco-xs); }
+  .cel { color: var(--texto-principal); border: 1px solid var(--borda-subtil); border-radius: var(--raio-s); display: grid; grid-template-columns: 1fr 1fr; text-align: center; overflow: hidden; }
+  .cel .a { grid-column: 1 / -1; padding: 6px 0 2px; display: grid; }
+  .cel .a b { font-family: 'GrenzeGotisch_600SemiBold'; font-weight: normal; font-size: 24px; line-height: 1; }
+  .cel .a small { font-family: 'AfacadFlux_700Bold'; font-size: 12px; }
+  .cel span { font-size: 12px; color: var(--texto-secundario); border-top: 1px solid var(--borda-subtil); padding: 3px 0; }
+  .cel span + span { border-left: 1px solid var(--borda-subtil); }
+  .per { min-height: 48px; display: flex; align-items: center; gap: var(--espaco-s); border-bottom: 1px solid var(--borda-subtil); width: 100%; text-align: left; padding: 0 var(--espaco-xxs); }
+  .per .n { flex: 1; font-size: 16px; }
+  .per .n small { color: var(--texto-secundario); font-size: 12px; margin-left: 4px; }
+  .per .v { font-family: 'AfacadFlux_600SemiBold'; font-size: 16px; min-width: 36px; text-align: right; }
+  .prof { width: 12px; height: 12px; border-radius: 50%; border: 1.5px solid var(--borda-marca); }
+  .prof.on { background: var(--superficie-marca); }
+  .prof.exp { background: var(--superficie-marca); box-shadow: 0 0 0 2px var(--superficie-cartao), 0 0 0 3.5px var(--borda-marca); }
+  .fr { font-size: 12px; color: var(--texto-secundario); min-width: 74px; text-align: right; }
+  .passo { display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; background: var(--superficie-campo); border-radius: var(--raio-pill); text-align: center; font-family: 'AfacadFlux_600SemiBold'; font-size: 14px; }
+  .passo button { height: 44px; font-size: 20px; color: var(--texto-marca); }
+  .resumo-teste { text-align: center; color: var(--texto-secundario); font-size: 14px; margin-top: calc(-1 * var(--espaco-s)); }
+  .fila-chips { display: flex; flex-wrap: wrap; gap: 14px var(--espaco-xs); }
+  .info { display: flex; align-items: center; gap: var(--espaco-xs); font-size: 14px; color: var(--texto-secundario); }
+  .res { display: grid; justify-items: center; gap: var(--espaco-xs); text-align: center; }
+  .res .tot { font-family: 'GrenzeGotisch_400Regular'; font-size: 96px; line-height: 104px; color: var(--texto-marca); animation: entra var(--duracao-base) cubic-bezier(.33,1,.68,1); }
+  .res .tot small { font-size: 30px; }
+  .grau { font-family: 'AfacadFlux_700Bold'; font-size: 20px; display: flex; align-items: center; gap: var(--espaco-xs); }
+  .grau.marca::before, .grau.marca::after { content: ''; width: 7px; height: 7px; background: var(--superficie-marca); transform: rotate(45deg); }
+  .dados { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+  .dado { width: 32px; height: 32px; border-radius: 6px; border: 1.5px solid var(--borda-marca); display: grid; place-items: center; font-family: 'AfacadFlux_700Bold'; font-size: 16px; }
+  .dado.f { background: var(--fixa-vermelhoDado); border-color: var(--fixa-vermelhoDado); color: var(--fixa-branco); }
+  .dado.f.um { border-color: var(--texto-perigo); }
+  .dado.x { opacity: .4; }
+  .dado.dez { position: relative; }
+  .dado.dez::after { content: ''; position: absolute; top: -4px; right: -4px; width: 7px; height: 7px; background: var(--superficie-marca); transform: rotate(45deg); }
+  @keyframes entra { from { transform: scale(.9); opacity: 0; } }
+  @media (min-width: 600px) { .ecra { max-width: 560px; } }
+  @media (min-width: 1024px) {
+    .ecra { max-width: 1040px; }
+    .corpo { grid-template-columns: 2fr 3fr; align-items: start; gap: var(--espaco-l); }
+    .coc { grid-template-columns: repeat(4, 1fr); }
+  }
+</style>
+</head>
+<body>
+<main class="ecra">
+  <div class="divisor" aria-hidden="true"><i></i></div>
+  <div class="topo">
+    <div class="arco" aria-hidden="true"><span id="inicial"></span></div>
+    <div class="id">
+      <h1 id="nome"></h1>
+      <span class="t-corpo-xs sec" id="linha"></span>
+      <div id="recursos"></div>
+    </div>
+  </div>
+  <div id="recursos-largos" class="recs-duplos" style="margin:calc(-1 * var(--espaco-s)) 0 var(--espaco-m)"></div>
+  <div class="corpo">
+    <div class="cartao"><h2 class="nome-s">Atributos</h2><div id="atributos"></div></div>
+    <div class="cartao"><h2 class="nome-s">Perícias</h2><div id="pericias"></div></div>
+  </div>
+</main>
+
+<div class="veu" id="v-teste"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="t-titulo">
+  <button class="fechar" aria-label="Fechar" data-fechar>✕</button>
+  <h2 id="t-titulo"></h2>
+  <p class="resumo-teste" id="t-resumo"></p>
+  <div id="t-opcoes" style="display:grid;gap:var(--espaco-m)"></div>
+  <button class="btn primario" id="t-lancar">Lançar</button>
+</div></div>
+
+<div class="veu" id="v-res"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="r-titulo">
+  <button class="fechar" aria-label="Fechar" data-fechar>✕</button>
+  <h2 id="r-titulo"></h2>
+  <div class="res" id="r-corpo" aria-live="assertive"></div>
+  <button class="btn primario">Lançar outra vez</button>
+  <button class="btn contorno" data-fechar>Fechar</button>
+</div></div>
+
+<div class="proto" id="proto"></div>
+
+<script>
+const P = new URLSearchParams(location.search);
+const SIS = P.get('sistema') || 'dnd5e';
+if (window.self !== window.top) document.body.classList.add('quadro');
+document.getElementById('proto').innerHTML = ['dnd5e', 'vtm5', 'coc7', 'ordem'].map((s) => `<a class="${s === SIS ? 'on' : ''}" href="?sistema=${s}">${s}</a>`).join('')
+  + `<a href="?sistema=${SIS}&abrir=teste">teste</a><a href="?sistema=${SIS}&abrir=resultado">resultado</a>`;
+
+const mod = (v) => Math.floor((v - 10) / 2);
+const sinal = (n) => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '+0');
+const pts = (v, max = 5, cls = 'p') => `<span class="${cls}" role="img" aria-label="${v} de ${max}">${Array.from({ length: max }, (_, i) => `<i class="${i < v ? 'on' : ''}"></i>`).join('')}</span>`;
+const hex = (valor, sigla, extra = '') => `<button class="hex" aria-label="Lançar ${sigla}, ${valor}${extra ? `, pontuação ${extra}` : ''}">
+  <svg width="58" height="58" viewBox="0 0 100 100"><polygon points="26,8 74,8 97,50 74,92 26,92 3,50" fill="none" stroke="var(--borda-marca)" stroke-width="4" stroke-linejoin="round"/>
+  <text x="50" y="66" text-anchor="middle" font-family="GrenzeGotisch_400Regular" font-size="${String(valor).length > 2 ? 38 : 46}" fill="var(--texto-marca)">${valor}</text></svg>
+  <b>${sigla}</b>${extra ? `<small>${extra}</small>` : ''}</button>`;
+
+const FICHAS = {
+  dnd5e: { nome: 'Maren', linha: 'Humana · Guerreira · Nível 1 · D&D 5e', modo: 'd20',
+    recursos: [['barra', 'Pontos de vida', 9, 12]],
+    atributos: { FOR: 16, DES: 14, CON: 15, INT: 8, SAB: 12, CAR: 10 },
+    pericias: [['Atletismo', 'FOR', 2], ['Intimidação', 'CAR', 2], ['Percepção', 'SAB', 2], ['Sobrevivência', 'SAB', 4], ['Acrobacia', 'DES', 0], ['Furtividade', 'DES', 0], ['Intuição', 'SAB', 0]] },
+  vtm5: { nome: 'Inês Valadares', linha: 'Toreador · Sereia · Neonato · Vampiro V5', modo: 'pool',
+    recursos: [['quadrados', 'Vitalidade', 5, 5], ['quadrados', 'Força de Vontade', 4, 5], ['fome', 'Fome', 2, 5], ['pontos', 'Humanidade', 7, 10]],
+    atributos: { Físicos: { FOR: 1, DES: 3, VIG: 2 }, Sociais: { CAR: 4, MAN: 3, AUT: 2 }, Mentais: { INT: 2, RAC: 3, DET: 2 } },
+    pericias: [['Atuação', 'CAR', 3], ['Persuasão', 'MAN', 2], ['Etiqueta', 'CAR', 2], ['Lábia', 'MAN', 2], ['Prontidão', 'RAC', 1], ['Furtividade', 'DES', 1], ['Intuição', 'RAC', 2]] },
+  coc7: { nome: 'Helena Moura', linha: 'Jornalista · Call of Cthulhu 7e', modo: 'd100',
+    recursos: [['barra', 'Pontos de vida', 11, 11], ['barra', 'Sanidade', 52, 99], ['barra', 'Sorte', 45, 99], ['barra', 'Pontos de magia', 13, 13]],
+    atributos: { FOR: 45, CON: 55, TAM: 60, DES: 70, APA: 65, INT: 75, POD: 65, EDU: 80 },
+    pericias: [['Biblioteca', 'EDU', 70], ['Persuasão', 'APA', 55], ['Psicologia', 'INT', 50], ['Escutar', 'INT', 45], ['Encontrar', 'INT', 60], ['Fotografia', 'DES', 40], ['Furtividade', 'DES', 30]] },
+  ordem: { nome: 'Chiaki', linha: 'Artista · Ocultista · NEX 5 % · Ordem Paranormal', modo: 'ordem',
+    recursos: [['barra', 'Pontos de vida', 14, 14], ['barra', 'PE', 6, 6], ['barra', 'Sanidade', 20, 20]],
+    atributos: { AGI: 3, FOR: 0, INT: 3, PRE: 2, VIG: 1 },
+    pericias: [['Artes', 'PRE', 5], ['Ocultismo', 'INT', 5], ['Vontade', 'PRE', 5], ['Crime', 'AGI', 10], ['Atletismo', 'FOR', 0], ['Fortitude', 'VIG', 0]] },
+};
+const F = FICHAS[SIS];
+document.getElementById('nome').textContent = F.nome;
+document.getElementById('inicial').textContent = F.nome[0];
+document.getElementById('linha').textContent = F.linha;
+
+const rec = ([forma, nome, a, m]) => {
+  const desenho = forma === 'barra' ? `<span class="barra"><i style="width:${(a / m) * 100}%"></i></span>`
+    : forma === 'pontos' ? pts(a, m) : pts(a, m, forma === 'fome' ? 'q fome' : 'q');
+  return `<button class="rec" aria-label="${nome}: ${a} de ${m}. Toca para alterar."><span class="l"><span>${nome}</span><em>${a} / ${m}</em></span>${desenho}</button>`;
+};
+// Até 3 recursos ficam ao lado do retrato; com mais, passam para uma grelha de 2 colunas a toda a largura.
+if (F.recursos.length > 3) document.getElementById('recursos-largos').innerHTML = F.recursos.map(rec).join('');
+else document.getElementById('recursos').innerHTML = F.recursos.map(rec).join('');
+
+const A = document.getElementById('atributos');
+if (SIS === 'dnd5e') A.innerHTML = `<div class="hexes">${Object.entries(F.atributos).map(([s, v]) => hex(sinal(mod(v)), s, v)).join('')}</div>`;
+if (SIS === 'ordem') A.innerHTML = `<div class="hexes">${Object.entries(F.atributos).map(([s, v]) => hex(v, s)).join('')}</div>`;
+if (SIS === 'coc7') A.innerHTML = `<div class="coc">${Object.entries(F.atributos).map(([s, v]) => `<button class="cel" aria-label="${s} ${v}, difícil ${Math.floor(v / 2)}, extremo ${Math.floor(v / 5)}"><span class="a"><b>${v}</b><small>${s}</small></span><span>½ ${Math.floor(v / 2)}</span><span>⅕ ${Math.floor(v / 5)}</span></button>`).join('')}</div>`;
+if (SIS === 'vtm5') A.innerHTML = `<div class="vamp">${Object.entries(F.atributos).map(([g, at]) => `<div class="colv"><span class="rotulo">${g}</span>${Object.entries(at).map(([s, v]) => `<button aria-pressed="${s === 'CAR'}" aria-label="${s}, ${v} de 5">${s}${pts(v)}</button>`).join('')}</div>`).join('')}</div>`;
+
+const valorAtr = (s) => SIS === 'vtm5' ? Object.values(F.atributos).reduce((t, g) => t ?? g[s], undefined) : F.atributos[s];
+const linhaPer = ([n, s, v], i) => {
+  let dir = '';
+  if (SIS === 'dnd5e') dir = `<span class="prof ${v === 4 ? 'exp' : v ? 'on' : ''}" aria-hidden="true"></span><span class="v">${sinal(mod(F.atributos[s]) + v)}</span>`;
+  if (SIS === 'vtm5') dir = pts(v);
+  if (SIS === 'coc7') dir = `<span class="fr">½ ${Math.floor(v / 2)} · ⅕ ${Math.floor(v / 5)}</span><span class="v">${v} %</span>`;
+  if (SIS === 'ordem') dir = `<span class="fr">${v ? `treino +${v}` : '–'}</span><span class="v">${valorAtr(s) ? `${valorAtr(s)}d20` : '2d20 ↓'}</span>`;
+  return `<button class="per" data-i="${i}"><span class="n">${n}<small>${s}</small></span>${dir}</button>`;
+};
+document.getElementById('pericias').innerHTML = F.pericias.map(linhaPer).join('');
+
+const abrir = (id) => document.getElementById(id).classList.add('aberto');
+document.querySelectorAll('[data-fechar]').forEach((b) => (b.onclick = () => b.closest('.veu').classList.remove('aberto')));
+const seg = (nome, opcoes, ativo) => `<div class="seg" role="radiogroup" aria-label="${nome}">${opcoes.map((o) => `<button role="radio" aria-checked="${o === ativo}">${o}</button>`).join('')}</div>`;
+const chips = (nome, opcoes, ativo) => `<div><p class="rotulo" style="margin-bottom:var(--espaco-xs)">${nome}</p><div class="fila-chips">${opcoes.map((o) => `<button class="chip" aria-pressed="${o === ativo}">${o}</button>`).join('')}</div></div>`;
+
+function teste(i) {
+  const [n, s, v] = F.pericias[i];
+  document.getElementById('t-titulo').textContent = n;
+  const O = document.getElementById('t-opcoes');
+  if (SIS === 'dnd5e') {
+    document.getElementById('t-resumo').textContent = `1d20 ${sinal(mod(F.atributos[s]) + v)} · ${s}`;
+    O.innerHTML = seg('Modo do teste', ['Desvantagem', 'Normal', 'Vantagem'], 'Vantagem') + chips('Classe de dificuldade', ['Sem CD', '10', '15', '20', '25'], '15');
+  } else if (SIS === 'vtm5') {
+    document.getElementById('t-resumo').textContent = `CAR 4 + ${n} ${v} = ${4 + v} dados`;
+    O.innerHTML = chips('Atributo', ['CAR', 'MAN', 'AUT', 'RAC'], 'CAR')
+      + `<p class="info">${pts(2, 2, 'q fome')} Fome 2: dois dos ${4 + v} dados são de Fome.</p>` + chips('Dificuldade (sucessos)', ['1', '2', '3', '4', '5', '6'], '3');
+  } else if (SIS === 'coc7') {
+    document.getElementById('t-resumo').textContent = `1d100 ≤ ${v} · difícil ${Math.floor(v / 2)} · extremo ${Math.floor(v / 5)}`;
+    O.innerHTML = `<div><p class="rotulo" style="margin-bottom:var(--espaco-xs)">Dados de bónus ou penalização</p><div class="passo"><button aria-label="Menos">−</button><span>1 de bónus</span><button aria-label="Mais">+</button></div></div>`;
+  } else {
+    document.getElementById('t-resumo').textContent = `${valorAtr(s)}d20, fica o maior ${v ? `+ ${v}` : ''}`;
+    O.innerHTML = '';
+  }
+  abrir('v-teste');
+}
+document.querySelectorAll('.per').forEach((b) => (b.onclick = () => teste(+b.dataset.i)));
+document.addEventListener('click', (e) => {
+  const r = e.target.closest('[role="radio"]'); if (r) r.parentElement.querySelectorAll('[role="radio"]').forEach((o) => o.setAttribute('aria-checked', o === r));
+  const c = e.target.closest('.chip'); if (c) c.parentElement.querySelectorAll('.chip').forEach((o) => o.setAttribute('aria-pressed', o === c));
+});
+
+const RES = {
+  dnd5e: ['Percepção', `<span class="tot">17</span><span class="grau sucesso">Sucesso</span><span class="dados"><span class="dado">15</span><span class="dado x">6</span></span><span class="t-corpo-s sec">2d20, fica o maior [15, 6] · +2 · CD 15</span>`],
+  vtm5: ['Atuação', `<span class="tot">4 <small>sucessos</small></span><span class="grau aviso">Crítico confuso</span><span class="dados"><span class="dado dez">10</span><span class="dado">7</span><span class="dado">3</span><span class="dado">2</span><span class="dado">5</span><span class="dado f dez">10</span><span class="dado f">4</span></span><span class="t-corpo-s sec">Um par de 10 com um dado de Fome: a Besta mete-se.</span>`],
+  coc7: ['Biblioteca', `<span class="tot">23</span><span class="grau sucesso">Sucesso difícil</span><span class="t-corpo-s sec">alvo 70 · <u>difícil 35</u> · extremo 14</span><span class="dados"><span class="dado">20</span><span class="dado x">50</span><span class="dado">3</span></span><span class="t-corpo-s sec">1 dado de bónus: fica a dezena menor</span>`],
+  ordem: ['Crime', `<span class="tot">26</span><span class="grau marca">Sucesso crítico</span><span class="dados"><span class="dado">20</span><span class="dado x">8</span><span class="dado x">3</span></span><span class="t-corpo-s sec">3d20, fica o maior [20, 8, 3] · +10</span>`],
+};
+document.getElementById('t-lancar').onclick = () => { document.getElementById('v-teste').classList.remove('aberto'); resultado(); };
+function resultado() {
+  document.getElementById('r-titulo').textContent = RES[SIS][0];
+  document.getElementById('r-corpo').innerHTML = RES[SIS][1];
+  abrir('v-res');
+}
+if (P.get('abrir') === 'teste') teste(SIS === 'vtm5' ? 0 : SIS === 'coc7' ? 0 : 2);
+if (P.get('abrir') === 'resultado') resultado();
+</script>
+</body>
+</html>

@@ -1,0 +1,142 @@
+@font-face { font-family: 'GrenzeGotisch_400Regular'; src: url('../../node_modules/@expo-google-fonts/grenze-gotisch/400Regular/GrenzeGotisch_400Regular.ttf'); font-display: block; }
+@font-face { font-family: 'GrenzeGotisch_600SemiBold'; src: url('../../node_modules/@expo-google-fonts/grenze-gotisch/600SemiBold/GrenzeGotisch_600SemiBold.ttf'); font-display: block; }
+@font-face { font-family: 'AfacadFlux_400Regular'; src: url('../../node_modules/@expo-google-fonts/afacad-flux/400Regular/AfacadFlux_400Regular.ttf'); font-display: block; }
+@font-face { font-family: 'AfacadFlux_500Medium'; src: url('../../node_modules/@expo-google-fonts/afacad-flux/500Medium/AfacadFlux_500Medium.ttf'); font-display: block; }
+@font-face { font-family: 'AfacadFlux_600SemiBold'; src: url('../../node_modules/@expo-google-fonts/afacad-flux/600SemiBold/AfacadFlux_600SemiBold.ttf'); font-display: block; }
+@font-face { font-family: 'AfacadFlux_700Bold'; src: url('../../node_modules/@expo-google-fonts/afacad-flux/700Bold/AfacadFlux_700Bold.ttf'); font-display: block; }
+@font-face { font-family: 'AfacadFlux_300Light'; src: url('../../node_modules/@expo-google-fonts/afacad-flux/300Light/AfacadFlux_300Light.ttf'); font-display: block; }
+@font-face { font-family: 'CinzelDecorative_700Bold'; src: url('../../node_modules/@expo-google-fonts/cinzel-decorative/700Bold/CinzelDecorative_700Bold.ttf'); font-display: block; }
+
+/* GERADO a partir de packages/tokens (design/sistemas/gerar-tokens.mjs). Não editar à mão. */
+
+:root, [data-tema="escuro"] {
+  --superficie-fundo: #191514;
+  --superficie-cartao: #231E1B;
+  --superficie-campo: #2D2723;
+  --superficie-marca: #B48037;
+  --superficie-destaque: #5B78D0;
+  --superficie-perigo: #561313;
+  --superficie-sucesso: #153A1D;
+  --superficie-aviso: #57290B;
+  --texto-principal: #FFF8E8;
+  --texto-secundario: #B7AEA3;
+  --texto-marca: #B48037;
+  --texto-sobreMarca: #191514;
+  --texto-sobreDestaque: #191514;
+  --texto-perigo: #E8968C;
+  --texto-sucesso: #8DCB97;
+  --texto-aviso: #F2B176;
+  --borda-subtil: #3D3530;
+  --borda-marca: #B48037;
+  --borda-foco: #7690D6;
+  --icone-principal: #FFF8E8;
+  --icone-secundario: #B7AEA3;
+  --icone-marca: #B48037;
+  --icone-sobreMarca: #191514;
+  --icone-sobreDestaque: #191514;
+  --botao-primario-fundo: #B48037;
+  --botao-primario-texto: #191514;
+  --botao-primario-pressionado: #D6A445;
+  --botao-secundario-contorno: #B48037;
+  --botao-secundario-texto: #B48037;
+  --botao-perigo-fundo: #C2433A;
+  --botao-perigo-texto: #FFF8E8;
+  --botao-perigo-pressionado: #992525;
+  --estado-desativado-fundo: #2D2723;
+  --estado-desativado-texto: #8A8177;
+  --fixa-branco: #FFF8E8;
+  --fixa-preto: #191514;
+  --fixa-dourado: #B48037;
+  --fixa-vermelhoDado: #992525;
+  --fixa-escurecimento: #19151499;
+  --fixa-escurecimentoForte: #191514D9;
+}
+
+[data-tema="claro"] {
+  --superficie-fundo: #FFF8E8;
+  --superficie-cartao: #F5EBD6;
+  --superficie-campo: #EBDFC6;
+  --superficie-marca: #8F6A22;
+  --superficie-destaque: #223F8F;
+  --superficie-perigo: #F8E3E1;
+  --superficie-sucesso: #E1F1E3;
+  --superficie-aviso: #FCEAD9;
+  --texto-principal: #191514;
+  --texto-secundario: #5E564C;
+  --texto-marca: #8F6A22;
+  --texto-sobreMarca: #FFF8E8;
+  --texto-sobreDestaque: #FFF8E8;
+  --texto-perigo: #992525;
+  --texto-sucesso: #2A6B38;
+  --texto-aviso: #A3531A;
+  --borda-subtil: #DDCDAE;
+  --borda-marca: #8F6A22;
+  --borda-foco: #223F8F;
+  --icone-principal: #191514;
+  --icone-secundario: #5E564C;
+  --icone-marca: #8F6A22;
+  --icone-sobreMarca: #FFF8E8;
+  --icone-sobreDestaque: #FFF8E8;
+  --botao-primario-fundo: #8F6A22;
+  --botao-primario-texto: #FFF8E8;
+  --botao-primario-pressionado: #6E5119;
+  --botao-secundario-contorno: #8F6A22;
+  --botao-secundario-texto: #8F6A22;
+  --botao-perigo-fundo: #992525;
+  --botao-perigo-texto: #FFF8E8;
+  --botao-perigo-pressionado: #561313;
+  --estado-desativado-fundo: #EBDFC6;
+  --estado-desativado-texto: #8A8177;
+  --fixa-branco: #FFF8E8;
+  --fixa-preto: #191514;
+  --fixa-dourado: #B48037;
+  --fixa-vermelhoDado: #992525;
+  --fixa-escurecimento: #19151499;
+  --fixa-escurecimentoForte: #191514D9;
+}
+
+:root {
+  --espaco-xxs: 4px;
+  --espaco-xs: 8px;
+  --espaco-s: 12px;
+  --espaco-m: 16px;
+  --espaco-l: 24px;
+  --espaco-xl: 32px;
+  --espaco-xxl: 48px;
+  --espaco-margemLateral: 27px;
+  --raio-s: 12px;
+  --raio-m: 15px;
+  --raio-l: 22px;
+  --raio-xl: 24px;
+  --raio-pill: 999px;
+  --duracao-instantanea: 100ms;
+  --duracao-rapida: 150ms;
+  --duracao-base: 250ms;
+  --duracao-media: 300ms;
+  --duracao-lenta: 400ms;
+  --duracao-dado: 800ms;
+  --alvo-toque: 44px;
+}
+
+.t-display-dice { font-family: 'AfacadFlux_700Bold'; font-size: 60px; }
+.t-display-l { font-family: 'AfacadFlux_700Bold'; font-size: 60px; }
+.t-display-m { font-family: 'GrenzeGotisch_400Regular'; font-size: 48px; }
+.t-titulo-xl { font-family: 'AfacadFlux_600SemiBold'; font-size: 42px; }
+.t-titulo-l { font-family: 'GrenzeGotisch_400Regular'; font-size: 36px; }
+.t-titulo-m { font-family: 'GrenzeGotisch_400Regular'; font-size: 30px; }
+.t-titulo-s { font-family: 'AfacadFlux_700Bold'; font-size: 24px; }
+.t-titulo-xs { font-family: 'AfacadFlux_700Bold'; font-size: 20px; }
+.t-corpo-l { font-family: 'AfacadFlux_500Medium'; font-size: 20px; }
+.t-corpo-m { font-family: 'AfacadFlux_400Regular'; font-size: 18px; }
+.t-corpo-s { font-family: 'AfacadFlux_400Regular'; font-size: 14px; }
+.t-corpo-xs { font-family: 'AfacadFlux_400Regular'; font-size: 12px; }
+.t-numero-l { font-family: 'GrenzeGotisch_400Regular'; font-size: 96px; line-height: 104px; }
+.t-numero-m { font-family: 'GrenzeGotisch_400Regular'; font-size: 56px; }
+.t-nome-l { font-family: 'GrenzeGotisch_600SemiBold'; font-size: 40px; }
+.t-nome-m { font-family: 'GrenzeGotisch_600SemiBold'; font-size: 26px; }
+.t-nome-s { font-family: 'GrenzeGotisch_600SemiBold'; font-size: 22px; }
+.t-legenda { font-family: 'AfacadFlux_300Light'; font-size: 12px; font-style: italic; }
+.t-rotulo { font-family: 'AfacadFlux_700Bold'; font-size: 14px; letter-spacing: 1.4px; text-transform: uppercase; }
+.t-botao { font-family: 'AfacadFlux_700Bold'; font-size: 12px; }
+.t-navegacao { font-family: 'AfacadFlux_700Bold'; font-size: 12px; }
+.t-campo { font-family: 'AfacadFlux_400Regular'; font-size: 16px; }
