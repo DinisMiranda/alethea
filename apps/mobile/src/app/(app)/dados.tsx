@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { FlatList, Pressable, View } from 'react-native';
 import { Minus, Plus } from 'lucide-react-native';
 import { fonts, spacing } from '@alethea/tokens';
-import { Hexagono } from '@/components/Hexagono';
+import { DadoBotao } from '@/components/DadoBotao';
 import { detalhe, ResultadoDado } from '@/components/ResultadoDado';
 import { Button, Header, Rotulo, Screen, Text, TextField } from '@/components/ui';
 import { erroDe } from '@/lib/api';
@@ -13,20 +13,6 @@ import { useTheme } from '@/theme';
 /** Ordem do arco do Figma (Menu dos Dados · v2): d20 ao centro e em destaque. */
 const ARCO = [4, 6, 20, 8, 12] as const;
 const OUTROS = [10, 100] as const;
-
-function DadoBotao({ lados, destaque, onPress }: { lados: number; destaque?: boolean; onPress: () => void }) {
-  const { colors } = useTheme();
-  const size = destaque ? 80 : 60;
-  return (
-    <Pressable accessibilityRole="button" accessibilityLabel={`Lançar d${lados}`} onPress={onPress}
-      style={({ pressed }) => ({ alignItems: 'center', gap: 4, opacity: pressed ? 0.7 : 1, transform: [{ scale: pressed ? 0.95 : 1 }] })}>
-      <View style={{ width: size, height: size, borderRadius: size / 2, borderWidth: 1, borderColor: colors.borda.marca, alignItems: 'center', justifyContent: 'center', backgroundColor: destaque ? colors.superficie.marca : 'transparent' }}>
-        <Hexagono value={lados} size={size * 0.62} chevrons filled={destaque} />
-      </View>
-      <Text variant="corpo/xs" style={{ fontFamily: fonts.textoBold }}>d{lados}</Text>
-    </Pressable>
-  );
-}
 
 /** Dados: escolher o dado (ou escrever uma expressão), ver o resultado e o histórico. */
 export default function Dados() {
