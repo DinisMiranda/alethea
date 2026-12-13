@@ -14,7 +14,8 @@ const skill = z.object({
 });
 const resource = z.object({ atual: z.number().int().min(0), maximo: z.number().int().min(1) });
 /** Imagens: só http(s) e a arte que vem com a app (alethea://retratos/…); nunca javascript: nem data:. */
-const imagemUrl = z.url({ protocol: /^(https?|alethea)$/ }).max(500);
+const imagemUrl = z.url({ protocol: /^(https?|alethea)$/ }).max(500)
+  .regex(/^(https?:\/\/|alethea:\/\/(retratos|capas|ilustracoes)\/[a-z0-9-]+$)/i, 'Imagem inválida.');
 const body = z.object({
   name: z.string().trim().min(1).max(60),
   system: z.string().min(2).max(40).optional(),

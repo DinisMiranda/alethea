@@ -29,8 +29,8 @@ const API = (process.env.API_URL ?? apiPorOmissao()).replace(/\/$/, '');
 const PASSWORD = process.env.DEMO_PASSWORD ?? 'alethea123';
 const RESET = process.argv.includes('--reset');
 
-const DEMO = { username: 'demo', email: 'demo@alethea.pt', displayName: 'Demo' };
-const MESTRE = { username: 'mestre.demo', email: 'mestre@alethea.pt', displayName: 'Mestre Demo' };
+const DEMO = { username: 'demo', email: 'demo@alethea.pt', displayName: 'Demo', avatar: 'alethea://retratos/chiaki', bio: 'Jogadora às sextas, mestre ao domingo.' };
+const MESTRE = { username: 'mestre.demo', email: 'mestre@alethea.pt', displayName: 'Mestre Demo', avatar: 'alethea://retratos/cavaleiro-veterano', bio: 'Conta histórias de piratas.' };
 
 async function api(method, path, { token, body } = {}) {
   const res = await fetch(`${API}/api${path}`, {
@@ -73,7 +73,7 @@ async function criarConta(u) {
     token: r.accessToken,
     body: {
       displayName: u.displayName,
-      preferences: { idioma: 'pt-PT', tema: 'escuro', sistemas: ['Ordem Paranormal', 'D&D 5e'] },
+      preferences: { idioma: 'pt-PT', tema: 'escuro', sistemas: ['Ordem Paranormal', 'D&D 5e'], avatar: u.avatar, bio: u.bio },
     },
   });
   return r.accessToken;
@@ -124,6 +124,7 @@ async function main() {
     token: demo,
     body: {
       name: 'A Ordem do Véu',
+      coverUrl: 'alethea://capas/mansao-assombrada',
       system: 'Ordem Paranormal',
       description: 'Agentes da Ordem investigam desaparecimentos numa vila do interior. O Outro Lado está mais perto do que parece.',
       houseRules: [
@@ -140,6 +141,7 @@ async function main() {
     token: mestre,
     body: {
       name: 'Marés da Costa Negra',
+      coverUrl: 'alethea://capas/farol-maldito',
       system: 'D&D 5e',
       description: 'Piratas, contrabando e uma maldição antiga ao largo da costa.',
       houseRules: [{ texto: 'Poções bebidas como ação bónus', ativa: true }],
@@ -150,7 +152,7 @@ async function main() {
   // 3. Convite pendente para a demo (gera uma notificação)
   const cinzas = await api('POST', '/campaigns', {
     token: mestre,
-    body: { name: 'Reino das Cinzas', system: 'Tormenta20', description: 'One-shot de fantasia sombria.' },
+    body: { name: 'Reino das Cinzas', system: 'Tormenta20', coverUrl: 'alethea://capas/chaos-rpg', description: 'One-shot de fantasia sombria.' },
   });
   await api('POST', `/campaigns/${cinzas.id}/invites`, { token: mestre, body: { username: DEMO.username } });
 
@@ -175,6 +177,7 @@ async function main() {
     demo,
     {
       name: 'Vex',
+      avatarUrl: 'alethea://retratos/ocultista',
       system: 'Ordem Paranormal',
       campaignId: veu.id,
       origin: 'Investigador',
@@ -209,6 +212,7 @@ async function main() {
     demo,
     {
       name: 'Maren Salgado',
+      avatarUrl: 'alethea://retratos/pirata',
       system: 'D&D 5e',
       campaignId: costa.id,
       origin: 'Marinheira',
@@ -233,6 +237,7 @@ async function main() {
   // Personagem sem campanha
   await personagem(demo, {
     name: 'Irmã Ondina',
+    avatarUrl: 'alethea://retratos/druida-ancia',
     system: 'Ordem Paranormal',
     origin: 'Religiosa',
     class: 'Especialista',

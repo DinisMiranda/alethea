@@ -16,4 +16,9 @@ describe('retrato da personagem', () => {
   it('recusa endereços enormes', () => {
     expect(characterBody.safeParse(ficha(`https://x.pt/${'a'.repeat(600)}`)).success).toBe(false);
   });
+  it('recusa referências alethea mal formadas', () => {
+    for (const u of ['alethea:foo', 'alethea://', 'alethea://capas/../x', 'alethea://outra/x']) {
+      expect(characterBody.safeParse(ficha(u)).success).toBe(false);
+    }
+  });
 });

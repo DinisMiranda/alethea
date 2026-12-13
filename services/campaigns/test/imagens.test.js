@@ -13,4 +13,9 @@ describe('capa da campanha', () => {
       expect(campaignBody.safeParse(campanha(u)).success).toBe(false);
     }
   });
+  it('recusa referências alethea mal formadas', () => {
+    for (const u of ['alethea:foo', 'alethea://', 'alethea://capas/../x', 'alethea://outra/x']) {
+      expect(campaignBody.safeParse(campanha(u)).success).toBe(false);
+    }
+  });
 });

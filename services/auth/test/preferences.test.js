@@ -38,4 +38,10 @@ describe('preferências do perfil (Drafts3)', () => {
     expect(ok({ sistemas: Array.from({ length: 31 }, (_, i) => `S${i}`) }).success).toBe(false);
     expect(ok({ sistemas: ['x'.repeat(41)] }).success).toBe(false);
   });
+
+  it('o avatar é um retrato da arte da app ou um endereço https', () => {
+    expect(ok({ avatar: 'alethea://retratos/ocultista' }).success).toBe(true);
+    expect(ok({ avatar: 'https://exemplo.pt/eu.webp' }).success).toBe(true);
+    for (const u of ['javascript:alert(1)', 'data:image/png;base64,AA', 'alethea://capas/../x']) expect(ok({ avatar: u }).success).toBe(false);
+  });
 });

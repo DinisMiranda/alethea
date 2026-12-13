@@ -9,6 +9,10 @@ const registerSchema = z.object({
 const loginSchema = z.object({ email: z.email().transform((e) => e.toLowerCase()), password: z.string().min(1) });
 // As preferências são guardadas por junção rasa (preferences || novo). Por isso os subobjetos
 // (notificacoes, acessibilidade) têm de vir inteiros: um pedido parcial apagaria os outros campos.
+/** Imagens: só http(s) e a arte que vem com a app (alethea://retratos/…); nunca javascript: nem data:. */
+const imagemUrl = z.url({ protocol: /^(https?|alethea)$/ }).max(500)
+  .regex(/^(https?:\/\/|alethea:\/\/(retratos|capas|ilustracoes)\/[a-z0-9-]+$)/i, 'Imagem inválida.');
+
 export const updateSchema = z.object({
   displayName: z.string().trim().min(1).max(64).optional(),
   preferences: z.object({
@@ -18,6 +22,7 @@ export const updateSchema = z.object({
     tamanhoTexto: z.number().min(1).max(1.3).optional(),
     bio: z.string().trim().max(280).optional(),
     papelMesa: z.enum(['jogador', 'mestre', 'ambos']).optional(),
+    avatar: imagemUrl.nullable().optional(),
     notificacoes: z.object({
       sessoes: z.boolean(),
       lembreteAtivo: z.boolean(),

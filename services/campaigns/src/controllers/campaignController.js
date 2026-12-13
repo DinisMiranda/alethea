@@ -3,7 +3,8 @@ import { parse } from '../lib/errors.js';
 
 const id = z.uuid('Identificador inválido.');
 /** Imagens: só http(s) e a arte que vem com a app (alethea://retratos/…); nunca javascript: nem data:. */
-const imagemUrl = z.url({ protocol: /^(https?|alethea)$/ }).max(500);
+const imagemUrl = z.url({ protocol: /^(https?|alethea)$/ }).max(500)
+  .regex(/^(https?:\/\/|alethea:\/\/(retratos|capas|ilustracoes)\/[a-z0-9-]+$)/i, 'Imagem inválida.');
 export const campaignBody = z.object({
   name: z.string().trim().min(2).max(80),
   system: z.string().trim().min(2).max(40),
