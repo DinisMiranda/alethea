@@ -86,3 +86,29 @@ describe('história privada', () => {
     expect(vista).not.toHaveProperty('historia');
   });
 });
+
+describe('limites das listas da ficha', () => {
+  it('uma lista cheia devolve 400 em vez de crescer sem fim', async () => {
+    const repo = { findById: async () => ({ id: 'c9', ownerId: 'u1' }), pushItem: async () => null };
+    const svc = createCharacterService({ characters: repo, http });
+    await expect(svc.addItem('c9', 'u1', 'skills', { nome: 'Luta' })).rejects.toMatchObject({ status: 400 });
+  });
+});
+
+describe('regravar fichas', () => {
+  it('uma perícia antiga sem treino nem outro mantém o bónus', async () => {
+    const { normalizarPericia } = await import('../src/services/characterService.js');
+    expect(normalizarPericia({ nome: 'Luta', bonus: 5, treinada: true })).toMatchObject({ bonus: 5, treinada: true });
+  });
+
+  it('um PATCH com as perícias do GET mantém os ids', async () => {
+    let gravado;
+    const repo = { findById: async () => ({ id: 'c9', ownerId: 'u1' }), update: async (_id, d) => { gravado = d; return d; } };
+    const svc = createCharacterService({ characters: repo, http });
+    await svc.update('c9', 'u1', { skills: [{ id: 'aaaaaaaaaaaaaaaaaaaaaaaa', nome: 'Luta', bonus: 5 }] }, 't');
+    expect(gravado.skills[0]).toMatchObject({ _id: 'aaaaaaaaaaaaaaaaaaaaaaaa', nome: 'Luta' });
+    expect(gravado.skills[0]).not.toHaveProperty('id');
+    await svc.update('c9', 'u1', { skills: [{ _id: 'bbbbbbbbbbbbbbbbbbbbbbbb', nome: 'Luta' }] }, 't');
+    expect(gravado.skills[0]._id).toBe('bbbbbbbbbbbbbbbbbbbbbbbb');
+  });
+});

@@ -3,6 +3,7 @@ import { forbidden, HttpError, notFound } from '../lib/errors.js';
 import { callService } from '../lib/http.js';
 
 const LISTS = ['skills', 'rituals', 'weapons'];
+export const LIMITE_LISTA = 60;
 
 /**
  * Ordem Paranormal separa o bónus de uma perícia em treino (0, 5, 10, 15) e outros bónus.
@@ -16,7 +17,16 @@ export function normalizarPericia(p) {
   return { ...p, treino, outro, bonus: treino + outro, treinada: treino > 0 };
 }
 
-const normalizarFicha = (data) => (data.skills ? { ...data, skills: data.skills.map(normalizarPericia) } : data);
+// Um item novo recebe sempre um id gerado pelo Mongo.
+const semId = ({ id: _a, _id: _b, ...p }) => p;
+
+/** O id que a app recebeu no GET volta como _id, para um PATCH com a lista não gerar ids novos. */
+function comId({ id, _id, ...p }) {
+  const manter = _id ?? id;
+  return manter ? { ...p, _id: manter } : p;
+}
+
+const normalizarFicha = (data) => (data.skills ? { ...data, skills: data.skills.map((p) => comId(normalizarPericia(p))) } : data);
 
 /** A história é privada: quem não é dono da ficha recebe-a sem esse campo. */
 function vistaPara(c, userId) {
@@ -77,7 +87,9 @@ export function createCharacterService({ characters, http = callService }) {
     async addItem(id, userId, field, item) {
       if (!LISTS.includes(field)) throw notFound('Lista');
       await owned(id, userId);
-      return (await characters.pushItem(id, field, field === 'skills' ? normalizarPericia(item) : item))[field];
+      const c = await characters.pushItem(id, field, field === 'skills' ? semId(normalizarPericia(item)) : item, LIMITE_LISTA);
+      if (!c) throw new HttpError(400, `A ficha já tem o máximo de ${LIMITE_LISTA} itens nesta lista.`);
+      return c[field];
     },
     async removeItem(id, userId, field, itemId) {
       if (!LISTS.includes(field)) throw notFound('Lista');

@@ -2,9 +2,12 @@ import { z } from 'zod';
 import { parse } from '../lib/errors.js';
 
 const skill = z.object({
+  // Ao reenviar a lista do GET, mantém o id da perícia (o GET devolve-o como _id).
+  id: z.string().regex(/^[a-f0-9]{24}$/).optional(),
+  _id: z.string().regex(/^[a-f0-9]{24}$/).optional(),
   nome: z.string().min(1).max(60),
   atributo: z.string().max(10).optional(),
-  bonus: z.number().int().default(0),
+  bonus: z.number().int().min(-99).max(198).default(0),
   treinada: z.boolean().default(false),
   treino: z.number().int().min(0).max(99).optional(),
   outro: z.number().int().min(-99).max(99).optional(),
@@ -23,14 +26,18 @@ const body = z.object({
   descricao: z.string().trim().max(500).optional(),
   historia: z.string().trim().max(5000).optional(),
   skills: z.array(skill).max(60).optional(),
-  inventory: z.array(z.object({ nome: z.string(), quantidade: z.number().int().min(1).default(1) })).optional(),
+  inventory: z.array(z.object({ nome: z.string().max(60), quantidade: z.number().int().min(1).max(999).default(1) })).max(100).optional(),
   extra: z.record(z.string(), z.unknown()).optional(),
 });
+const curto = z.string().max(40).optional();
 const items = {
   skills: skill,
-  rituals: z.object({ nome: z.string().min(1), circulo: z.number().int().min(1).max(5).optional(), custo: z.string().optional(), formulas: z.record(z.string(), z.string()).optional(), descricao: z.string().optional() }),
-  weapons: z.object({ nome: z.string().min(1), dano: z.string().optional(), critico: z.string().optional(), alcance: z.string().optional(), tipo: z.string().optional() }),
+  rituals: z.object({ nome: z.string().min(1).max(80), circulo: z.number().int().min(1).max(5).optional(), custo: curto, formulas: z.record(z.string().max(30), z.string().max(60)).optional(), descricao: z.string().max(2000).optional() }),
+  weapons: z.object({ nome: z.string().min(1).max(80), dano: curto, critico: curto, alcance: curto, tipo: curto }),
 };
+
+/** Exportados para os testes de validação. */
+export const schemas = items;
 
 export function createCharacterController(s) {
   const uid = (req) => req.user.id;

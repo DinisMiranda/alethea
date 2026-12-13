@@ -1,7 +1,7 @@
 import mongoose from 'mongoose';
 
 const resource = new mongoose.Schema({ atual: { type: Number, required: true }, maximo: { type: Number, required: true } }, { _id: false });
-const skill = new mongoose.Schema({ nome: { type: String, required: true }, atributo: String, bonus: { type: Number, default: 0 }, treinada: { type: Boolean, default: false }, treino: { type: Number, default: 0 }, outro: { type: Number, default: 0 } });
+const skill = new mongoose.Schema({ nome: { type: String, required: true }, atributo: String, bonus: { type: Number, default: 0 }, treinada: { type: Boolean, default: false }, treino: Number, outro: Number }); // sem default: numa ficha antiga, 0 apagaria o bónus ao regravar
 const ritual = new mongoose.Schema({ nome: { type: String, required: true }, circulo: Number, custo: String, formulas: { type: Map, of: String }, descricao: String });
 const weapon = new mongoose.Schema({ nome: { type: String, required: true }, dano: String, critico: String, alcance: String, tipo: String });
 
@@ -40,7 +40,9 @@ export const characterModel = {
   create: (data) => Character.create(data),
   update: (id, data) => Character.findByIdAndUpdate(id, { $set: data }, { new: true, runValidators: true }),
   remove: (id) => Character.findByIdAndDelete(id),
-  pushItem: (id, field, item) => Character.findByIdAndUpdate(id, { $push: { [field]: item } }, { new: true, runValidators: true }),
+  /** Acrescenta só se a lista tiver menos de "limite" itens; devolve null se estiver cheia. */
+  pushItem: (id, field, item, limite = 60) =>
+    Character.findOneAndUpdate({ _id: id, [`${field}.${limite - 1}`]: { $exists: false } }, { $push: { [field]: item } }, { new: true, runValidators: true }),
   pullItem: (id, field, itemId) => Character.findByIdAndUpdate(id, { $pull: { [field]: { _id: itemId } } }, { new: true }),
   removeByOwner: (ownerId) => Character.deleteMany({ ownerId }),
 };
