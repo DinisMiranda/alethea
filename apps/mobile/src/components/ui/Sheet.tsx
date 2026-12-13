@@ -1,5 +1,5 @@
 import type { PropsWithChildren } from 'react';
-import { KeyboardAvoidingView, Modal, Platform, Pressable, View } from 'react-native';
+import { KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { X, type LucideIcon } from 'lucide-react-native';
 import { fonts, radius, spacing } from '@alethea/tokens';
@@ -30,9 +30,10 @@ export function Sheet({ visible, title, onClose, posicao = 'centro', Icon, texto
   return (
     <Modal visible={visible} transparent animationType={fundo ? 'slide' : 'fade'} onRequestClose={onClose} statusBarTranslucent>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Fechar" onPress={onClose}
-          style={{ flex: 1, backgroundColor: colors.fixa.escurecimento, justifyContent: fundo ? 'flex-end' : 'center', paddingHorizontal: fundo ? 0 : spacing.m }}>
-          <Pressable accessibilityViewIsModal onAccessibilityEscape={onClose} onPress={() => {}}
+        <View style={{ flex: 1, backgroundColor: colors.fixa.escurecimento, justifyContent: fundo ? 'flex-end' : 'center', paddingHorizontal: fundo ? 0 : spacing.m }}>
+          {/* Fundo tocável por trás do cartão (irmão, não pai: nada de botões dentro de botões na web). */}
+          <Pressable accessibilityRole="button" accessibilityLabel="Fechar" onPress={onClose} style={StyleSheet.absoluteFill} />
+          <View accessibilityViewIsModal onAccessibilityEscape={onClose}
             style={{
               backgroundColor: colors.superficie.cartao, gap: spacing.m, width: '100%', maxWidth: fundo ? undefined : LARGURA.texto, alignSelf: 'center',
               padding: spacing.l, paddingBottom: fundo ? spacing.l + insets.bottom : spacing.l,
@@ -56,8 +57,8 @@ export function Sheet({ visible, title, onClose, posicao = 'centro', Icon, texto
             <Text variant="titulo/m" align="center" accessibilityRole="header" style={{ fontFamily: fonts.goticaSemiBold, marginTop: Icon ? 0 : spacing.s }}>{title}</Text>
             {texto ? <Text variant="corpo/m" tone="secundario" align="center">{texto}</Text> : null}
             {children}
-          </Pressable>
-        </Pressable>
+          </View>
+        </View>
       </KeyboardAvoidingView>
     </Modal>
   );

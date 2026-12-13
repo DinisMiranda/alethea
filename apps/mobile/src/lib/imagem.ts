@@ -7,5 +7,5 @@ export function fonteImagem(url: string | null | undefined): ImageSourcePropType
   if (!url) return undefined;
   const arte = lerArte(url);
   if (arte) return CATALOGO[arte.tipo].find((i) => i.id === arte.id)?.fonte;
-  return /^https?:\/\//.test(url) ? { uri: url } : undefined;
+  return /^https?:\/\//i.test(url) ? { uri: url } : undefined;
 }

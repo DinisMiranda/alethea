@@ -1,5 +1,4 @@
 // Gerado por scripts/gerar-arte.mjs a partir de assets/arte/manifesto.json. Não editar à mão.
-/* eslint-disable @typescript-eslint/no-require-imports */
 import type { ImageSourcePropType } from 'react-native';
 import type { TipoArte } from './arte';
 

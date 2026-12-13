@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { FlatList, Pressable, View } from 'react-native';
+import { ActivityIndicator, FlatList, Pressable, View } from 'react-native';
 import { router } from 'expo-router';
 import { Bell, Plus } from 'lucide-react-native';
 import { fonts, radius, spacing } from '@alethea/tokens';
@@ -62,7 +62,7 @@ export default function Inicio() {
 
   const blocoCampanhas = (
     <Bloco titulo="Campanhas" acao={{ label: 'Ver todas', onPress: () => router.navigate('/campanhas') }}>
-      {campanhas.data?.length ? (
+      {campanhas.isLoading ? <ActivityIndicator color={colors.icone.marca} /> : campanhas.data?.length ? (
         <Carrossel label="As tuas campanhas" dados={campanhas.data} largura={larguraArco} chave={(c) => c.id}
           render={(c) => <CampanhaArco nome={c.name} sistema={c.system} capaUrl={c.coverUrl} largura={larguraArco} onPress={() => router.navigate(`/campanhas/${c.id}`)} />} />
       ) : (
@@ -79,7 +79,7 @@ export default function Inicio() {
 
   const blocoPersonagens = (
     <Bloco titulo="Personagens" acao={{ label: 'Ver todos', onPress: () => router.navigate('/personagens') }}>
-      {personagens.isError ? (
+      {personagens.isLoading ? <ActivityIndicator color={colors.icone.marca} /> : personagens.isError ? (
         <Vazio>Não foi possível carregar as personagens.</Vazio>
       ) : (
         <FlatList
@@ -100,7 +100,7 @@ export default function Inicio() {
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', marginTop: spacing.l, minHeight: 44 }}>
         <LogoHorizontal height={28} />
         <View style={{ position: 'absolute', right: 0 }}>
-          <IconButton Icon={Bell} label={naoLidos ? `Avisos, ${naoLidos} por ler` : 'Avisos'} onPress={() => router.navigate('/perfil/notificacoes')} />
+          <IconButton Icon={Bell} label={naoLidos ? `Avisos, ${naoLidos} por ler` : 'Avisos'} onPress={() => router.navigate('/perfil/avisos')} />
           {naoLidos ? <View pointerEvents="none" style={{ position: 'absolute', top: 6, right: 6, width: 10, height: 10, borderRadius: radius.pill, backgroundColor: colors.superficie.destaque }} /> : null}
         </View>
       </View>

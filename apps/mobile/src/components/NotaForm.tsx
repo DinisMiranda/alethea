@@ -5,6 +5,7 @@ import { spacing } from '@alethea/tokens';
 import { api, erroDe } from '@/lib/api';
 import { keys, useApiMutation, useCampaigns, useSessions } from '@/lib/queries';
 import type { Note } from '@/lib/types';
+import { ordenarSessoes } from '@/lib/sessoes';
 import { Button, ChipRow, Header, Rotulo, Screen, Text, TextField } from './ui';
 
 /** N5 · Nova nota e N6 · Editar nota: campanha, título e apontamentos. */
@@ -21,7 +22,7 @@ export function NotaForm({ nota }: { nota?: Note }) {
   const guardar = useApiMutation(
     (b: { title: string; body: string; campaignId?: string; sessionId: string | null }) =>
       nota
-        ? api<Note>(`/notes/${nota.id}`, { method: 'PATCH', json: { title: b.title, body: b.body, ...(nota.campaignId ? { sessionId: b.sessionId } : {}) } })
+        ? api<Note>(`/notes/${nota.id}`, { method: 'PATCH', json: { title: b.title, body: b.body, ...(nota.campaignId && b.sessionId !== (nota.sessionId ?? null) ? { sessionId: b.sessionId } : {}) } })
         : api<Note>('/notes', { method: 'POST', json: b }),
     [keys.notes],
   );
@@ -50,7 +51,7 @@ export function NotaForm({ nota }: { nota?: Note }) {
           <View style={{ gap: spacing.xs }}>
             <Rotulo>Sessão</Rotulo>
             <ChipRow value={sessao} onChange={setSessao}
-              options={[{ value: 'nenhuma', label: 'Nenhuma' }, ...sessoes.data.map((s, i) => ({ value: s.id, label: /^sess[ãa]o\b/i.test(s.title) ? s.title : `Sessão ${i + 1} · ${s.title}` }))]} />
+              options={[{ value: 'nenhuma', label: 'Nenhuma' }, ...ordenarSessoes(sessoes.data).map((s, i) => ({ value: s.id, label: /^sess[ãa]o\b/i.test(s.title) ? s.title : `Sessão ${i + 1} · ${s.title}` }))]} />
           </View>
         ) : null}
         <TextField label="Título" placeholder="Ex.: Resumo da sessão" value={titulo} onChangeText={setTitulo} maxLength={120}

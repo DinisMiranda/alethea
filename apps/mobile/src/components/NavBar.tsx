@@ -1,7 +1,7 @@
-import { Pressable, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 import { CalendarDays, Dices, Pencil, User, Users, type LucideIcon } from 'lucide-react-native';
 import type { BottomTabBarProps } from 'expo-router/js-tabs';
-import { spacing } from '@alethea/tokens';
+import { radius, spacing } from '@alethea/tokens';
 import { LARGURA_RAIL } from '@/lib/layout';
 import { useMesa } from '@/lib/mesa';
 import { useLayout } from '@/lib/useLayout';
@@ -19,12 +19,12 @@ const ITEMS: Record<string, { label: string; Icon: LucideIcon }> = {
 };
 
 /** Círculo dourado com rótulo: um destino da barra. O anel marca o ativo. */
-function Item({ label, Icon, active, onPress }: { label: string; Icon: LucideIcon; active: boolean; onPress: () => void }) {
+function Item({ label, Icon, active, onPress, role = 'tab' }: { label: string; Icon: LucideIcon; active: boolean; onPress: () => void; role?: 'tab' | 'button' }) {
   const { colors } = useTheme();
   return (
-    <Pressable accessibilityRole="tab" accessibilityLabel={label} accessibilityState={{ selected: active }} onPress={onPress}
+    <Pressable accessibilityRole={role} accessibilityLabel={label} accessibilityState={role === 'tab' ? { selected: active } : undefined} onPress={onPress}
       style={({ pressed }) => ({ width: 72, alignItems: 'center', gap: spacing.xxs, opacity: pressed ? 0.8 : 1 })}>
-      <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: colors.superficie.marca, alignItems: 'center', justifyContent: 'center', borderWidth: active ? 2 : 0, borderColor: colors.texto.principal }}>
+      <View style={{ width: 44, height: 44, borderRadius: radius.pill, backgroundColor: colors.superficie.marca, alignItems: 'center', justifyContent: 'center', borderWidth: active ? 2 : 0, borderColor: colors.texto.principal }}>
         <Icon size={20} color={colors.icone.sobreMarca} strokeWidth={1.8} />
       </View>
       <Text variant="navegacao" numberOfLines={1}>{label}</Text>
@@ -43,7 +43,7 @@ function BotaoInicio({ active, onPress }: { active: boolean; onPress: () => void
       onAccessibilityAction={(e) => (e.nativeEvent.actionName === 'longpress' ? abrirDados() : onPress())}
       onPress={onPress} onLongPress={abrirDados} delayLongPress={350}
       style={({ pressed }) => ({
-        width: 70, height: 70, borderRadius: 35, backgroundColor: colors.superficie.destaque, alignItems: 'center', justifyContent: 'center',
+        width: 70, height: 70, borderRadius: radius.pill, backgroundColor: colors.superficie.destaque, alignItems: 'center', justifyContent: 'center',
         borderWidth: active ? 2 : 0, borderColor: colors.texto.principal, opacity: pressed ? 0.85 : 1,
       })}>
       <D20Icon color={colors.icone.sobreDestaque} />
@@ -70,15 +70,15 @@ export function NavBar({ state, navigateToTab, insets }: BottomTabBarProps) {
 
   if (rail) {
     return (
-      <View accessibilityRole="tablist"
-        style={{
-          width: LARGURA_RAIL, alignItems: 'center', gap: spacing.l, backgroundColor: colors.superficie.fundo,
-          paddingTop: insets.top + spacing.l, paddingBottom: insets.bottom + spacing.l, borderRightWidth: 1, borderRightColor: colors.borda.subtil,
-        }}>
+      <View style={{ width: LARGURA_RAIL + insets.left, paddingLeft: insets.left, backgroundColor: colors.superficie.fundo, borderRightWidth: 1, borderRightColor: colors.borda.subtil }}>
+        {/* Com o iPhone deitado a altura não chega para tudo: a barra lateral faz scroll. */}
+        <ScrollView accessibilityRole="tablist" showsVerticalScrollIndicator={false}
+          contentContainerStyle={{ alignItems: 'center', gap: spacing.l, paddingTop: insets.top + spacing.l, paddingBottom: insets.bottom + spacing.l }}>
         <LogoSymbol size={44} />
         <BotaoInicio active={current === 'index'} onPress={() => ir('index')} />
-        <Item label="Dados" Icon={Dices} active={false} onPress={abrirDados} />
+        <Item label="Dados" Icon={Dices} role="button" active={false} onPress={abrirDados} />
         {['campanhas', 'personagens', 'notas', 'perfil'].map(item)}
+        </ScrollView>
       </View>
     );
   }
@@ -86,7 +86,7 @@ export function NavBar({ state, navigateToTab, insets }: BottomTabBarProps) {
   return (
     <View accessibilityRole="tablist"
       style={{
-        flexDirection: 'row', justifyContent: 'center', alignItems: 'flex-end', gap: 5,
+        flexDirection: 'row', justifyContent: 'center', alignItems: 'flex-end', gap: spacing.xxs,
         paddingTop: spacing.s, paddingBottom: Math.max(insets.bottom, spacing.s), backgroundColor: colors.superficie.fundo,
       }}>
       {item('campanhas')}
