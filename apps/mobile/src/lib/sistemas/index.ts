@@ -1,5 +1,6 @@
 import { DND5E } from './dnd5e/catalogo';
 import { ORDEM } from './ordem/catalogo';
+import { VTM5 } from './vtm5/catalogo';
 import type { ResumoSistema, Sistema, SistemaId } from './tipos';
 
 export type * from './tipos';
@@ -16,7 +17,7 @@ export const SISTEMAS: ResumoSistema[] = [
 ];
 
 /** Catálogos completos (os restantes chegam na fase S5). */
-const CATALOGOS: Partial<Record<SistemaId, Sistema>> = { ordem: ORDEM, dnd5e: DND5E };
+const CATALOGOS: Partial<Record<SistemaId, Sistema>> = { ordem: ORDEM, dnd5e: DND5E, vtm5: VTM5 };
 
 export const catalogoDe = (id: SistemaId): Sistema | undefined => CATALOGOS[id];
 
