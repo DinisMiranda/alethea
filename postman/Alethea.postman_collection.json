@@ -110,6 +110,14 @@
     {
       "key": "rollMesaId",
       "value": ""
+    },
+    {
+      "key": "dndId",
+      "value": ""
+    },
+    {
+      "key": "vtmId",
+      "value": ""
     }
   ],
   "item": [
@@ -612,6 +620,51 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sessão zero (só mestre)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/campaigns/{{campaignId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "campaigns",
+                "{{campaignId}}"
+              ]
+            },
+            "description": "Checklist da sessão zero e o que a mesa combinou (tom, limites, frequência). Substitui o objeto inteiro.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sessaoZero\": {\n    \"feitos\": [\n      \"tom\",\n      \"limites\",\n      \"personagens\"\n    ],\n    \"tom\": \"Investigação com horror sugerido.\",\n    \"limites\": \"Nada de violência explícita contra crianças.\",\n    \"frequencia\": \"Sextas, 21h\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Guarda a checklist', () => pm.expect(pm.response.json().sessaoZero.feitos).to.include('tom'));"
                 ]
               }
             }
@@ -1776,6 +1829,275 @@
           ]
         },
         {
+          "name": "Teste da ficha com DT (Ordem Paranormal)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/dice/rolls",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "dice",
+                "rolls"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"characterId\": \"{{characterId}}\",\n  \"attribute\": \"PRE\",\n  \"skill\": \"Percepção\",\n  \"difficulty\": 15\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "A regra vem do sistema da ficha. Com difficulty, o resultado traz o grau."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', () => pm.response.to.have.status(201));",
+                  "const r = pm.response.json().detail.resultado;",
+                  "pm.test('Regra de Ordem com grau', () => { pm.expect(r.modo).to.eql('ordem'); pm.expect(['sucesso','falha']).to.include(r.grau); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Criar ficha D&D 5e (para os testes por sistema)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/characters",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "characters"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Teste D&D\",\n  \"system\": \"D&D 5e\",\n  \"attributes\": {\n    \"FOR\": 10,\n    \"DES\": 16,\n    \"CON\": 14,\n    \"INT\": 10,\n    \"SAB\": 12,\n    \"CAR\": 8\n  },\n  \"resources\": {\n    \"pv\": {\n      \"atual\": 10,\n      \"maximo\": 10\n    }\n  },\n  \"skills\": [\n    {\n      \"nome\": \"Furtividade\",\n      \"atributo\": \"DES\",\n      \"bonus\": 2\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('dndId', pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "D&D 5e: 1d20 + modificador, com vantagem",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/dice/rolls",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "dice",
+                "rolls"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"characterId\": \"{{dndId}}\",\n  \"attribute\": \"DES\",\n  \"skill\": \"Furtividade\",\n  \"advantage\": \"vantagem\",\n  \"difficulty\": 15\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', () => pm.response.to.have.status(201));",
+                  "const j = pm.response.json();",
+                  "pm.test('2d20kh1 + (DES 16 → +3) + 2', () => pm.expect(j.expression).to.eql('2d20kh1+5'));",
+                  "pm.test('Modo d20 com grau', () => pm.expect(j.detail.resultado.modo).to.eql('d20'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Criar ficha Vampiro V5 (recursos de Vampiro)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/characters",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "characters"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Teste Vampiro\",\n  \"system\": \"Vampiro: A Máscara 5e\",\n  \"attributes\": {\n    \"Destreza\": 3\n  },\n  \"resources\": {\n    \"vitalidade\": {\n      \"atual\": 6,\n      \"maximo\": 6\n    },\n    \"vontade\": {\n      \"atual\": 5,\n      \"maximo\": 5\n    },\n    \"fome\": {\n      \"atual\": 1,\n      \"maximo\": 5\n    }\n  },\n  \"skills\": [\n    {\n      \"nome\": \"Furtividade\",\n      \"atributo\": \"Destreza\",\n      \"bonus\": 2\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('vtmId', pm.response.json().id);",
+                  "pm.test('Guarda a Fome', () => pm.expect(pm.response.json().resources.fome.maximo).to.eql(5));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Vampiro: pool de d10 com Fome",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/dice/rolls",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "dice",
+                "rolls"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"characterId\": \"{{vtmId}}\",\n  \"attribute\": \"Destreza\",\n  \"skill\": \"Furtividade\",\n  \"hunger\": 2,\n  \"difficulty\": 2\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', () => pm.response.to.have.status(201));",
+                  "const r = pm.response.json().detail.resultado;",
+                  "pm.test('5 dados, 2 de Fome, total = sucessos', () => { pm.expect(r.modo).to.eql('pool'); pm.expect(r.fome.length).to.eql(2); pm.expect(pm.response.json().total).to.eql(r.sucessos); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Recurso com chave inválida (400)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/characters/{{vtmId}}/resources/%24set",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "characters",
+                "{{vtmId}}",
+                "resources",
+                "%24set"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"atual\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "name": "Expressão inválida (400)",
           "request": {
             "method": "POST",
@@ -2717,6 +3039,64 @@
     {
       "name": "Limpeza",
       "item": [
+        {
+          "name": "Apagar ficha Vampiro de teste",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/characters/{{vtmId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "characters",
+                "{{vtmId}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 204', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Apagar ficha D&D de teste",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/characters/{{dndId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "characters",
+                "{{dndId}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 204', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
         {
           "name": "Apagar personagem",
           "request": {

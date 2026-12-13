@@ -3,12 +3,13 @@ import httpx
 
 from app.config import config
 from app.lib.errors import HttpError
-from app.services.dice_parser import DiceError, attribute_expression, parse_and_roll
+from app.services.dice_parser import DiceError, parse_and_roll
+from app.services.resolucao import ESCALA, MODO, lancar_d20, lancar_d100, lancar_ordem, resolver_pool, system_id
 
 
-async def fetch_sheet_values(character_id: str, attribute: str, skill: str | None, token: str) -> tuple[int, int]:
-    """Chamada síncrona (GraphQL) ao serviço Personagens: só o atributo e o bónus da perícia."""
-    query = "query($id: ID!, $a: String!, $s: String!) { character(id: $id) { attribute(nome: $a) skill(nome: $s) { bonus } } }"
+async def fetch_sheet_values(character_id: str, attribute: str, skill: str | None, token: str) -> dict:
+    """Chamada síncrona (GraphQL) ao serviço Personagens: o sistema, o atributo e o bónus da perícia."""
+    query = "query($id: ID!, $a: String!, $s: String!) { character(id: $id) { ownerId campaignId system attribute(nome: $a) skill(nome: $s) { bonus } recursos { chave atual } } }"
     try:
         async with httpx.AsyncClient(timeout=2.0) as client:
             res = await client.post(
@@ -21,8 +22,12 @@ async def fetch_sheet_values(character_id: str, attribute: str, skill: str | Non
     character = (res.json().get("data") or {}).get("character")
     if not character or character.get("attribute") is None:
         raise HttpError(404, "Não encontrei esse atributo na ficha.")
+    if skill and not character.get("skill"):
+        raise HttpError(404, "Não encontrei essa perícia na ficha.")
     bonus = (character.get("skill") or {}).get("bonus", 0)
-    return character["attribute"], bonus
+    fome = next((r["atual"] for r in character.get("recursos") or [] if r.get("chave") == "fome"), 0)
+    return {"valor": character["attribute"], "bonus": bonus, "system": character.get("system"),
+            "ownerId": character.get("ownerId"), "campaignId": character.get("campaignId"), "fome": fome}
 
 
 async def is_member(campaign_id: str, user_id: str, token: str) -> bool:
@@ -53,29 +58,56 @@ class DiceService:
     async def roll(self, user, data: dict) -> dict:
         expression = data.get("expression")
         label = data.get("label")
+        resultado = None
         if data.get("campaignId"):
             await self._require_member(user, data["campaignId"])
         if data.get("characterId") and data.get("attribute"):
-            value, bonus = await self.sheet(data["characterId"], data["attribute"], data.get("skill"), user.token)
-            expression = attribute_expression(value, bonus)
+            ficha = await self.sheet(data["characterId"], data["attribute"], data.get("skill"), user.token)
+            if ficha.get("ownerId") and ficha["ownerId"] != user.id:
+                raise HttpError(403, "Só podes lançar com as tuas fichas.")
+            if data.get("campaignId") and ficha.get("campaignId") and str(data["campaignId"]) != ficha["campaignId"]:
+                raise HttpError(400, "Esta ficha é de outra campanha.")
+            try:
+                result, resultado = self._teste(ficha, data)
+            except DiceError as exc:
+                raise HttpError(400, str(exc))
             label = label or data.get("skill") or data["attribute"]
-        if not expression:
-            raise HttpError(400, "Indica uma expressão ou um atributo da ficha.")
-        try:
-            result = parse_and_roll(expression)
-        except DiceError as exc:
-            raise HttpError(400, str(exc))
+        else:
+            if not expression:
+                raise HttpError(400, "Indica uma expressão ou um atributo da ficha.")
+            try:
+                result = parse_and_roll(expression)
+            except DiceError as exc:
+                raise HttpError(400, str(exc))
         saved = await self.rolls.create({
             "userId": user.id, "username": user.username, "campaignId": data.get("campaignId"),
             "characterId": data.get("characterId"), "label": label, "expression": result.expression,
-            "total": result.total, "detail": result.as_dict(),
+            "total": result.total, "detail": result.as_dict() | ({"resultado": resultado} if resultado else {}),
         })
         if data.get("campaignId"):
             await self.publish("dado.lancado", {
                 "campaignId": data["campaignId"], "userId": user.id, "username": user.username,
                 "label": label, "expression": result.expression, "total": result.total,
+                "grau": (resultado or {}).get("grau"),
             })
         return saved
+
+    @staticmethod
+    def _teste(ficha: dict, data: dict):
+        """Teste a partir da ficha, com a regra do sistema da ficha (a app só escolhe o modo num sistema próprio)."""
+        sid = system_id(ficha.get("system"))
+        modo = MODO.get(sid) or data.get("mode") or "d20"
+        valor, bonus, cd = int(ficha["valor"]), int(ficha.get("bonus") or 0), data.get("difficulty")
+        if modo == "ordem":
+            return lancar_ordem(valor, bonus, cd=cd)
+        if modo == "d100":
+            # Em Call of Cthulhu o bónus da perícia guarda a percentagem; sem perícia, testa-se a característica.
+            return lancar_d100(bonus if data.get("skill") else valor, data.get("bonusDice", 0), data.get("penaltyDice", 0))
+        if modo == "pool":
+            # Vampiro: atributo + pontos na perícia, em d10. A Fome vem da ficha, salvo se o pedido a indicar.
+            fome = data["hunger"] if data.get("hunger") is not None else int(ficha.get("fome") or 0)
+            return resolver_pool(valor + bonus, fome, cd if cd is not None else 1)
+        return lancar_d20(valor, bonus, escala=ESCALA.get(sid, "mod"), vantagem=data.get("advantage"), cd=cd, graus=sid == "pf2e")
 
     async def _find(self, roll_id: str) -> dict:
         roll = await self.rolls.find_by_id(roll_id)
