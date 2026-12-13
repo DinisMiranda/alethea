@@ -1,150 +1,211 @@
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
+import { ActivityIndicator, ScrollView, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { fonts, spacing } from '@alethea/tokens';
 import { ArcCard } from '@/components/ArcCard';
-import { BarraRecurso, Cartao, fmtBonus, NOME_RECURSO, type RecursoKey } from '@/components/Ficha';
-import { Hexagono } from '@/components/Hexagono';
+import { Cartao } from '@/components/Ficha';
+import { AtributosFicha } from '@/components/ficha/Atributos';
+import { PericiaLinha, SheetTeste, type AlvoTeste } from '@/components/ficha/Pericias';
+import { Recurso, RecursoSheet } from '@/components/ficha/Recursos';
 import { ResultadoDado } from '@/components/ResultadoDado';
 import { Button, Chip, ChipRow, Header, ListRow, Screen, Sheet, Text, TextField } from '@/components/ui';
 import { api, erroDe } from '@/lib/api';
+import { useAuth } from '@/lib/auth';
+import { recursosDaFicha, type RecursoFicha } from '@/lib/ficha';
 import { keys, useApiMutation, useCharacter, useRolar } from '@/lib/queries';
+import { catalogoDe, sistemaDe, type Sistema } from '@/lib/sistemas';
 import { itemId, type Character, type Roll, type RollBody } from '@/lib/types';
+import { useLayout } from '@/lib/useLayout';
 import { useTheme } from '@/theme';
 
-/** CharSheet · Ficha: recursos, perícias, atributos, rituais e armas. Tocar num valor lança os dados certos. */
+/** Como se chama o "bónus" de uma perícia em cada sistema, para a Sheet de nova perícia. */
+const NOME_BONUS: Partial<Record<Sistema['id'], string>> = {
+  dnd5e: 'Proficiência (+2, ou +4 com especialização)',
+  vtm5: 'Pontos (0 a 5)',
+  coc7: 'Percentagem',
+  ordem: 'Bónus de treino (+5, +10, +15)',
+  pf2e: 'Proficiência com o nível (treinado = nível + 2)',
+  t20: 'Bónus (treino + metade do nível)',
+};
+
+/** CharSheet · Ficha genérica: recursos, atributos e perícias na notação do sistema, rituais e armas. */
 export default function Ficha() {
   const { colors } = useTheme();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { data: c, isLoading, isError } = useCharacter(id);
-  const [resultado, setResultado] = useState<{ roll: Roll; body: RollBody } | null>(null);
-  const [recurso, setRecurso] = useState<RecursoKey | null>(null);
-  const [valor, setValor] = useState(0);
-  const [novaPericia, setNovaPericia] = useState(false);
-  const [pericia, setPericia] = useState({ nome: '', atributo: 'AGI', bonus: '0', treinada: false });
-
-  const rolar = useRolar();
-  const atualizar = useApiMutation((v: { k: RecursoKey; atual: number }) => api<Character>(`/characters/${id}/resources/${v.k}`, { method: 'PUT', json: { atual: v.atual } }), [keys.character(id)]);
-  const addPericia = useApiMutation((b: object) => api(`/characters/${id}/skills`, { method: 'POST', json: b }), [keys.character(id)]);
-  const apagar = useApiMutation(() => api(`/characters/${id}`, { method: 'DELETE' }), [keys.characters]);
+  const { data: c, isLoading, isError, refetch } = useCharacter(id);
 
   if (isLoading || !c) {
     return (
       <Screen>
         <Header title="Ficha" back />
-        {isError ? <Text tone="secundario">Não foi possível abrir esta ficha.</Text> : <ActivityIndicator color={colors.icone.marca} />}
+        {isError ? (
+          <View style={{ gap: spacing.s }}>
+            <Text tone="secundario">Não foi possível abrir esta ficha.</Text>
+            <Button label="Tentar outra vez" variant="contorno" size="m" onPress={() => refetch()} />
+          </View>
+        ) : <ActivityIndicator color={colors.icone.marca} />}
       </Screen>
     );
   }
+  return <FichaCompleta c={c} />;
+}
 
-  const lancar = (body: RollBody) => rolar.mutate({ campaignId: c.campaignId, ...body }, { onSuccess: (roll) => setResultado({ roll, body }) });
-  const abrirRecurso = (k: RecursoKey) => { setRecurso(k); setValor(c.resources?.[k]?.atual ?? 0); };
-  const atributos = Object.entries(c.attributes ?? {});
-  const maxRecurso = recurso ? c.resources?.[recurso]?.maximo ?? 0 : 0;
+function FichaCompleta({ c }: { c: Character }) {
+  const { colors } = useTheme();
+  const { classe } = useLayout();
+  const me = useAuth((s) => s.user);
+  const minha = !c.ownerId || c.ownerId === me?.id;
+  const sistema = catalogoDe(sistemaDe(c.system));
+
+  const [resultado, setResultado] = useState<{ roll: Roll; body: RollBody } | null>(null);
+  const [teste, setTeste] = useState<AlvoTeste | null>(null);
+  const [recurso, setRecurso] = useState<RecursoFicha | null>(null);
+  const [novaPericia, setNovaPericia] = useState(false);
+
+  const rolar = useRolar();
+  const atualizar = useApiMutation((v: { k: string; atual: number }) => api<Character>(`/characters/${c.id}/resources/${v.k}`, { method: 'PUT', json: { atual: v.atual } }), [keys.character(c.id)]);
+  const apagar = useApiMutation(() => api(`/characters/${c.id}`, { method: 'DELETE' }), [keys.characters]);
+
+  const lancar = (body: RollBody, depois?: () => void) =>
+    rolar.mutate({ campaignId: c.campaignId, ...body }, { onSuccess: (roll) => { depois?.(); setResultado({ roll, body }); } });
+
+  // Erro de um lançamento direto (ritual, arma, "lançar outra vez"); os testes mostram o seu na Sheet.
+  const erroLancamento = !teste && rolar.error ? erroDe(rolar.error, { 503: 'O serviço de dados não respondeu. Tenta outra vez.' }) : undefined;
+  const recursos = recursosDaFicha(sistema, c.resources);
+  const aoLado = recursos.length <= 3;
+  const grelhaRecursos = (
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: spacing.s, rowGap: spacing.xs }}>
+      {recursos.map((r) => (
+        <View key={r.chave} style={{ width: aoLado ? '100%' : classe === 'largo' ? '23%' : '47%', flexGrow: aoLado ? 0 : 1 }}>
+          <Recurso r={r} onPress={minha ? () => setRecurso(r) : undefined} />
+        </View>
+      ))}
+    </View>
+  );
+  const linha = [c.origin, c.class, c.level ? `Nível ${c.level}` : null, sistema.nome].filter(Boolean).join(' · ');
+
+  const atributos = (
+    <Cartao titulo="Atributos">
+      {Object.keys(c.attributes ?? {}).length ? (
+        <AtributosFicha sistema={sistema} atributos={c.attributes ?? {}} onLancar={minha ? (a) => { rolar.reset(); setTeste({ atributo: a }); } : undefined} />
+      ) : <Text variant="corpo/s" tone="secundario">Sem atributos.</Text>}
+    </Cartao>
+  );
+  const pericias = (
+    <Cartao titulo="Perícias">
+      {c.skills.length === 0 ? <Text variant="corpo/s" tone="secundario">Sem perícias.{minha ? ' Acrescenta a primeira.' : ''}</Text> : null}
+      {c.skills.map((s) => (
+        <PericiaLinha key={itemId(s)} sistema={sistema} ficha={c} pericia={s}
+          onPress={minha && s.atributo ? () => { rolar.reset(); setTeste({ pericia: s, atributo: s.atributo! }); } : undefined} />
+      ))}
+      {minha ? <Button label="+ Perícia" variant="contorno" size="m" onPress={() => setNovaPericia(true)} /> : null}
+    </Cartao>
+  );
+  const extras = (
+    <>
+      {c.rituals.length ? (
+        <Cartao titulo="Rituais">
+          {c.rituals.map((r) => (
+            <View key={itemId(r)} style={{ gap: spacing.xxs, paddingVertical: spacing.xs, borderBottomWidth: 1, borderBottomColor: colors.borda.subtil }}>
+              <Text variant="corpo/l" style={{ fontFamily: fonts.textoSemiBold }}>{r.nome}</Text>
+              <Text variant="corpo/xs" tone="secundario">{[r.circulo ? `${r.circulo}.º círculo` : null, r.custo].filter(Boolean).join(' · ')}</Text>
+              {r.descricao ? <Text variant="corpo/s" tone="secundario">{r.descricao}</Text> : null}
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs, marginTop: spacing.xxs }}>
+                {Object.entries(r.formulas ?? {}).map(([versao, expr]) => (
+                  <Chip key={versao} label={`${versao} · ${expr}`} onPress={minha ? () => lancar({ expression: expr, label: `${r.nome} · ${versao}`, characterId: c.id }) : undefined} />
+                ))}
+              </View>
+            </View>
+          ))}
+        </Cartao>
+      ) : null}
+      {c.weapons.length ? (
+        <Cartao titulo="Armas">
+          {c.weapons.map((w) => (
+            <ListRow key={itemId(w)} title={w.nome} subtitle={[w.dano, w.critico, w.alcance].filter(Boolean).join(' · ')} meta={w.dano ? 'Dano' : undefined}
+              onPress={minha && w.dano ? () => lancar({ expression: w.dano, label: `${w.nome} · dano`, characterId: c.id }) : undefined} />
+          ))}
+        </Cartao>
+      ) : null}
+    </>
+  );
 
   return (
     <Screen divisor={false}>
       <Header title="" back />
       <ScrollView contentContainerStyle={{ gap: spacing.m, paddingBottom: spacing.xl }}>
-        <View style={{ flexDirection: 'row', gap: spacing.s, alignItems: 'flex-end' }}>
+        <View style={{ flexDirection: 'row', gap: spacing.s, alignItems: aoLado ? 'flex-end' : 'center' }}>
           <ArcCard star showName={false} title={c.name} imageUrl={c.avatarUrl} width={92} />
           <View style={{ flex: 1, gap: spacing.xs, paddingBottom: spacing.xxs }}>
             <Text variant="titulo/m" accessibilityRole="header" style={{ fontFamily: fonts.goticaSemiBold }} numberOfLines={1}>{c.name}</Text>
-            <Text variant="corpo/xs" tone="secundario" numberOfLines={1}>{[c.origin, c.class, c.level ? `Nível ${c.level}` : null, c.system].filter(Boolean).join(' · ')}</Text>
-            <BarraRecurso k="pv" r={c.resources?.pv} onPress={() => abrirRecurso('pv')} />
-            <BarraRecurso k="pe" r={c.resources?.pe} onPress={() => abrirRecurso('pe')} />
-            <BarraRecurso k="san" r={c.resources?.san} onPress={() => abrirRecurso('san')} />
+            <Text variant="corpo/xs" tone="secundario" numberOfLines={2}>{linha}</Text>
+            {!minha ? <Text variant="corpo/xs" tone="marca">Ficha de outro jogador · só leitura</Text> : null}
+            {aoLado ? grelhaRecursos : null}
           </View>
         </View>
+        {!aoLado ? grelhaRecursos : null}
+        {erroLancamento ? <Text variant="corpo/s" tone="perigo" accessibilityLiveRegion="polite">{erroLancamento}</Text> : null}
 
-        <Cartao titulo="Atributos">
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: spacing.s }}>
-            {atributos.map(([nome, v]) => (
-              <Pressable key={nome} accessibilityRole="button" accessibilityLabel={`Lançar ${nome}, valor ${v}`} onPress={() => lancar({ characterId: c.id, attribute: nome, label: nome })}
-                style={({ pressed }) => ({ alignItems: 'center', gap: 2, opacity: pressed ? 0.7 : 1 })}>
-                <Hexagono value={v} size={58} />
-                <Text variant="corpo/s" style={{ fontFamily: fonts.textoBold }}>{nome}</Text>
-              </Pressable>
-            ))}
+        {classe === 'largo' ? (
+          <View style={{ flexDirection: 'row', gap: spacing.l, alignItems: 'flex-start' }}>
+            <View style={{ flex: 2, gap: spacing.m }}>{atributos}</View>
+            <View style={{ flex: 3, gap: spacing.m }}>{pericias}</View>
           </View>
-        </Cartao>
+        ) : <>{atributos}{pericias}</>}
+        {extras}
 
-        <Cartao titulo="Perícias">
-          <View style={{ flexDirection: 'row', paddingBottom: spacing.xxs, borderBottomWidth: 1, borderBottomColor: colors.borda.subtil }}>
-            {['Perícia', 'Dado', 'Bónus', 'Treino'].map((h, i) => (
-              <Text key={h} variant="corpo/s" style={{ fontFamily: fonts.textoBold, flex: i === 0 ? 2.2 : 1, textAlign: i === 0 ? 'left' : 'center' }}>{h}</Text>
-            ))}
-          </View>
-          {c.skills.length === 0 ? <Text variant="corpo/s" tone="secundario">Sem perícias. Acrescenta a primeira.</Text> : null}
-          {c.skills.map((s) => {
-            const attr = s.atributo ? c.attributes?.[s.atributo] : undefined;
-            return (
-              <Pressable key={itemId(s)} accessibilityRole="button" accessibilityLabel={`Lançar ${s.nome}`}
-                onPress={() => s.atributo && lancar({ characterId: c.id, attribute: s.atributo, skill: s.nome, label: s.nome })}
-                style={({ pressed }) => ({ flexDirection: 'row', paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: colors.borda.subtil, opacity: pressed ? 0.6 : 1 })}>
-                <Text variant="corpo/s" style={{ flex: 2.2 }} numberOfLines={1}>{s.nome}</Text>
-                <Text variant="corpo/s" style={{ flex: 1, textAlign: 'center' }}><Text variant="corpo/s" style={{ fontFamily: fonts.textoBold }}>{attr ?? '–'}</Text>{s.atributo ? ` (${s.atributo})` : ''}</Text>
-                <Text variant="corpo/s" style={{ flex: 1, textAlign: 'center', fontFamily: fonts.textoBold }}>{fmtBonus(s.bonus)}</Text>
-                <Text variant="corpo/s" tone={s.treinada ? 'marca' : 'secundario'} style={{ flex: 1, textAlign: 'center' }}>{s.treinada ? 'Treinada' : '–'}</Text>
-              </Pressable>
-            );
-          })}
-          <Button label="+ Perícia" variant="contorno" size="m" onPress={() => setNovaPericia(true)} />
-        </Cartao>
-
-        {c.rituals.length ? (
-          <Cartao titulo="Rituais">
-            {c.rituals.map((r) => (
-              <View key={itemId(r)} style={{ gap: spacing.xxs, paddingVertical: spacing.xs, borderBottomWidth: 1, borderBottomColor: colors.borda.subtil }}>
-                <Text variant="corpo/l" style={{ fontFamily: fonts.textoSemiBold }}>{r.nome}</Text>
-                <Text variant="corpo/xs" tone="secundario">{[r.circulo ? `${r.circulo}.º círculo` : null, r.custo].filter(Boolean).join(' · ')}</Text>
-                {r.descricao ? <Text variant="corpo/s" tone="secundario">{r.descricao}</Text> : null}
-                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs, marginTop: spacing.xxs }}>
-                  {Object.entries(r.formulas ?? {}).map(([versao, expr]) => (
-                    <Chip key={versao} label={`${versao} · ${expr}`} onPress={() => lancar({ expression: expr, label: `${r.nome} · ${versao}`, characterId: c.id })} />
-                  ))}
-                </View>
-              </View>
-            ))}
-          </Cartao>
+        {minha ? (
+          <Button label="Apagar personagem" variant="perigo" size="m" loading={apagar.isPending}
+            onPress={() => apagar.mutate(undefined, { onSuccess: () => router.replace('/personagens') })} />
         ) : null}
-
-        {c.weapons.length ? (
-          <Cartao titulo="Armas">
-            {c.weapons.map((w) => (
-              <ListRow key={itemId(w)} title={w.nome} subtitle={[w.dano, w.critico, w.alcance].filter(Boolean).join(' · ')} meta={w.dano ? 'Dano' : undefined}
-                onPress={w.dano ? () => lancar({ expression: w.dano, label: `${w.nome} · dano`, characterId: c.id }) : undefined} />
-            ))}
-          </Cartao>
-        ) : null}
-
-        <Button label="Apagar personagem" variant="perigo" size="m" loading={apagar.isPending}
-          onPress={() => apagar.mutate(undefined, { onSuccess: () => router.replace('/personagens') })} />
       </ScrollView>
 
       <ResultadoDado roll={resultado?.roll ?? null} onClose={() => setResultado(null)} onAgain={() => resultado && lancar(resultado.body)} />
 
-      <Sheet visible={!!recurso} title={recurso ? NOME_RECURSO[recurso] : ''} onClose={() => setRecurso(null)}>
-        <Text variant="numero/m" align="center" tone="marca">{valor} / {maxRecurso}</Text>
-        <View style={{ flexDirection: 'row', justifyContent: 'center', gap: spacing.xs }}>
-          {[-5, -1, 1, 5].map((d) => <Chip key={d} label={fmtBonus(d)} onPress={() => setValor((v) => Math.max(0, Math.min(maxRecurso, v + d)))} />)}
-        </View>
-        <Button label="Guardar" size="m" loading={atualizar.isPending}
-          onPress={() => recurso && atualizar.mutate({ k: recurso, atual: valor }, { onSuccess: () => setRecurso(null) })} />
-      </Sheet>
+      {teste ? (
+        <SheetTeste sistema={sistema} ficha={c} alvo={teste} aLancar={rolar.isPending} erro={rolar.error}
+          onClose={() => { setTeste(null); rolar.reset(); }} onLancar={(b) => lancar(b, () => setTeste(null))} />
+      ) : null}
 
-      <Sheet visible={novaPericia} title="Nova perícia" onClose={() => setNovaPericia(false)}>
-        <TextField label="Nome" placeholder="Ex.: Percepção" value={pericia.nome} onChangeText={(nome) => setPericia((p) => ({ ...p, nome }))}
-          error={erroDe(addPericia.error)} />
-        <ChipRow value={pericia.atributo} onChange={(atributo) => setPericia((p) => ({ ...p, atributo }))} options={atributos.map(([a]) => ({ value: a, label: a }))} />
-        <TextField label="Bónus" keyboardType="numbers-and-punctuation" value={pericia.bonus} onChangeText={(bonus) => setPericia((p) => ({ ...p, bonus }))} />
-        <Chip label={pericia.treinada ? 'Treinada ✓' : 'Não treinada'} active={pericia.treinada} onPress={() => setPericia((p) => ({ ...p, treinada: !p.treinada }))} />
-        <Button label="Acrescentar" size="m" disabled={!pericia.nome.trim()} loading={addPericia.isPending}
-          onPress={() => addPericia.mutate(
-            { nome: pericia.nome.trim(), atributo: pericia.atributo, bonus: Number.parseInt(pericia.bonus, 10) || 0, treinada: pericia.treinada },
-            { onSuccess: () => { setNovaPericia(false); setPericia({ nome: '', atributo: pericia.atributo, bonus: '0', treinada: false }); } },
-          )} />
-      </Sheet>
+      {recurso ? (
+        <RecursoSheet r={recurso} aGuardar={atualizar.isPending} erro={erroDe(atualizar.error)} onClose={() => { setRecurso(null); atualizar.reset(); }}
+          onGuardar={(atual) => atualizar.mutate({ k: recurso.chave, atual }, { onSuccess: () => setRecurso(null) })} />
+      ) : null}
+
+      {novaPericia ? <NovaPericia c={c} sistema={sistema} onClose={() => setNovaPericia(false)} /> : null}
     </Screen>
+  );
+}
+
+/** Acrescentar uma perícia: sugere as do catálogo e o atributo habitual. */
+function NovaPericia({ c, sistema, onClose }: { c: Character; sistema: Sistema; onClose: () => void }) {
+  const atributos = Object.keys(c.attributes ?? {}).length ? Object.keys(c.attributes) : sistema.atributos.map((a) => a.id);
+  const [nome, setNome] = useState('');
+  const [atributo, setAtributo] = useState(atributos[0] ?? '');
+  const [bonus, setBonus] = useState('0');
+  const [treinada, setTreinada] = useState(false);
+  const add = useApiMutation((b: object) => api(`/characters/${c.id}/skills`, { method: 'POST', json: b }), [keys.character(c.id)]);
+  const existentes = new Set(c.skills.map((s) => s.nome.toLowerCase()));
+  const sugestoes = sistema.pericias.filter((p) => !existentes.has(p.nome.toLowerCase()) && (!nome || p.nome.toLowerCase().startsWith(nome.toLowerCase()))).slice(0, 6);
+
+  return (
+    <Sheet visible title="Nova perícia" onClose={onClose}>
+      <TextField label="Nome" placeholder="Ex.: Percepção" value={nome} onChangeText={setNome} error={erroDe(add.error)} />
+      {sugestoes.length ? (
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs }}>
+          {sugestoes.map((p) => <Chip key={p.nome} label={p.nome} onPress={() => { setNome(p.nome); if (atributos.includes(p.atributo)) setAtributo(p.atributo); }} />)}
+        </View>
+      ) : null}
+      <ChipRow value={atributo} onChange={setAtributo} options={atributos.map((a) => ({ value: a, label: a }))} />
+      <TextField label={NOME_BONUS[sistema.id] ?? 'Bónus'} keyboardType="numbers-and-punctuation" value={bonus} onChangeText={setBonus} />
+      {sistema.id !== 'vtm5' && sistema.id !== 'coc7' ? (
+        <Chip label={treinada ? 'Treinada ✓' : 'Não treinada'} active={treinada} onPress={() => setTreinada((t) => !t)} />
+      ) : null}
+      <Button label="Acrescentar" size="m" disabled={!nome.trim()} loading={add.isPending}
+        onPress={() => add.mutate(
+          { nome: nome.trim(), atributo, bonus: Number.parseInt(bonus, 10) || 0, treinada: treinada || (sistema.id === 'vtm5' || sistema.id === 'coc7') && (Number.parseInt(bonus, 10) || 0) > 0 },
+          { onSuccess: onClose },
+        )} />
+    </Sheet>
   );
 }

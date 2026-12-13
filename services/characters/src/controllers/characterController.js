@@ -27,7 +27,8 @@ const body = z.object({
   class: z.string().max(60).optional(),
   level: z.number().int().min(1).max(99).optional(),
   // -5 a 100 cobre todos os sistemas (D&D até 30, Cthulhu em percentagem).
-  attributes: z.record(z.string(), z.number().int().min(-5).max(100)).optional(),
+  // Chaves curtas (AGI, FOR…): o serviço Dados só aceita atributos até 12 caracteres.
+  attributes: z.record(z.string().min(1).max(12), z.number().int().min(-5).max(100)).optional(),
   resources: z.record(recursoChave, resource).refine((r) => Object.keys(r).length <= 8, 'No máximo 8 recursos.').optional(),
   descricao: z.string().trim().max(500).optional(),
   historia: z.string().trim().max(5000).optional(),

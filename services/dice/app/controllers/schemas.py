@@ -10,7 +10,7 @@ class RollIn(BaseModel):
     campaignId: UUID | None = None
     characterId: str | None = Field(default=None, max_length=40)
     attribute: str | None = Field(default=None, max_length=12, description="Para lançar a partir da ficha, ex.: AGI")
-    skill: str | None = Field(default=None, max_length=40, examples=["Percepção"])
+    skill: str | None = Field(default=None, max_length=60, examples=["Percepção"])
     mode: Literal["d20", "d100", "pool", "ordem"] | None = Field(
         default=None, description="Só para fichas de sistema próprio; nos outros sistemas a regra vem do sistema da ficha.")
     difficulty: int | None = Field(default=None, ge=0, le=60, description="CD/DT (d20, ordem) ou sucessos precisos (pool)")
