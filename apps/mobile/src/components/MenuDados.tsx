@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
-import { Modal, Platform, Pressable, ScrollView, View } from 'react-native';
+import { Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
-import Animated, { FadeIn, useReducedMotion, ZoomIn } from 'react-native-reanimated';
+import Animated, { FadeIn, ZoomIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { fonts, duration, radius, spacing } from '@alethea/tokens';
 import { erroDe } from '@/lib/api';
@@ -25,11 +25,10 @@ const RAIO = 150;
  * "Dados" da barra lateral). Cinco dados em arco; com uma ficha aberta, também "Testar perícia".
  */
 export function MenuDados() {
-  const { colors } = useTheme();
+  const { colors, reduzirMovimento: reduzir } = useTheme();
   const { compacto, width } = useLayout();
   const insets = useSafeAreaInsets();
-  const reduzir = useReducedMotion();
-  const { menuDadosAberto, fecharDados, contextoTeste } = useMesa();
+  const { menuDadosAberto, abrirDados, fecharDados, contextoTeste } = useMesa();
   const rolar = useRolar();
   const [ultimo, setUltimo] = useState<{ roll: Roll; body: Parameters<typeof rolar.mutate>[0] } | null>(null);
 
@@ -42,7 +41,17 @@ export function MenuDados() {
   }, [menuDadosAberto, fecharDados]);
 
   const lancar = (body: Parameters<typeof rolar.mutate>[0]) =>
-    rolar.mutate(body, { onSuccess: (roll) => { fecharDados(); setUltimo({ roll, body }); } });
+    !rolar.isPending && rolar.mutate(body, {
+      onSuccess: (roll) => { fecharDados(); setUltimo({ roll, body }); },
+      // "Lançar outra vez" corre com o menu fechado: se falhar, reabre-o para o erro se ver.
+      onError: () => { setUltimo(null); abrirDados(); },
+    });
+
+  // Cada abertura começa sem o erro de um lançamento anterior.
+  useEffect(() => {
+    if (menuDadosAberto) rolar.reset();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [menuDadosAberto]);
 
   const raio = Math.min(RAIO, (width - spacing.l * 2) / 2 - 40);
   const posicoes = posicoesArco(ARCO.length, raio, 170);
@@ -51,16 +60,17 @@ export function MenuDados() {
   return (
     <>
       <Modal visible={menuDadosAberto} transparent animationType={reduzir ? 'none' : 'fade'} onRequestClose={fecharDados} statusBarTranslucent>
-        <Pressable accessibilityLabel="Fechar os dados" onPress={fecharDados}
-          style={{ flex: 1, backgroundColor: colors.fixa.escurecimentoForte, paddingTop: insets.top + spacing.xl, paddingBottom: insets.bottom + spacing.m, alignItems: 'center' }}>
+        <View style={{ flex: 1, backgroundColor: colors.fixa.escurecimentoForte, paddingTop: insets.top + spacing.xl, paddingBottom: insets.bottom + spacing.m, alignItems: 'center' }}>
+          {/* Fundo tocável por trás do conteúdo: não envolve os dados, para o leitor de ecrã os alcançar. */}
+          <Pressable accessible={false} importantForAccessibility="no" onPress={fecharDados} style={StyleSheet.absoluteFill} />
           <Text variant="display/m" align="center" accessibilityRole="header">Escolhe o dado</Text>
           <Text variant="corpo/s" tone="secundario" align="center">Toca num dado para rolar · toca fora para fechar</Text>
 
           {contextoTeste ? (
-            <View style={{ alignSelf: 'stretch', marginTop: spacing.l, gap: spacing.xs }}>
+            <View pointerEvents="box-none" style={{ alignSelf: 'stretch', marginTop: spacing.l, gap: spacing.xs }}>
               <Text variant="corpo/m" tone="marca" align="center" style={{ fontFamily: fonts.textoSemiBold }}>Testar perícia · {contextoTeste.nome}</Text>
               <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: spacing.xs, paddingHorizontal: spacing.l }}>
-                {contextoTeste.pericias.map((p) => (
+                {contextoTeste.pericias.filter((p) => p.atributo).map((p) => (
                   <Pressable key={p.nome} accessibilityRole="button" accessibilityLabel={`Testar ${p.nome}`}
                     onPress={() => lancar({ characterId: contextoTeste.characterId, skill: p.nome, attribute: p.atributo, campaignId: contextoTeste.campaignId })}
                     style={({ pressed }) => ({ minHeight: 44, justifyContent: 'center', paddingHorizontal: spacing.m, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.borda.marca, backgroundColor: colors.superficie.fundo, opacity: pressed ? 0.7 : 1 })}>
@@ -72,8 +82,8 @@ export function MenuDados() {
           ) : null}
 
           {/* O arco fica por cima do botão Início no telemóvel e ao centro no iPad e no PC. */}
-          <View style={{ flex: 1, alignSelf: 'stretch', justifyContent: compacto ? 'flex-end' : 'center', alignItems: 'center' }}>
-            <View style={{ width: raio * 2 + 100, height: raio + 130, alignItems: 'center', justifyContent: 'flex-end' }}>
+          <View pointerEvents="box-none" style={{ flex: 1, alignSelf: 'stretch', justifyContent: compacto ? 'flex-end' : 'center', alignItems: 'center' }}>
+            <View pointerEvents="box-none" style={{ width: raio * 2 + 100, height: raio + 130, alignItems: 'center', justifyContent: 'flex-end' }}>
               {posicoes.map((pos, i) => (
                 <Animated.View key={ARCO[i]} entering={reduzir ? undefined : ZoomIn.delay(i * 40).duration(duration.base)}
                   style={{ position: 'absolute', bottom: 40, transform: [{ translateX: pos.x }, { translateY: pos.y }] }}>
@@ -81,9 +91,9 @@ export function MenuDados() {
                 </Animated.View>
               ))}
               <Animated.View entering={reduzir ? undefined : FadeIn.duration(duration.base)}
-                style={{ width: 92, height: 92, borderRadius: 46, borderWidth: 1, borderColor: colors.borda.marca, alignItems: 'center', justifyContent: 'center' }}>
+                style={{ width: 92, height: 92, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.borda.marca, alignItems: 'center', justifyContent: 'center' }}>
                 <Pressable accessibilityRole="button" accessibilityLabel="Fechar os dados" onPress={fecharDados}
-                  style={{ width: 70, height: 70, borderRadius: 35, backgroundColor: colors.superficie.destaque, alignItems: 'center', justifyContent: 'center' }}>
+                  style={{ width: 70, height: 70, borderRadius: radius.pill, backgroundColor: colors.superficie.destaque, alignItems: 'center', justifyContent: 'center' }}>
                   <D20Icon color={colors.icone.sobreDestaque} />
                 </Pressable>
               </Animated.View>
@@ -95,7 +105,7 @@ export function MenuDados() {
             style={{ minHeight: 44, justifyContent: 'center', marginTop: spacing.s }}>
             <Text variant="corpo/m" tone="marca" style={{ fontFamily: fonts.textoSemiBold, textDecorationLine: 'underline' }}>Mais opções: expressão, d10, d100 e histórico</Text>
           </Pressable>
-        </Pressable>
+        </View>
       </Modal>
       <ResultadoDado roll={ultimo?.roll ?? null} onClose={() => setUltimo(null)} onAgain={() => ultimo && lancar(ultimo.body)} />
     </>

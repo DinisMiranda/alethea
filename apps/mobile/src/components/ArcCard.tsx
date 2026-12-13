@@ -9,7 +9,7 @@ type Props = {
   title: string;
   /** Linha pequena por baixo do nome (ex.: o sistema de jogo). Com caption, o nome passa para dentro do arco. */
   caption?: string;
-  imageUrl?: string;
+  imageUrl?: string | null;
   width?: number;
   star?: boolean;
   showName?: boolean;

@@ -2,6 +2,7 @@ import { Redirect } from 'expo-router';
 import { Tabs } from 'expo-router/js-tabs';
 import { MenuDados } from '@/components/MenuDados';
 import { NavBar } from '@/components/NavBar';
+import { PreferenciasSync } from '@/components/PreferenciasSync';
 import { useAuth } from '@/lib/auth';
 import { useLayout } from '@/lib/useLayout';
 import { useTheme } from '@/theme';
@@ -27,6 +28,7 @@ export default function AppLayout() {
         <Tabs.Screen name="perfil" options={{ title: 'Perfil' }} />
       </Tabs>
       <MenuDados />
+      <PreferenciasSync />
     </>
   );
 }

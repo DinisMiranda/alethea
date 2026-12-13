@@ -58,7 +58,7 @@ export type Note = {
   sessionNumber?: number | null;
 };
 
-export type Session = { id: string; campaignId: string; title: string; scheduledAt: string };
+export type Session = { id: string; campaignId: string; title: string; scheduledAt: string; createdAt?: string };
 
 export type Roll = {
   id: string;
@@ -86,6 +86,8 @@ export type Preferences = {
   tamanhoTexto?: number;
   bio?: string;
   papelMesa?: 'jogador' | 'mestre' | 'ambos';
+  /** Retrato do perfil: alethea://retratos/… ou https. */
+  avatar?: string | null;
   notificacoes?: Notificacoes;
   acessibilidade?: Acessibilidade;
 };

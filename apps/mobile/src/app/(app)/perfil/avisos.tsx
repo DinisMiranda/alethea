@@ -17,7 +17,7 @@ const quando = (iso: string) => {
 };
 
 /** P4 · Notificações: avisos gerados pelos eventos do backend (convites, sessões, lançamentos). */
-export default function Notificacoes() {
+export default function Avisos() {
   const { colors } = useTheme();
   const { data, isLoading, isError } = useNotifications();
   const ler = useApiMutation((id: string) => api(`/notifications/${id}/read`, { method: 'PATCH' }), [keys.notifications]);
@@ -30,7 +30,7 @@ export default function Notificacoes() {
 
   return (
     <Screen>
-      <Header title="Notificações" back />
+      <Header title="Avisos" back />
       {isLoading ? <ActivityIndicator color={colors.icone.marca} /> : null}
       {isError ? <Text tone="secundario">Não foi possível carregar as notificações.</Text> : null}
       <FlatList

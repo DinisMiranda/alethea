@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from './api';
-import type { Campaign, CampaignDetail, Character, Note, Notification, Profile, Roll, RollBody, Role, Session } from './types';
+import type { Campaign, CampaignDetail, Character, Note, Notification, Preferences, Profile, Roll, RollBody, Role, Session } from './types';
 
 /** Hooks de dados. As chaves agrupam por serviço para invalidar tudo de uma vez depois de uma alteração. */
 export const keys = {
@@ -35,6 +35,10 @@ export const useNotes = () => useQuery({ queryKey: keys.notes, queryFn: () => ap
 export const useRolls = () => useQuery({ queryKey: keys.rolls, queryFn: () => api<Roll[]>('/dice/rolls?limit=20') });
 
 export const useProfile = () => useQuery({ queryKey: keys.me, queryFn: () => api<Profile>('/users/me') });
+
+/** Guardar o perfil (nome, preferências). As preferências juntam-se à superfície no servidor: subobjetos inteiros. */
+export const useGuardarPerfil = () =>
+  useApiMutation((b: { displayName?: string; preferences?: Preferences }) => api<Profile>('/users/me', { method: 'PATCH', json: b }), [keys.me]);
 
 export const useNotifications = () =>
   useQuery({ queryKey: keys.notifications, queryFn: () => api<Notification[]>('/notifications'), refetchInterval: 30_000 });
