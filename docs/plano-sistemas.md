@@ -1,6 +1,8 @@
 # Plano: sistemas de RPG completos e campanha pronta a jogar
 
-> Estado (14 dez. 2026): plano aprovado; a começar pela S1.
+> Estado (13 dez. 2026): S1, S2, S3, S5 (catálogos) e S6 feitas e em `main`; S4 (assistente) implementada, em revisão.
+> Por fazer: ecrã "Sobre" com a atribuição das licenças; marcas de especialização (D&D) e pesquisa nas perícias longas (CoC) na ficha;
+> `npm run seed:demo -- --reset` para a ficha da Maren ficar com o bónus de perícia novo (só proficiência).
 
 ## Decisões do Dinis
 
@@ -46,7 +48,7 @@
 - **S1 · Catálogo (M):** `lib/sistemas/{tipos,index}.ts` (substitui `lib/sistemas.ts`), catálogo de OP, `catalogo.test.ts` sobre todos os catálogos.
 - **S2 · Backend (L):** characters com recursos em `Map`, sem `default` de nível; dice com `resolucao.py` (d20, d100, pool, ordem) e `RollIn` com os campos novos; Postman e OpenAPI. Security em paralelo com o reviewer.
 - **S3 · Ficha genérica (L):** barras e painéis a partir do catálogo; `ResultadoDado` mostra o grau; "Testar perícia" com vantagem (D&D) e atributo à escolha (Vampiro).
-- **S4 · Assistente genérico (L):** `lib/assistente/{rascunho,motor}.ts`, rotas `personagens/assistente/[passo]`, passos `identidade | atributos | escolha | pericias | recursos | detalhes | resumo`. Primeiro OP, depois D&D e Vampiro.
+- **S4 · Assistente genérico (L):** `lib/assistente/{rascunho,passos}.ts`, uma rota `personagens/assistente` com o passo no rascunho (voltar não perde nada), passos `identidade | atributos | escolha | pericias | recursos | detalhes | resumo`. Primeiro OP, depois D&D e Vampiro.
 - **S6 · Campanha pronta a jogar (L):** `campanhas/[id]` com Sistema (resumo e guia), Sessão zero (checklist), Mesa (personagens e estado), Próxima sessão (agendar e presenças), Regras da casa, Convite, Notas, Referências rápidas. Backend: `sessao_zero`. Security em paralelo.
 - **S5 · Catálogos restantes:** D&D 5e e Vampiro com assistente; PF2e, T20, CoC e Sistema próprio com guia, ficha e lançamentos. `docs/LICENCAS-SISTEMAS.md` e atribuição no ecrã "Sobre".
 

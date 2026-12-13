@@ -5,10 +5,11 @@ import { Minus, Plus } from 'lucide-react-native';
 import { spacing } from '@alethea/tokens';
 import { ArcCard } from '@/components/ArcCard';
 import { EscolherArte } from '@/components/EscolherArte';
-import { Button, ChipRow, Header, Rotulo, Screen, Text, TextField } from '@/components/ui';
+import { Button, ChipRow, Header, ListRow, Rotulo, Screen, Text, TextField } from '@/components/ui';
+import { SISTEMAS_COM_ASSISTENTE } from '@/lib/assistente/passos';
 import { api, erroDe } from '@/lib/api';
 import { useApiMutation, useCampaigns } from '@/lib/queries';
-import { SISTEMAS } from '@/lib/sistemas';
+import { SISTEMAS, sistemaDe } from '@/lib/sistemas';
 import type { Character } from '@/lib/types';
 import { useTheme } from '@/theme';
 
@@ -49,6 +50,8 @@ export default function NovaPersonagem() {
   const [retrato, setRetrato] = useState<string | null>(null);
   const [escolher, setEscolher] = useState(false);
 
+  const idSistema = sistemaDe(sistema);
+  const comAssistente = SISTEMAS_COM_ASSISTENTE.includes(idSistema);
   const criar = useApiMutation((body: object) => api<Character>('/characters', { method: 'POST', json: body }), [['characters']]);
   const guardar = () => criar.mutate(
     {
@@ -78,6 +81,10 @@ export default function NovaPersonagem() {
             <Rotulo>Campanha</Rotulo>
             <ChipRow value={campanha} onChange={setCampanha} options={[{ value: 'nenhuma', label: 'Nenhuma' }, ...campanhas.data.map((c) => ({ value: c.id, label: c.name }))]} />
           </View>
+        ) : null}
+        {comAssistente ? (
+          <ListRow title="Criar com o assistente" subtitle="Passo a passo, com as regras do sistema" chevron
+            onPress={() => router.push({ pathname: '/personagens/assistente', params: { sistema: idSistema, ...(campanha !== 'nenhuma' ? { campanha } : {}) } })} />
         ) : null}
         <TextField label="Origem" placeholder="Ex.: Investigador" value={origem} onChangeText={setOrigem} maxLength={60} />
         <TextField label="Classe" placeholder="Ex.: Ocultista" value={classe} onChangeText={setClasse} maxLength={60} />

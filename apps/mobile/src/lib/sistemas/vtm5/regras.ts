@@ -42,7 +42,8 @@ export function recursosIniciais(p: Pontos, geracao: string) {
     vitalidade: { atual: vitalidade, maximo: vitalidade },
     vontade: { atual: vontade, maximo: vontade },
     fome: { atual: 1, maximo: 5 },
-    humanidade: { atual: 7, maximo: 10 },
+    // Ancilla começa com menos 1 de Humanidade.
+    humanidade: { atual: geracao === 'ancilla' ? 6 : 7, maximo: 10 },
     potencia: { atual: POTENCIA[geracao] ?? 1, maximo: 10 },
   };
 }
