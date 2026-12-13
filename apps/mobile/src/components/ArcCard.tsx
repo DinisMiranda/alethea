@@ -1,6 +1,7 @@
 import { Image, Pressable, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { fonts, spacing } from '@alethea/tokens';
+import { fonteImagem } from '@/lib/imagem';
 import { useTheme } from '@/theme';
 import { Text } from './ui';
 
@@ -30,6 +31,7 @@ export function Estrela({ size, color }: { size: number; color: string }) {
  * Proporção sempre 0,78. Sem imagem: fundo de campo com a inicial.
  */
 export function ArcCard({ title, caption, imageUrl, width = 120, star = false, showName = true, onPress, nameVariant = 'titulo/m' }: Props) {
+  const fonte = fonteImagem(imageUrl);
   const { colors } = useTheme();
   const height = width / 0.78;
   const arch = { borderTopLeftRadius: width / 2, borderTopRightRadius: width / 2, borderBottomLeftRadius: 6, borderBottomRightRadius: 6 };
@@ -41,8 +43,8 @@ export function ArcCard({ title, caption, imageUrl, width = 120, star = false, s
       style={({ pressed }) => ({ width, alignItems: 'center', gap: spacing.xs, opacity: pressed ? 0.85 : 1, paddingTop: star ? starSize / 2 : 0 })}>
       <View style={[{ width, height, borderWidth: 1.5, borderColor: colors.borda.marca, padding: 4 }, arch]}>
         <View style={[{ flex: 1, overflow: 'hidden', backgroundColor: colors.superficie.campo, alignItems: 'center', justifyContent: 'center' }, inner]}>
-          {imageUrl ? (
-            <Image source={{ uri: imageUrl }} style={{ width: '100%', height: '100%' }} resizeMode="cover" />
+          {fonte ? (
+            <Image source={fonte} accessibilityIgnoresInvertColors style={{ width: '100%', height: '100%' }} resizeMode="cover" />
           ) : (
             <Text variant="titulo/l" tone="marca" style={{ marginBottom: caption ? spacing.l : 0 }}>{title.charAt(0)}</Text>
           )}

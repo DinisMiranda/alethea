@@ -46,7 +46,8 @@
     "web": "expo start --web",
     "lint": "expo lint",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "arte": "node scripts/gerar-arte.mjs"
   },
   "private": true
 }
