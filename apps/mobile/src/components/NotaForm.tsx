@@ -3,9 +3,9 @@ import { ScrollView, View } from 'react-native';
 import { router } from 'expo-router';
 import { spacing } from '@alethea/tokens';
 import { api, erroDe } from '@/lib/api';
-import { keys, useApiMutation, useCampaigns } from '@/lib/queries';
+import { keys, useApiMutation, useCampaigns, useSessions } from '@/lib/queries';
 import type { Note } from '@/lib/types';
-import { Button, ChipRow, Header, Rotulo, Screen, TextField } from './ui';
+import { Button, ChipRow, Header, Rotulo, Screen, Text, TextField } from './ui';
 
 /** N5 · Nova nota e N6 · Editar nota: campanha, título e apontamentos. */
 export function NotaForm({ nota }: { nota?: Note }) {
@@ -13,18 +13,22 @@ export function NotaForm({ nota }: { nota?: Note }) {
   const [campanha, setCampanha] = useState(nota?.campaignId ?? 'pessoal');
   const [titulo, setTitulo] = useState(nota?.title ?? '');
   const [corpo, setCorpo] = useState(nota?.body ?? '');
+  const [sessao, setSessao] = useState(nota?.sessionId ?? 'nenhuma');
+  const campaignId = campanha === 'pessoal' ? null : campanha;
+  const sessoes = useSessions(campaignId);
+  const nomeCampanha = campanhas.data?.find((c) => c.id === nota?.campaignId)?.name;
 
   const guardar = useApiMutation(
-    (b: { title: string; body: string; campaignId?: string }) =>
+    (b: { title: string; body: string; campaignId?: string; sessionId: string | null }) =>
       nota
-        ? api<Note>(`/notes/${nota.id}`, { method: 'PATCH', json: { title: b.title, body: b.body } })
+        ? api<Note>(`/notes/${nota.id}`, { method: 'PATCH', json: { title: b.title, body: b.body, ...(nota.campaignId ? { sessionId: b.sessionId } : {}) } })
         : api<Note>('/notes', { method: 'POST', json: b }),
     [keys.notes],
   );
   const apagar = useApiMutation(() => api(`/notes/${nota?.id}`, { method: 'DELETE' }), [keys.notes]);
 
   const submeter = () => guardar.mutate(
-    { title: titulo.trim(), body: corpo, campaignId: campanha === 'pessoal' ? undefined : campanha },
+    { title: titulo.trim(), body: corpo, campaignId: campaignId ?? undefined, sessionId: campaignId && sessao !== 'nenhuma' ? sessao : null },
     { onSuccess: () => (router.canGoBack() ? router.back() : router.replace('/notas')) },
   );
 
@@ -32,11 +36,21 @@ export function NotaForm({ nota }: { nota?: Note }) {
     <Screen divisor={false}>
       <Header title={nota ? 'Editar nota' : 'Nova nota'} back />
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: spacing.m, paddingBottom: spacing.xl }}>
-        {!nota ? (
-          <View style={{ gap: spacing.xs }}>
-            <Rotulo>Campanha</Rotulo>
-            <ChipRow value={campanha} onChange={setCampanha}
+        <View style={{ gap: spacing.xs }}>
+          <Rotulo>Campanha</Rotulo>
+          {nota ? (
+            // A campanha de uma nota não muda depois de criada.
+            <Text variant="corpo/m">{nota.campaignId ? nomeCampanha ?? '…' : 'Pessoal'}</Text>
+          ) : (
+            <ChipRow value={campanha} onChange={(v) => { setCampanha(v); setSessao('nenhuma'); }}
               options={[{ value: 'pessoal', label: 'Pessoal' }, ...(campanhas.data ?? []).map((c) => ({ value: c.id, label: c.name }))]} />
+          )}
+        </View>
+        {campaignId && sessoes.data?.length ? (
+          <View style={{ gap: spacing.xs }}>
+            <Rotulo>Sessão</Rotulo>
+            <ChipRow value={sessao} onChange={setSessao}
+              options={[{ value: 'nenhuma', label: 'Nenhuma' }, ...sessoes.data.map((s, i) => ({ value: s.id, label: /^sess[ãa]o\b/i.test(s.title) ? s.title : `Sessão ${i + 1} · ${s.title}` }))]} />
           </View>
         ) : null}
         <TextField label="Título" placeholder="Ex.: Resumo da sessão" value={titulo} onChangeText={setTitulo} maxLength={120}

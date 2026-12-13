@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from './api';
-import type { Campaign, CampaignDetail, Character, Note, Notification, Profile, Roll, RollBody, Role } from './types';
+import type { Campaign, CampaignDetail, Character, Note, Notification, Profile, Roll, RollBody, Role, Session } from './types';
 
 /** Hooks de dados. As chaves agrupam por serviço para invalidar tudo de uma vez depois de uma alteração. */
 export const keys = {
@@ -9,6 +9,7 @@ export const keys = {
   characters: ['characters'] as const,
   character: (id: string) => ['characters', id] as const,
   notes: ['notes'] as const,
+  sessions: (campaignId: string) => ['campaigns', 'sessions', campaignId] as const,
   rolls: ['rolls'] as const,
   me: ['me'] as const,
   notifications: ['notifications'] as const,
@@ -24,6 +25,10 @@ export const useCharacters = () => useQuery({ queryKey: keys.characters, queryFn
 
 export const useCharacter = (id: string) =>
   useQuery({ queryKey: keys.character(id), queryFn: () => api<Character>(`/characters/${id}`), enabled: !!id });
+
+/** Sessões de uma campanha (para ligar notas e, mais tarde, agendar e marcar presenças). */
+export const useSessions = (campaignId?: string | null) =>
+  useQuery({ queryKey: keys.sessions(campaignId ?? ''), queryFn: () => api<Session[]>(`/campaigns/${campaignId}/sessions`), enabled: !!campaignId });
 
 export const useNotes = () => useQuery({ queryKey: keys.notes, queryFn: () => api<Note[]>('/notes') });
 

@@ -1,9 +1,9 @@
 import { useMemo, useState } from 'react';
-import { ActivityIndicator, FlatList, View } from 'react-native';
+import { ActivityIndicator, View } from 'react-native';
 import { router } from 'expo-router';
 import { Plus } from 'lucide-react-native';
 import { spacing } from '@alethea/tokens';
-import { Button, ChipRow, Header, IconButton, Rotulo, Screen, SearchBar, Text } from '@/components/ui';
+import { Button, ChipRow, Grelha, Header, IconButton, Rotulo, Screen, SearchBar, Text } from '@/components/ui';
 import { useCampaigns, useNotes } from '@/lib/queries';
 import { NotaCard } from '@/components/NotaCard';
 import { useTheme } from '@/theme';
@@ -39,17 +39,18 @@ export default function Notas() {
       </View>
       <Rotulo style={{ marginTop: spacing.l }}>As minhas notas</Rotulo>
       {notas.isLoading ? <ActivityIndicator color={colors.icone.marca} style={{ marginTop: spacing.l }} /> : null}
-      <FlatList
+      <Grelha
+        colunas={{ compacto: 1, medio: 2, largo: 3 }}
         data={lista}
         keyExtractor={(n) => n.id}
-        contentContainerStyle={{ gap: spacing.s, paddingTop: spacing.s, paddingBottom: spacing.xl }}
+        contentContainerStyle={{ paddingTop: spacing.s, paddingBottom: spacing.xl }}
         ListEmptyComponent={notas.data ? (
           <View style={{ gap: spacing.m, marginTop: spacing.m }}>
             <Text variant="corpo/s" tone="secundario">{total === 0 ? 'Ainda não escreveste notas. Guarda aqui pistas, nomes e ideias.' : 'Nenhuma nota corresponde à pesquisa.'}</Text>
             {total === 0 ? <Button label="+ Nova nota" size="m" onPress={() => router.push('/notas/nova')} /> : null}
           </View>
         ) : notas.isError ? <Text variant="corpo/s" tone="secundario">Não foi possível carregar as notas.</Text> : undefined}
-        renderItem={({ item }) => <NotaCard nota={item} campanha={item.campaignId ? nomes[item.campaignId] : undefined} />}
+        renderItem={(item) => <NotaCard nota={item} campanha={item.campaignId ? nomes[item.campaignId] : undefined} linhas={3} />}
       />
     </Screen>
   );
