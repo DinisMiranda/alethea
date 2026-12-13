@@ -3,6 +3,8 @@ import { Pressable, ScrollView, View } from 'react-native';
 import { router } from 'expo-router';
 import { Minus, Plus } from 'lucide-react-native';
 import { spacing } from '@alethea/tokens';
+import { ArcCard } from '@/components/ArcCard';
+import { EscolherArte } from '@/components/EscolherArte';
 import { Button, ChipRow, Header, Rotulo, Screen, Text, TextField } from '@/components/ui';
 import { api, erroDe } from '@/lib/api';
 import { useApiMutation, useCampaigns } from '@/lib/queries';
@@ -42,11 +44,13 @@ export default function NovaPersonagem() {
   const [classe, setClasse] = useState('');
   const [atributos, setAtributos] = useState<Record<string, number>>({ AGI: 1, FOR: 1, INT: 1, PRE: 1, VIG: 1 });
   const [recursos, setRecursos] = useState({ pv: 20, pe: 5, san: 20 });
+  const [retrato, setRetrato] = useState<string | null>(null);
+  const [escolher, setEscolher] = useState(false);
 
   const criar = useApiMutation((body: object) => api<Character>('/characters', { method: 'POST', json: body }), [['characters']]);
   const guardar = () => criar.mutate(
     {
-      name: nome.trim(), system: sistema, campaignId: campanha === 'nenhuma' ? undefined : campanha,
+      name: nome.trim(), system: sistema, avatarUrl: retrato ?? undefined, campaignId: campanha === 'nenhuma' ? undefined : campanha,
       origin: origem.trim() || undefined, class: classe.trim() || undefined, attributes: atributos,
       resources: Object.fromEntries(Object.entries(recursos).map(([k, v]) => [k, { atual: v, maximo: v }])),
     },
@@ -57,6 +61,10 @@ export default function NovaPersonagem() {
     <Screen>
       <Header title="Nova personagem" back />
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: spacing.m, paddingBottom: spacing.xl }}>
+        <View style={{ alignItems: 'center', gap: spacing.xs }}>
+          <ArcCard star showName={false} title={nome || '?'} imageUrl={retrato} width={92} onPress={() => setEscolher(true)} />
+          <Button label={retrato ? 'Mudar retrato' : 'Escolher retrato'} variant="suave" size="m" onPress={() => setEscolher(true)} />
+        </View>
         <TextField label="Nome" placeholder="Como se chama?" value={nome} onChangeText={setNome} maxLength={60}
           error={erroDe(criar.error)} />
         <View style={{ gap: spacing.xs }}>
@@ -85,6 +93,7 @@ export default function NovaPersonagem() {
       <View style={{ paddingBottom: spacing.m }}>
         <Button label="Criar personagem" size="m" disabled={!nome.trim()} loading={criar.isPending} onPress={guardar} />
       </View>
+      <EscolherArte tipo="retratos" visible={escolher} valor={retrato} onEscolher={setRetrato} onClose={() => setEscolher(false)} />
     </Screen>
   );
 }

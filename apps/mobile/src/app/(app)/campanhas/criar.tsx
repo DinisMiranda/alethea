@@ -1,4 +1,6 @@
 import { useMemo, useState } from 'react';
+import { CampanhaArco } from '@/components/CampanhaArco';
+import { EscolherArte } from '@/components/EscolherArte';
 import { Pressable, ScrollView, View } from 'react-native';
 import { router } from 'expo-router';
 import { fonts, radius, spacing } from '@alethea/tokens';
@@ -25,9 +27,11 @@ export default function CriarCampanha() {
   const [descricao, setDescricao] = useState('');
   const [regras, setRegras] = useState<(HouseRule & { ajuda?: string })[]>(REGRAS_SUGERIDAS);
   const [novaRegra, setNovaRegra] = useState('');
+  const [capa, setCapa] = useState<string | null>(null);
+  const [escolher, setEscolher] = useState(false);
 
   const criar = useApiMutation(
-    (body: { name: string; system: string; description?: string; houseRules: HouseRule[] }) => api<Campaign>('/campaigns', { method: 'POST', json: body }),
+    (body: { name: string; system: string; description?: string; coverUrl?: string; houseRules: HouseRule[] }) => api<Campaign>('/campaigns', { method: 'POST', json: body }),
     [['campaigns']],
   );
 
@@ -41,7 +45,7 @@ export default function CriarCampanha() {
   const avancar = () => {
     if (passo === 1) return setPasso(2);
     criar.mutate(
-      { name: nome.trim(), system: sistema, description: descricao.trim() || undefined, houseRules: regras.map(({ texto, ativa }) => ({ texto, ativa })) },
+      { name: nome.trim(), system: sistema, description: descricao.trim() || undefined, coverUrl: capa ?? undefined, houseRules: regras.map(({ texto, ativa }) => ({ texto, ativa })) },
       { onSuccess: (c) => router.replace({ pathname: '/campanhas/[id]', params: { id: c.id, novo: '1' } }) },
     );
   };
@@ -69,6 +73,10 @@ export default function CriarCampanha() {
           </>
         ) : (
           <>
+            <View style={{ alignItems: 'center', gap: spacing.xs }}>
+              <CampanhaArco nome={nome || 'A tua campanha'} capaUrl={capa} largura={220} onPress={() => setEscolher(true)} />
+              <Button label={capa ? 'Mudar capa' : 'Escolher capa'} variant="suave" size="m" onPress={() => setEscolher(true)} />
+            </View>
             <TextField label="Nome da campanha" placeholder="Como se chama a tua aventura?" value={nome} onChangeText={setNome} maxLength={80} error={erroNome} />
             <TextField label="Descrição (opcional)" placeholder="Conta brevemente o que espera os jogadores." value={descricao} onChangeText={setDescricao}
               multiline textAlignVertical="top" style={{ height: 100, paddingTop: spacing.s }} maxLength={2000} />
@@ -91,6 +99,7 @@ export default function CriarCampanha() {
       <View style={{ paddingBottom: spacing.m }}>
         <Button label="Continuar" size="m" disabled={passo === 2 && nome.trim().length < 2} loading={criar.isPending} onPress={avancar} />
       </View>
+      <EscolherArte tipo="capas" visible={escolher} valor={capa} onEscolher={setCapa} onClose={() => setEscolher(false)} />
     </Screen>
   );
 }
