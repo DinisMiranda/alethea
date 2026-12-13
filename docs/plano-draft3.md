@@ -1,15 +1,14 @@
 # Plano: alinhar a app com o Figma "Drafts3" e torná-la responsiva (iPad e PC)
 
-> **Estado (13 dez. 2026):** Fases 1, 2, 3 e 4 feitas (Fase 3 ainda sem revisão). A seguir: Fase 5.
-> - Fase 1 (3d3f1f5..0dadc3e) e Fase 4 (2ab9dab..ad0b0f0): feitas e revistas.
-> - Fase 2 (3da6d13, 5973a30, correções em eaf4cf5): componentes partilhados, revistos.
->   Por fazer da revisão: escurecimento do Sheet de baixo com fade (não slide); `Interruptor` decorativo para usar dentro de uma ListRow (Fase 6).
-> - Fase 3 (ff8684c): NavBar com Início ao centro (toque longo = Menu dos Dados), barra lateral com item Dados em medio/largo, `MenuDados`, `lib/mesa.ts`, `lib/arco.ts`. Falta a revisão.
-> - Na web, a API usa o host da página quando `EXPO_PUBLIC_API_URL` é local/privado (`lib/api.ts`). No telemóvel, atualizar o IP do Mac em `apps/mobile/.env` quando mudar.
+> **Estado (14 dez. 2026):** Fases 1 a 6 feitas. A seguir: Fase 7 (Ficha), depois 8 e 9.
+> - Fases 1 a 5 revistas pelo reviewer, com as correções em commit (eaf4cf5, 7d755e9).
+> - Fase 6 (ef24608): P1, P2, P3, avisos, P4, P8, P12; tema automático, texto 100-130 %, negrito, reduzir animações. Ainda sem revisão.
+>   O tamanho do texto usa 4 paragens num Segmented (e não um slider). "Conta e palavra-passe" está "Em breve" até à Fase 8 (P9).
+> - Arte: `apps/mobile/assets/arte` + `manifesto.json`; `npm run arte -w apps/mobile` gera `src/lib/arteCatalogo.ts`.
+>   As fichas, campanhas e perfil guardam `alethea://retratos|capas/id`; `EscolherArte` escolhe da biblioteca (não há upload).
+> - Por tratar: um token de uma conta apagada continua válido até expirar (a app mostra listas vazias em vez de pedir login).
+> - Na web, a API usa o host da página quando `EXPO_PUBLIC_API_URL` é local/privado. No telemóvel, atualizar o IP em `apps/mobile/.env`.
 > - Verificar antes de cada commit: `npm run typecheck && npm run lint && npm test` (na raiz).
-> Próxima: Fase 2. As perguntas do fim já foram respondidas: rail com item "Dados" (sim), assistente com os dados
-> completos do livro base de Ordem Paranormal (texto escrito por nós, não copiado do livro), preferências de P4 guardadas
-> com nota no ecrã. A auditoria ecrã a ecrã está em `docs/auditoria-draft3.md`.
 
 
 Base: auditoria do designer ao Figma (página Drafts3!!!, 851:2791). Decisões 1 a 9 do pedido tomadas como fechadas.
