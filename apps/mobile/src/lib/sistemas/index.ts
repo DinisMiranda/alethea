@@ -1,5 +1,9 @@
+import { COC7 } from './coc7/catalogo';
 import { DND5E } from './dnd5e/catalogo';
 import { ORDEM } from './ordem/catalogo';
+import { PF2E } from './pf2e/catalogo';
+import { PROPRIO } from './proprio/catalogo';
+import { T20 } from './t20/catalogo';
 import { VTM5 } from './vtm5/catalogo';
 import type { ResumoSistema, Sistema, SistemaId } from './tipos';
 
@@ -16,10 +20,10 @@ export const SISTEMAS: ResumoSistema[] = [
   { id: 'proprio', nome: 'Sistema próprio', descricao: 'Personaliza as regras da tua mesa' },
 ];
 
-/** Catálogos completos (os restantes chegam na fase S5). */
-const CATALOGOS: Partial<Record<SistemaId, Sistema>> = { ordem: ORDEM, dnd5e: DND5E, vtm5: VTM5 };
+/** Um catálogo por sistema. Os que têm assistente: Ordem, D&D e Vampiro; os outros criam-se à mão. */
+const CATALOGOS: Record<SistemaId, Sistema> = { ordem: ORDEM, dnd5e: DND5E, vtm5: VTM5, pf2e: PF2E, coc7: COC7, t20: T20, proprio: PROPRIO };
 
-export const catalogoDe = (id: SistemaId): Sistema | undefined => CATALOGOS[id];
+export const catalogoDe = (id: SistemaId): Sistema => CATALOGOS[id];
 
 /** Nomes alternativos que já existem em fichas e campanhas guardadas. */
 const ALIASES: Record<string, SistemaId> = {
