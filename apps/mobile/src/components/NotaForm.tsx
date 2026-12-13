@@ -9,9 +9,9 @@ import { ordenarSessoes } from '@/lib/sessoes';
 import { Button, ChipRow, Header, Rotulo, Screen, Text, TextField } from './ui';
 
 /** N5 · Nova nota e N6 · Editar nota: campanha, título e apontamentos. */
-export function NotaForm({ nota }: { nota?: Note }) {
+export function NotaForm({ nota, campanhaInicial }: { nota?: Note; campanhaInicial?: string }) {
   const campanhas = useCampaigns();
-  const [campanha, setCampanha] = useState(nota?.campaignId ?? 'pessoal');
+  const [campanha, setCampanha] = useState(nota?.campaignId ?? campanhaInicial ?? 'pessoal');
   const [titulo, setTitulo] = useState(nota?.title ?? '');
   const [corpo, setCorpo] = useState(nota?.body ?? '');
   const [sessao, setSessao] = useState(nota?.sessionId ?? 'nenhuma');

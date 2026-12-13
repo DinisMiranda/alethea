@@ -12,19 +12,22 @@ type Props<T extends string> = {
   /** 'separado': botões de 36 (filtros de C1). 'contido': trilho em pílula (P2, P4, P12). */
   variant?: 'separado' | 'contido';
   label?: string;
+  /** No 'contido': 'tabs' quando troca o conteúdo da página (A mesa / O jogo), 'opcoes' quando é uma escolha. */
+  papel?: 'opcoes' | 'tabs';
 };
 
 /** Escolha em segmentos: o ativo fica com o fundo da marca. */
-export function Segmented<T extends string>({ options, value, onChange, variant = 'separado', label }: Props<T>) {
+export function Segmented<T extends string>({ options, value, onChange, variant = 'separado', label, papel = 'opcoes' }: Props<T>) {
   const { colors } = useTheme();
   if (variant === 'contido') {
     return (
-      <View accessibilityRole="radiogroup" accessibilityLabel={label}
+      <View accessibilityRole={papel === 'tabs' ? 'tablist' : 'radiogroup'} accessibilityLabel={label}
         style={{ flexDirection: 'row', padding: 4, borderRadius: radius.pill, backgroundColor: colors.superficie.campo }}>
         {options.map((o) => {
           const active = o.value === value;
           return (
-            <Pressable key={o.value} accessibilityRole="radio" accessibilityState={{ checked: active }} onPress={() => onChange(o.value)}
+            <Pressable key={o.value} accessibilityRole={papel === 'tabs' ? 'tab' : 'radio'}
+              accessibilityState={papel === 'tabs' ? { selected: active } : { checked: active }} onPress={() => onChange(o.value)}
               style={({ pressed }) => ({
                 flex: 1, minHeight: 44, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', paddingHorizontal: spacing.xs,
                 backgroundColor: active ? colors.superficie.marca : 'transparent', opacity: pressed ? 0.8 : 1,

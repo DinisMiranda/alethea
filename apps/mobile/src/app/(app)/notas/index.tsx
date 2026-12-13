@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { Plus } from 'lucide-react-native';
 import { spacing } from '@alethea/tokens';
 import { Button, ChipRow, Grelha, Header, IconButton, Rotulo, Screen, SearchBar, Text } from '@/components/ui';
@@ -14,7 +14,15 @@ export default function Notas() {
   const notas = useNotes();
   const campanhas = useCampaigns();
   const [procura, setProcura] = useState('');
-  const [filtro, setFiltro] = useState('todas');
+  // Vindo da página da campanha (Ver todas as notas): já filtrado por essa campanha.
+  const { campanha } = useLocalSearchParams<{ campanha?: string }>();
+  const [filtro, setFiltro] = useState(campanha ?? 'todas');
+  // Se a aba já estava aberta, segue o parâmetro novo (ajuste durante o render, sem efeito).
+  const [ultimoParam, setUltimoParam] = useState(campanha);
+  if (campanha !== ultimoParam) {
+    setUltimoParam(campanha);
+    if (campanha) setFiltro(campanha);
+  }
 
   const nomes = useMemo(() => Object.fromEntries((campanhas.data ?? []).map((c) => [c.id, c.name])), [campanhas.data]);
   const lista = useMemo(() => {

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { Minus, Plus } from 'lucide-react-native';
 import { spacing } from '@alethea/tokens';
 import { ArcCard } from '@/components/ArcCard';
@@ -37,9 +37,11 @@ function Stepper({ label, value, onChange, min = 0, max = 99 }: { label: string;
 /** Nova personagem: identidade, atributos e recursos. Perícias, rituais e armas acrescentam-se na ficha. */
 export default function NovaPersonagem() {
   const campanhas = useCampaigns();
+  // Vindo da página da campanha ("Criar personagem"): a campanha e o sistema já vêm escolhidos.
+  const params = useLocalSearchParams<{ campanha?: string; sistema?: string }>();
   const [nome, setNome] = useState('');
-  const [sistema, setSistema] = useState<string>('Ordem Paranormal');
-  const [campanha, setCampanha] = useState('nenhuma');
+  const [sistema, setSistema] = useState<string>(params.sistema ?? 'Ordem Paranormal');
+  const [campanha, setCampanha] = useState(params.campanha ?? 'nenhuma');
   const [origem, setOrigem] = useState('');
   const [classe, setClasse] = useState('');
   const [atributos, setAtributos] = useState<Record<string, number>>({ AGI: 1, FOR: 1, INT: 1, PRE: 1, VIG: 1 });

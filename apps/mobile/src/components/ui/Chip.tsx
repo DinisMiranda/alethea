@@ -7,7 +7,8 @@ import { Text } from './Text';
 export function Chip({ label, active, onPress }: { label: string; active?: boolean; onPress?: () => void }) {
   const { colors } = useTheme();
   return (
-    <Pressable accessibilityRole="button" accessibilityState={{ selected: !!active }} onPress={onPress}
+    // 30 de altura + 7 em cima e em baixo = área de toque de 44.
+    <Pressable accessibilityRole="button" accessibilityState={{ selected: !!active }} onPress={onPress} hitSlop={{ top: 7, bottom: 7 }}
       style={({ pressed }) => ({
         height: 30, paddingHorizontal: spacing.s, borderRadius: radius.pill, justifyContent: 'center',
         borderWidth: 1, borderColor: colors.borda.marca, backgroundColor: active ? colors.superficie.marca : 'transparent', opacity: pressed ? 0.8 : 1,

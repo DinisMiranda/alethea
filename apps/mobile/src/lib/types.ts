@@ -32,6 +32,7 @@ export type Weapon = { id?: string; _id?: string; nome: string; dano?: string; c
 
 export type Character = {
   id: string;
+  ownerId?: string;
   name: string;
   system: string;
   campaignId?: string;
@@ -63,7 +64,11 @@ export type Note = {
   sessionNumber?: number | null;
 };
 
-export type Session = { id: string; campaignId: string; title: string; scheduledAt: string; createdAt?: string };
+export type Presenca = 'presente' | 'ausente';
+export type Session = {
+  id: string; campaignId: string; title: string; scheduledAt: string; createdAt?: string;
+  attendance?: { userId: string; status: Presenca }[];
+};
 
 export type Roll = {
   id: string;
@@ -71,14 +76,23 @@ export type Roll = {
   label: string | null;
   expression: string;
   total: number;
-  detail: { terms?: { expression: string; sign: number; rolls: number[]; kept: number[]; value: number }[] };
+  detail: {
+    terms?: { expression: string; sign: number; rolls: number[]; kept: number[]; value: number }[];
+    /** Testes a partir da ficha: o modo do sistema e, com dificuldade, o grau. */
+    resultado?: { modo: 'd20' | 'd100' | 'pool' | 'ordem'; grau?: string; alvo?: number; natural?: number; sucessos?: number; fome?: number[] };
+  };
   createdAt: string;
 };
 
 export const itemId = (i: { id?: string; _id?: string }) => i.id ?? i._id ?? '';
 
 /** Corpo de POST /dice/rolls: uma expressão, ou atributo (e perícia) de uma ficha. */
-export type RollBody = { expression?: string; label?: string; characterId?: string; attribute?: string; skill?: string; campaignId?: string };
+export type RollBody = {
+  expression?: string; label?: string; characterId?: string; attribute?: string; skill?: string; campaignId?: string;
+  /** Opções do teste por sistema (o serviço Dados ignora as que não se aplicam). */
+  mode?: 'd20' | 'd100' | 'pool' | 'ordem'; difficulty?: number; advantage?: 'vantagem' | 'desvantagem';
+  bonusDice?: number; penaltyDice?: number; hunger?: number;
+};
 
 export type Notificacoes = { sessoes: boolean; lembreteAtivo: boolean; lembrete: '1h' | '1d'; convites: boolean };
 export type Acessibilidade = { reduzirAnimacoes: boolean; negrito: boolean; vibrarDados: boolean };

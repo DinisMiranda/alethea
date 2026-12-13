@@ -1,101 +1,149 @@
-import * as Clipboard from 'expo-clipboard';
-import { useState } from 'react';
-import { ActivityIndicator, ScrollView, Share, View } from 'react-native';
+import { useCallback, useRef, useState } from 'react';
+import { ActivityIndicator, ScrollView, View, type ScrollViewInstance } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
-import { radius, spacing } from '@alethea/tokens';
-import { Button, Header, ListRow, Rotulo, Screen, Text, TextField } from '@/components/ui';
-import { api, erroDe } from '@/lib/api';
+import { spacing } from '@alethea/tokens';
+import { Convite } from '@/components/campanha/ConviteSecao';
+import { GuiaSecao, NotasSecao, ParaTiSecao, ReferenciasSecao, RegrasCasaSecao } from '@/components/campanha/JogoSecoes';
+import { MesaSecao } from '@/components/campanha/MesaSecao';
+import { Prontidao } from '@/components/campanha/Prontidao';
+import { ProximaSessaoSecao } from '@/components/campanha/ProximaSessaoSecao';
+import { Secao } from '@/components/campanha/Secao';
+import { SessaoZeroSecao } from '@/components/campanha/SessaoZeroSecao';
+import { Button, Header, ListRow, Rotulo, Screen, Segmented, Text } from '@/components/ui';
+import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
-import { keys, useApiMutation, useCampaign } from '@/lib/queries';
-import { ESTADO_CAMPANHA, PAPEL } from '@/lib/sistemas';
+import { estadoFichas, itensSessaoZero, progressoSessaoZero, proximaSessao, quando } from '@/lib/campanha';
+import { useApiMutation, useCampaign, useCampaignCharacters, useNotes, useSessions } from '@/lib/queries';
+import { catalogoDe, ESTADO_CAMPANHA, PAPEL, sistemaDe } from '@/lib/sistemas';
+import type { CampaignDetail } from '@/lib/types';
+import { useLayout } from '@/lib/useLayout';
 import { useTheme } from '@/theme';
 
-/** Formata o código com um traço a meio para ler em voz alta à mesa: D7V-42Q. */
-const formatar = (code: string) => `${code.slice(0, 3)}-${code.slice(3)}`;
+type Aba = 'mesa' | 'jogo';
 
-/** C4 · Convidar jogadores (passo 3 da criação) e página da campanha: código, convites e quem está na mesa. */
+/** Página da campanha "pronta a jogar" (S6) e, logo a seguir à criação, o passo dos convites (C4). */
 export default function Campanha() {
   const { colors } = useTheme();
   const { id, novo } = useLocalSearchParams<{ id: string; novo?: string }>();
-  const me = useAuth((s) => s.user);
-  const { data: c, isLoading, isError } = useCampaign(id);
-  const [username, setUsername] = useState('');
-  const [enviados, setEnviados] = useState<string[]>([]);
-  const [copiado, setCopiado] = useState(false);
-
-  const convidar = useApiMutation((u: string) => api(`/campaigns/${id}/invites`, { method: 'POST', json: { username: u } }), [keys.campaign(id)]);
-  const sair = useApiMutation(() => api(`/campaigns/${id}/members/${me?.id}`, { method: 'DELETE' }), [['campaigns']]);
+  const { data: c, isLoading, isError, refetch } = useCampaign(id);
 
   if (isLoading || !c) {
     return (
       <Screen>
         <Header title="Campanha" back />
-        {isError ? <Text tone="secundario">Não foi possível abrir esta campanha.</Text> : <ActivityIndicator color={colors.icone.marca} />}
+        {isError ? (
+          <View style={{ gap: spacing.s }}>
+            <Text tone="secundario">Não foi possível abrir esta campanha.</Text>
+            <Button label="Tentar outra vez" variant="contorno" size="m" onPress={() => refetch()} />
+          </View>
+        ) : <ActivityIndicator color={colors.icone.marca} />}
       </Screen>
     );
   }
+  return novo ? <Convidar campanha={c} /> : <ProntaAJogar campanha={c} />;
+}
 
-  const mestre = c.role === 'mestre';
-  const link = `alethea://campanhas/entrar?codigo=${c.joinCode}`;
-  const enviar = () => {
-    const u = username.trim();
-    convidar.mutate(u, { onSuccess: () => { setEnviados((e) => [...e, u]); setUsername(''); } });
-  };
-  const erro = erroDe(convidar.error, { 404: 'Não existe ninguém com esse nome de utilizador.' });
-
+/** C4 · Convidar jogadores (passo 3 da criação). */
+function Convidar({ campanha: c }: { campanha: CampaignDetail }) {
+  const me = useAuth((s) => s.user);
   return (
-    <Screen>
-      <Header title={novo ? 'Convidar jogadores' : c.name} back />
+    <Screen largura="texto">
+      <Header title="Convidar jogadores" back />
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: spacing.m, paddingBottom: spacing.xl }}>
-        <Rotulo>{novo ? 'Passo 3 de 3 · Convites' : `${c.system} · ${ESTADO_CAMPANHA[c.status]}`}</Rotulo>
-        {c.description && !novo ? <Text variant="corpo/s" tone="secundario">{c.description}</Text> : null}
-
-        <View style={{ backgroundColor: colors.superficie.campo, borderRadius: radius.m, padding: spacing.s, gap: spacing.xs }}>
-          <Rotulo>Código da campanha</Rotulo>
-          <Text selectable accessibilityLabel={`Código ${c.joinCode.split('').join(' ')}`} align="center"
-            variant="titulo/s" style={{ letterSpacing: 2, marginBottom: spacing.xs }}>{formatar(c.joinCode)}</Text>
-        </View>
-        <View style={{ flexDirection: 'row', gap: spacing.xs }}>
-          <View style={{ flex: 1 }}>
-            <Button label={copiado ? 'Código copiado' : 'Copiar código'} variant="suave" size="m"
-              onPress={() => Clipboard.setStringAsync(formatar(c.joinCode)).then(() => setCopiado(true)).catch(() => setCopiado(false))} />
-          </View>
-          <View style={{ flex: 1 }}>
-            <Button label="Partilhar…" variant="contorno" size="m"
-              onPress={() => Share.share({ message: `Junta-te à minha mesa "${c.name}" na Alethea com o código ${formatar(c.joinCode)}.\n${link}` })} />
-          </View>
-        </View>
-
-        {mestre ? (
-          <View style={{ gap: spacing.xs }}>
-            <TextField label="Convidar por nome de utilizador" placeholder="ex.: maria" autoCapitalize="none" autoCorrect={false}
-              value={username} onChangeText={setUsername} error={erro} onSubmitEditing={enviar} />
-            <Button label="Enviar convite" variant="contorno" size="m" disabled={username.trim().length < 2} loading={convidar.isPending} onPress={enviar} />
-          </View>
-        ) : null}
-
+        <Rotulo>Passo 3 de 3 · Convites</Rotulo>
+        <Convite campanha={c} mestre={c.role === 'mestre'} />
         <View>
           <Rotulo>Na mesa · {c.members.length}</Rotulo>
           {c.members.map((m) => (
             <ListRow key={m.userId} title={m.userId === me?.id ? 'Tu' : (m.username ?? 'Jogador')} subtitle={PAPEL[m.role]}
               meta={m.role === 'mestre' ? 'Criador' : 'Aceite'} />
           ))}
-          {enviados.map((u) => <ListRow key={u} title={u} subtitle="Convite enviado" meta="Aguardar" />)}
         </View>
+        <Button label="Concluir" size="m" onPress={() => router.replace(`/campanhas/${c.id}`)} />
+      </ScrollView>
+    </Screen>
+  );
+}
 
-        {c.houseRules?.length && !novo ? (
-          <View>
-            <Rotulo>Regras da casa</Rotulo>
-            {c.houseRules.map((r) => <ListRow key={r.texto} title={r.texto} meta={r.ativa ? 'Ligado' : 'Desligado'} />)}
+function ProntaAJogar({ campanha: c }: { campanha: CampaignDetail }) {
+  const me = useAuth((s) => s.user);
+  const { compacto, classe } = useLayout();
+  const largo = classe === 'largo';
+  const [aba, setAba] = useState<Aba>('mesa');
+  const scroll = useRef<ScrollViewInstance>(null);
+  const posicoes = useRef<Record<string, number>>({});
+  const colunaY = useRef(0);
+
+  const sessoes = useSessions(c.id);
+  const fichas = useCampaignCharacters(c.id);
+  const notas = useNotes();
+  const sair = useApiMutation(() => api(`/campaigns/${c.id}/members/${me?.id}`, { method: 'DELETE' }), [['campaigns']]);
+
+  const mestre = c.role === 'mestre';
+  const sid = sistemaDe(c.system);
+  const sistema = catalogoDe(sid);
+  const conhecido = sid !== 'proprio' || /pr[oó]prio/i.test(c.system);
+
+  // Prontidão: sessão zero, fichas e próxima sessão.
+  const sz = progressoSessaoZero(itensSessaoZero(sistema), c.sessaoZero);
+  const f = estadoFichas(c.members, fichas.data ?? []);
+  const proxima = proximaSessao(sessoes.data ?? []);
+  const q = proxima ? quando(proxima.scheduledAt) : null;
+  const marcas = [
+    { id: 'sessaoZero', rotulo: 'Sessão zero', valor: `${sz.feitos} de ${sz.total}`, feito: sz.feitos === sz.total, lido: `Sessão zero ${sz.feitos} de ${sz.total}` },
+    { id: 'mesa', rotulo: 'Fichas', valor: fichas.isLoading ? '…' : f.total ? `${f.prontas} de ${f.total}` : 'Sem jogadores', feito: f.total > 0 && f.prontas === f.total, lido: f.total ? `Fichas ${f.prontas} de ${f.total}` : 'Ainda sem jogadores' },
+    { id: 'proxima', rotulo: 'Próxima', valor: q ? q.curto : 'Por marcar', feito: !!q, lido: q ? `Próxima sessão ${q.dia}` : 'Próxima sessão por marcar' },
+  ];
+  const registar = useCallback((id: string, y: number) => { posicoes.current[id] = y; }, []);
+  const ir = (id: string) => {
+    if (!largo) setAba('mesa');
+    // Espera pelo render da aba antes de deslizar.
+    setTimeout(() => scroll.current?.scrollTo({ y: colunaY.current + (posicoes.current[id] ?? 0) - spacing.s, animated: true }), 0);
+  };
+
+  const mesa = (
+    <View style={{ gap: spacing.xl }}>
+      <ProximaSessaoSecao campaignId={c.id} sessoes={sessoes.data ?? []} membros={c.members} eu={me?.id} mestre={mestre} onLayout={(y) => registar('proxima', y)} />
+      <SessaoZeroSecao campanha={c} sistema={sistema} mestre={mestre} onLayout={(y) => registar('sessaoZero', y)} />
+      <MesaSecao campaignId={c.id} sistema={conhecido ? sistema.nome : c.system} membros={c.members} fichas={fichas.data ?? []} eu={me?.id} onLayout={(y) => registar('mesa', y)} />
+      <Secao titulo="Convite"><Convite campanha={c} mestre={mestre} /></Secao>
+      <NotasSecao campaignId={c.id} nome={c.name} notas={notas.data ?? []} />
+      {!mestre ? (
+        <Button label="Sair da campanha" variant="perigo" size="m" loading={sair.isPending}
+          onPress={() => sair.mutate(undefined, { onSuccess: () => router.replace('/campanhas') })} />
+      ) : null}
+    </View>
+  );
+  const jogo = (
+    <View style={{ gap: spacing.xl }}>
+      <GuiaSecao sistema={sistema} conhecido={conhecido} />
+      {conhecido ? <ParaTiSecao sistema={sistema} mestre={mestre} /> : null}
+      <RegrasCasaSecao campanha={c} mestre={mestre} />
+      {conhecido ? <ReferenciasSecao sistema={sistema} compacto={compacto} /> : null}
+    </View>
+  );
+
+  return (
+    <Screen>
+      <Header title={c.name} back />
+      <ScrollView ref={scroll} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: spacing.m, paddingBottom: spacing.xl }}>
+        <View style={{ gap: spacing.xxs }}>
+          <Rotulo>{`${c.system} · ${ESTADO_CAMPANHA[c.status]}`}</Rotulo>
+          {c.description ? <Text variant="corpo/s" tone="secundario">{c.description}</Text> : null}
+        </View>
+        <Prontidao marcas={marcas} onIr={ir} />
+        {largo ? (
+          <View style={{ flexDirection: 'row', gap: spacing.xl, alignItems: 'flex-start' }} onLayout={(e) => { colunaY.current = e.nativeEvent.layout.y; }}>
+            <View style={{ flex: 3 }}>{mesa}</View>
+            <View style={{ flex: 2 }}>{jogo}</View>
           </View>
-        ) : null}
-
-        {novo ? (
-          <Button label="Concluir" size="m" onPress={() => router.replace('/campanhas')} />
-        ) : !mestre ? (
-          <Button label="Sair da campanha" variant="perigo" size="m" loading={sair.isPending}
-            onPress={() => sair.mutate(undefined, { onSuccess: () => router.replace('/campanhas') })} />
-        ) : null}
+        ) : (
+          <>
+            <Segmented<Aba> variant="contido" papel="tabs" label="Secções da campanha" value={aba} onChange={setAba}
+              options={[{ value: 'mesa', label: 'A mesa' }, { value: 'jogo', label: 'O jogo' }]} />
+            <View onLayout={(e) => { colunaY.current = e.nativeEvent.layout.y; }}>{aba === 'mesa' ? mesa : jogo}</View>
+          </>
+        )}
       </ScrollView>
     </Screen>
   );

@@ -1,12 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from './api';
-import type { Campaign, CampaignDetail, Character, Note, Notification, Preferences, Profile, Roll, RollBody, Role, Session } from './types';
+import type { Campaign, CampaignDetail, Character, HouseRule, Note, Notification, Preferences, Presenca, Profile, Roll, RollBody, Role, SessaoZero, Session } from './types';
 
 /** Hooks de dados. As chaves agrupam por serviço para invalidar tudo de uma vez depois de uma alteração. */
 export const keys = {
   campaigns: (role?: Role) => ['campaigns', role ?? 'todas'] as const,
   campaign: (id: string) => ['campaigns', 'detail', id] as const,
   characters: ['characters'] as const,
+  campaignCharacters: (campaignId: string) => ['characters', 'campanha', campaignId] as const,
   character: (id: string) => ['characters', id] as const,
   notes: ['notes'] as const,
   sessions: (campaignId: string) => ['campaigns', 'sessions', campaignId] as const,
@@ -29,6 +30,23 @@ export const useCharacter = (id: string) =>
 /** Sessões de uma campanha (para ligar notas e, mais tarde, agendar e marcar presenças). */
 export const useSessions = (campaignId?: string | null) =>
   useQuery({ queryKey: keys.sessions(campaignId ?? ''), queryFn: () => api<Session[]>(`/campaigns/${campaignId}/sessions`), enabled: !!campaignId });
+
+/** Fichas de todos os membros de uma campanha (as dos outros vêm sem a história privada). */
+export const useCampaignCharacters = (campaignId: string) =>
+  useQuery({ queryKey: keys.campaignCharacters(campaignId), queryFn: () => api<Character[]>(`/characters?campaignId=${campaignId}`), enabled: !!campaignId });
+
+/** Editar a campanha (só o mestre): sessão zero, regras da casa, estado. */
+export const useEditarCampanha = (id: string) =>
+  useApiMutation((b: { sessaoZero?: SessaoZero; houseRules?: HouseRule[]; status?: Campaign['status'] }) =>
+    api<Campaign>(`/campaigns/${id}`, { method: 'PATCH', json: b }), [keys.campaign(id), ['campaigns']]);
+
+export const useMarcarPresenca = (campaignId: string) =>
+  useApiMutation(({ sessionId, status }: { sessionId: string; status: Presenca }) =>
+    api(`/sessions/${sessionId}/attendance`, { method: 'PUT', json: { status } }), [keys.sessions(campaignId)]);
+
+export const useAgendarSessao = (campaignId: string) =>
+  useApiMutation((b: { title: string; scheduledAt: string }) =>
+    api<Session>(`/campaigns/${campaignId}/sessions`, { method: 'POST', json: b }), [keys.sessions(campaignId)]);
 
 export const useNotes = () => useQuery({ queryKey: keys.notes, queryFn: () => api<Note[]>('/notes') });
 

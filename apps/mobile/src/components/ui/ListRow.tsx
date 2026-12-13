@@ -9,7 +9,7 @@ type Props = {
   title: string;
   subtitle?: string;
   meta?: string;
-  metaTone?: 'marca' | 'secundario';
+  metaTone?: 'marca' | 'secundario' | 'sucesso';
   chevron?: boolean;
   right?: ReactNode;
   onPress?: () => void;
@@ -38,7 +38,7 @@ export function ListRow({ title, subtitle, meta, metaTone = 'marca', chevron, ri
         {subtitle ? <Text variant="corpo/s" tone="secundario" numberOfLines={1}>{subtitle}</Text> : null}
       </View>
       {meta ? (
-        <Text variant="corpo/s" tone={metaTone} style={{ fontFamily: metaTone === 'marca' ? fonts.textoSemiBold : fonts.textoLight, fontStyle: metaTone === 'marca' ? 'normal' : 'italic' }}>{meta}</Text>
+        <Text variant="corpo/s" tone={metaTone} style={{ fontFamily: metaTone === 'secundario' ? fonts.textoLight : fonts.textoSemiBold, fontStyle: metaTone === 'secundario' ? 'italic' : 'normal' }}>{meta}</Text>
       ) : null}
       {emBreve ? <Text variant="corpo/xs" tone="secundario" style={{ fontFamily: fonts.textoSemiBold }}>Em breve</Text> : right}
       {chevron && !emBreve ? <ChevronRight size={20} color={colors.icone.principal} /> : null}
