@@ -20,7 +20,12 @@ describe('preferências do perfil (Drafts3)', () => {
       acessibilidade: { reduzirAnimacoes: true, negrito: false, vibrarDados: true },
     });
     expect(r.success).toBe(true);
-    expect(ok({ notificacoes: { lembrete: '3h' } }).success).toBe(false);
+    expect(ok({ notificacoes: { sessoes: true, lembreteAtivo: true, lembrete: '3h', convites: true } }).success).toBe(false);
+  });
+
+  it('recusa subobjetos parciais, que apagariam os outros campos na junção rasa', () => {
+    expect(ok({ notificacoes: { convites: false } }).success).toBe(false);
+    expect(ok({ acessibilidade: { negrito: true } }).success).toBe(false);
   });
 
   it('deixa cair chaves desconhecidas em vez de as guardar', () => {

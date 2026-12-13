@@ -7,8 +7,8 @@ const registerSchema = z.object({
   password: z.string().min(8, 'Pelo menos 8 caracteres.').max(128),
 });
 const loginSchema = z.object({ email: z.email().transform((e) => e.toLowerCase()), password: z.string().min(1) });
-// As preferências são guardadas por junção rasa (preferences || novo): um subobjeto
-// (notificacoes, acessibilidade) tem de vir sempre inteiro, senão perde os outros campos.
+// As preferências são guardadas por junção rasa (preferences || novo). Por isso os subobjetos
+// (notificacoes, acessibilidade) têm de vir inteiros: um pedido parcial apagaria os outros campos.
 export const updateSchema = z.object({
   displayName: z.string().trim().min(1).max(64).optional(),
   preferences: z.object({
@@ -23,12 +23,12 @@ export const updateSchema = z.object({
       lembreteAtivo: z.boolean(),
       lembrete: z.enum(['1h', '1d']),
       convites: z.boolean(),
-    }).partial().optional(),
+    }).optional(),
     acessibilidade: z.object({
       reduzirAnimacoes: z.boolean(),
       negrito: z.boolean(),
       vibrarDados: z.boolean(),
-    }).partial().optional(),
+    }).optional(),
   }).optional(),
 });
 
