@@ -1,3 +1,4 @@
+import { Platform } from 'react-native';
 import { create } from 'zustand';
 import { api, setTokenProvider, setUnauthorizedHandler } from './api';
 import { queryClient } from './queryClient';
@@ -35,6 +36,9 @@ export const useAuth = create<AuthState>((set) => {
     token: null,
     ready: false,
     restore: async () => {
+      // Na web, versões anteriores guardavam a sessão no localStorage: apaga-a para não ficar um token esquecido.
+      // (No telemóvel a mesma chave é a sessão verdadeira no SecureStore, por isso só na web.)
+      if (Platform.OS === 'web') await local.remove(KEY);
       const raw = await storage.get().catch(() => null);
       if (raw) {
         try {

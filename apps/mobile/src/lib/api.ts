@@ -1,8 +1,27 @@
+import { Platform } from 'react-native';
+
 /**
  * Cliente HTTP da app. Fala só com o API Gateway (ponto único de entrada do backend de SIC).
  * Define EXPO_PUBLIC_API_URL em apps/mobile/.env (ex.: http://192.168.1.10:8080, ou o porto de GATEWAY_PORT).
  */
-export const API_URL = process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:8080';
+const DEFINIDO = process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:8080';
+
+/**
+ * Na web, a API está na mesma máquina que serve a página: usa-se o endereço da página com o porto
+ * de EXPO_PUBLIC_API_URL. Assim a versão PC não parte quando o IP do Mac muda na rede.
+ */
+function urlDaApi(): string {
+  if (Platform.OS !== 'web' || typeof window === 'undefined') return DEFINIDO;
+  try {
+    const u = new URL(DEFINIDO);
+    u.hostname = window.location.hostname;
+    return u.origin;
+  } catch {
+    return DEFINIDO;
+  }
+}
+
+export const API_URL = urlDaApi();
 
 export class ApiError extends Error {
   constructor(public status: number, message: string, public details?: unknown) {

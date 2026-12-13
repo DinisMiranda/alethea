@@ -13,26 +13,35 @@ type Props = {
   chevron?: boolean;
   right?: ReactNode;
   onPress?: () => void;
+  /** 'perigo' para ações destrutivas (Terminar sessão, Eliminar conta). */
+  titleTone?: 'principal' | 'marca' | 'perigo';
+  /** Linha sem backend ainda: fica esbatida, não tocável e com a etiqueta "Em breve". */
+  emBreve?: boolean;
+  accessibilityRole?: 'button' | 'switch' | 'radio';
+  accessibilityState?: { selected?: boolean; checked?: boolean };
 };
 
 /** Linha de lista do DS2: título, linha de apoio, estado à direita e divisor subtil por baixo. */
-export function ListRow({ title, subtitle, meta, metaTone = 'marca', chevron, right, onPress }: Props) {
+export function ListRow({ title, subtitle, meta, metaTone = 'marca', chevron, right, onPress, titleTone = 'principal', emBreve, accessibilityRole, accessibilityState }: Props) {
   const { colors } = useTheme();
+  const tocavel = !!onPress && !emBreve;
   return (
-    <Pressable accessibilityRole={onPress ? 'button' : undefined} onPress={onPress} disabled={!onPress}
+    <Pressable accessibilityRole={tocavel ? (accessibilityRole ?? 'button') : undefined} accessibilityState={{ ...accessibilityState, disabled: emBreve }}
+      accessibilityHint={emBreve ? 'Ainda não disponível' : undefined} onPress={onPress} disabled={!tocavel}
       style={({ pressed }) => ({
+        opacity: emBreve ? 0.5 : pressed ? 0.7 : 1,
         minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: spacing.s, paddingHorizontal: spacing.xxs, paddingVertical: spacing.xs,
-        borderBottomWidth: 1, borderBottomColor: colors.borda.subtil, opacity: pressed ? 0.7 : 1,
+        borderBottomWidth: 1, borderBottomColor: colors.borda.subtil,
       })}>
       <View style={{ flex: 1, gap: 2 }}>
-        <Text variant="corpo/m" numberOfLines={1}>{title}</Text>
+        <Text variant="corpo/m" tone={titleTone} style={titleTone !== 'principal' ? { fontFamily: fonts.textoSemiBold } : undefined} numberOfLines={1}>{title}</Text>
         {subtitle ? <Text variant="corpo/s" tone="secundario" numberOfLines={1}>{subtitle}</Text> : null}
       </View>
       {meta ? (
         <Text variant="corpo/s" tone={metaTone} style={{ fontFamily: metaTone === 'marca' ? fonts.textoSemiBold : fonts.textoLight, fontStyle: metaTone === 'marca' ? 'normal' : 'italic' }}>{meta}</Text>
       ) : null}
-      {right}
-      {chevron ? <ChevronRight size={20} color={colors.icone.principal} /> : null}
+      {emBreve ? <Text variant="corpo/xs" tone="secundario" style={{ fontFamily: fonts.textoSemiBold }}>Em breve</Text> : right}
+      {chevron && !emBreve ? <ChevronRight size={20} color={colors.icone.principal} /> : null}
     </Pressable>
   );
 }

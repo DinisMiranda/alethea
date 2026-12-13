@@ -3,7 +3,7 @@ import { fonts, radius } from '@alethea/tokens';
 import { useTheme } from '@/theme';
 import { Text } from './Text';
 
-type Variant = 'primario' | 'contorno' | 'perigo';
+type Variant = 'primario' | 'contorno' | 'perigo' | 'suave';
 
 export type ButtonProps = Omit<PressableProps, 'children'> & {
   label: string;
@@ -14,7 +14,8 @@ export type ButtonProps = Omit<PressableProps, 'children'> & {
 };
 
 /**
- * Botão do DS2: Primário (só um por ecrã), Contorno (segunda ação) e Perigo (ações sem volta).
+ * Botão do DS2: Primário (só um por ecrã), Contorno (segunda ação), Perigo (ações sem volta)
+ * e Suave (cancelar numa confirmação: fundo de campo, texto dourado).
  * Estados: normal, pressionado e desativado. Altura 65, sempre em pílula.
  */
 export function Button({ label, variant = 'primario', size = 'l', loading, disabled, style, ...rest }: ButtonProps) {
@@ -33,6 +34,7 @@ export function Button({ label, variant = 'primario', size = 'l', loading, disab
         const fundo =
           variant === 'primario' ? (state.pressed ? colors.botao.primario.pressionado : colors.botao.primario.fundo)
           : variant === 'perigo' ? (state.pressed ? colors.botao.perigo.pressionado : colors.botao.perigo.fundo)
+          : variant === 'suave' ? colors.superficie.campo
           : 'transparent';
         return [
           {
@@ -43,7 +45,7 @@ export function Button({ label, variant = 'primario', size = 'l', loading, disab
             backgroundColor: isDisabled && variant !== 'contorno' ? colors.estado.desativado.fundo : fundo,
             borderWidth: variant === 'contorno' ? (compact ? 1 : 2) : 0,
             borderColor: colors.botao.secundario.contorno,
-            opacity: variant === 'contorno' && state.pressed ? 0.7 : 1,
+            opacity: (variant === 'contorno' || variant === 'suave') && state.pressed ? 0.7 : 1,
             padding: doubleBorder ? 4 : 0,
           },
           base,
@@ -64,6 +66,7 @@ export function Button({ label, variant = 'primario', size = 'l', loading, disab
             color: isDisabled ? colors.estado.desativado.texto
               : variant === 'primario' ? colors.botao.primario.texto
               : variant === 'perigo' ? colors.botao.perigo.texto
+              : variant === 'suave' ? colors.texto.marca
               : compact ? colors.botao.secundario.texto : colors.texto.principal,
           }}
         >

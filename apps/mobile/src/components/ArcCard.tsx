@@ -17,7 +17,7 @@ type Props = {
 };
 
 /** Estrela de quatro pontas que coroa os arcos. */
-function Estrela({ size, color }: { size: number; color: string }) {
+export function Estrela({ size, color }: { size: number; color: string }) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24">
       <Path d="M12 0 C13 8 16 11 24 12 C16 13 13 16 12 24 C11 16 8 13 0 12 C8 11 11 8 12 0 Z" fill={color} />

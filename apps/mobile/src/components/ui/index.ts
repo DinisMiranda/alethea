@@ -12,3 +12,7 @@ export * from './Segmented';
 export * from './Sheet';
 export * from './Text';
 export * from './TextField';
+export * from './BarraProgresso';
+export * from './Grelha';
+export * from './Interruptor';
+export * from './Radio';

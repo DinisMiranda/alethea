@@ -1,36 +1,12 @@
 import { useMemo, useState } from 'react';
-import { ActivityIndicator, FlatList, Pressable, View } from 'react-native';
+import { ActivityIndicator, FlatList, View } from 'react-native';
 import { router } from 'expo-router';
-import { ChevronRight, Plus } from 'lucide-react-native';
-import { fonts, radius, spacing } from '@alethea/tokens';
+import { Plus } from 'lucide-react-native';
+import { spacing } from '@alethea/tokens';
 import { Button, ChipRow, Header, IconButton, Rotulo, Screen, SearchBar, Text } from '@/components/ui';
 import { useCampaigns, useNotes } from '@/lib/queries';
-import type { Note } from '@/lib/types';
+import { NotaCard } from '@/components/NotaCard';
 import { useTheme } from '@/theme';
-
-const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
-const data = (iso: string) => { const d = new Date(iso); return `${d.getDate()} ${MESES[d.getMonth()]}`; };
-
-/** Cartão de nota com moldura dupla, etiqueta da campanha e data. */
-function NotaCard({ nota, campanha }: { nota: Note; campanha?: string }) {
-  const { colors } = useTheme();
-  return (
-    <Pressable accessibilityRole="button" accessibilityLabel={`${nota.title}${campanha ? `, ${campanha}` : ''}`} onPress={() => router.push(`/notas/${nota.id}`)}
-      style={({ pressed }) => ({ borderWidth: 1, borderColor: colors.borda.marca, borderRadius: radius.m, padding: 3, opacity: pressed ? 0.8 : 1 })}>
-      <View style={{ borderWidth: 1, borderColor: colors.borda.marca, borderRadius: radius.m - 3, backgroundColor: colors.superficie.cartao, padding: spacing.s, gap: spacing.xxs }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-          <View style={{ backgroundColor: colors.superficie.marca, borderRadius: radius.pill, paddingHorizontal: spacing.xs, paddingVertical: 2 }}>
-            <Text variant="corpo/xs" tone="sobreMarca" style={{ fontFamily: fonts.textoMedium }}>{campanha ?? 'Pessoal'}</Text>
-          </View>
-          <Text variant="corpo/xs" tone="secundario">{data(nota.updatedAt)}</Text>
-        </View>
-        <Text variant="nome/m" numberOfLines={1}>{nota.title}</Text>
-        {nota.body ? <Text variant="corpo/s" tone="secundario" numberOfLines={2}>{nota.body}</Text> : null}
-        <View style={{ alignItems: 'flex-end' }}><ChevronRight size={16} color={colors.icone.marca} /></View>
-      </View>
-    </Pressable>
-  );
-}
 
 /** N4 · Notas: pesquisa, filtro por campanha e cartões das notas. */
 export default function Notas() {

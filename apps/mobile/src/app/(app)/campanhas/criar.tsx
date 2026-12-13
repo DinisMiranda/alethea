@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { router } from 'expo-router';
 import { fonts, radius, spacing } from '@alethea/tokens';
-import { Button, Header, ListRow, Rotulo, Screen, Text, TextField } from '@/components/ui';
+import { Button, Header, ListRow, Radio, Rotulo, Screen, Text, TextField } from '@/components/ui';
 import { api, erroDe } from '@/lib/api';
 import { useApiMutation } from '@/lib/queries';
 import { SISTEMAS } from '@/lib/sistemas';
@@ -14,13 +14,6 @@ const REGRAS_SUGERIDAS: (HouseRule & { ajuda: string })[] = [
   { texto: 'Poção como ação bónus', ajuda: 'Usar poções sem gastar a ação principal', ativa: true },
   { texto: 'Rolagens do mestre escondidas', ajuda: 'Ocultar resultados aos jogadores', ativa: false },
 ];
-
-function Radio({ selected }: { selected: boolean }) {
-  const { colors } = useTheme();
-  return (
-    <View style={{ width: 12, height: 12, borderRadius: 6, borderWidth: 1.5, borderColor: colors.borda.marca, backgroundColor: selected ? colors.superficie.marca : 'transparent' }} />
-  );
-}
 
 /** C2 e C3 · Criar campanha: passo 1 escolhe o sistema, passo 2 os detalhes e as regras da casa. O passo 3 são os convites. */
 export default function CriarCampanha() {
@@ -68,7 +61,8 @@ export default function CriarCampanha() {
               <Rotulo>{procura ? 'Resultados' : 'Sistemas'}</Rotulo>
               <View accessibilityRole="radiogroup">
                 {filtrados.map((s) => (
-                  <ListRow key={s.nome} title={s.nome} subtitle={s.descricao} onPress={() => setSistema(s.nome)} right={<Radio selected={sistema === s.nome} />} />
+                  <ListRow key={s.nome} title={s.nome} subtitle={s.descricao} onPress={() => setSistema(s.nome)}
+                    accessibilityRole="radio" accessibilityState={{ checked: sistema === s.nome }} right={<Radio selected={sistema === s.nome} />} />
                 ))}
               </View>
             </View>
