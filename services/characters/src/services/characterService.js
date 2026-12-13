@@ -99,7 +99,8 @@ export function createCharacterService({ characters, http = callService }) {
     /** Alterar PV/PE/SAN durante a sessão (a barra de recursos da ficha). */
     async setResource(id, userId, key, atual) {
       const c = await owned(id, userId);
-      const r = c.resources?.[key];
+      if (!/^[a-z]{2,14}$/.test(key)) throw notFound('Recurso');
+      const r = c.resources instanceof Map ? c.resources.get(key) : Object.hasOwn(c.resources ?? {}, key) ? c.resources[key] : undefined;
       if (!r) throw notFound('Recurso');
       return characters.update(id, { [`resources.${key}.atual`]: Math.max(0, Math.min(atual, r.maximo)) });
     },

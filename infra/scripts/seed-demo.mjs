@@ -223,9 +223,10 @@ async function main() {
     },
     {
       pericias: [
-        { nome: 'Acrobacia', atributo: 'DES', bonus: 5, treinada: true },
-        { nome: 'Furtividade', atributo: 'DES', bonus: 7, treinada: true },
-        { nome: 'Enganação', atributo: 'CAR', bonus: 4, treinada: true },
+        // D&D: o bónus é só a proficiência (+2 ao nível 3; Furtividade com especialização, +4); o modificador vem do atributo.
+        { nome: 'Acrobacia', atributo: 'DES', bonus: 2, treinada: true },
+        { nome: 'Furtividade', atributo: 'DES', bonus: 4, treinada: true },
+        { nome: 'Enganação', atributo: 'CAR', bonus: 2, treinada: true },
       ],
       armas: [
         { nome: 'Florete', dano: '1d8+3', critico: '20/x2', alcance: 'Corpo a corpo', tipo: 'Perfurante' },

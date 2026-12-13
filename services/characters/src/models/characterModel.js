@@ -13,16 +13,17 @@ const characterSchema = new mongoose.Schema(
   {
     ownerId: { type: String, required: true, index: true },
     campaignId: { type: String, index: true },
-    system: { type: String, required: true, default: 'ordem-paranormal' },
+    system: { type: String, required: true },
     name: { type: String, required: true, trim: true, maxlength: 60 },
     avatarUrl: String,
     descricao: { type: String, maxlength: 500 },
     historia: { type: String, maxlength: 5000 }, // privada: só o dono a recebe (characterService)
     origin: String,
     class: String,
-    level: { type: Number, default: 5 },
+    level: Number,
     attributes: { type: Map, of: Number, default: {} },
-    resources: { pv: resource, pe: resource, san: resource },
+    // pv, pe, san (Ordem), fome, vontade (Vampiro), sorte (Cthulhu)…: cada sistema tem os seus.
+    resources: { type: Map, of: resource, default: {} },
     skills: [skill],
     rituals: [ritual],
     weapons: [weapon],

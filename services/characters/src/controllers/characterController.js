@@ -13,19 +13,22 @@ const skill = z.object({
   outro: z.number().int().min(-99).max(99).optional(),
 });
 const resource = z.object({ atual: z.number().int().min(0), maximo: z.number().int().min(1) });
+/** Chave de um recurso (pv, fome, sorte…): só minúsculas, para não deixar passar $ nem . ao Mongo. */
+export const recursoChave = z.string().regex(/^[a-z]{2,14}$/).refine((k) => !['constructor', 'prototype'].includes(k), 'Nome de recurso reservado.');
 /** Imagens: só http(s) e a arte que vem com a app (alethea://retratos/…); nunca javascript: nem data:. */
 const imagemUrl = z.url({ protocol: /^(https?|alethea)$/ }).max(500)
   .regex(/^(https?:\/\/|alethea:\/\/(retratos|capas|ilustracoes)\/[a-z0-9-]+$)/i, 'Imagem inválida.');
 const body = z.object({
   name: z.string().trim().min(1).max(60),
-  system: z.string().min(2).max(40).optional(),
+  system: z.string().min(2).max(40),
   campaignId: z.uuid().optional(),
   avatarUrl: imagemUrl.optional(),
   origin: z.string().max(60).optional(),
   class: z.string().max(60).optional(),
   level: z.number().int().min(1).max(99).optional(),
-  attributes: z.record(z.string(), z.number().int()).optional(),
-  resources: z.object({ pv: resource, pe: resource, san: resource }).partial().optional(),
+  // -5 a 100 cobre todos os sistemas (D&D até 30, Cthulhu em percentagem).
+  attributes: z.record(z.string(), z.number().int().min(-5).max(100)).optional(),
+  resources: z.record(recursoChave, resource).refine((r) => Object.keys(r).length <= 8, 'No máximo 8 recursos.').optional(),
   descricao: z.string().trim().max(500).optional(),
   historia: z.string().trim().max(5000).optional(),
   skills: z.array(skill).max(60).optional(),
@@ -57,6 +60,6 @@ export function createCharacterController(s) {
       res.status(201).json(await s.addItem(req.params.id, uid(req), req.params.list, schema ? parse(schema, req.body) : req.body));
     },
     removeItem: async (req, res) => { await s.removeItem(req.params.id, uid(req), req.params.list, req.params.itemId); res.status(204).end(); },
-    setResource: async (req, res) => res.json(await s.setResource(req.params.id, uid(req), parse(z.enum(['pv', 'pe', 'san']), req.params.key), parse(z.object({ atual: z.number().int() }), req.body).atual)),
+    setResource: async (req, res) => res.json(await s.setResource(req.params.id, uid(req), parse(recursoChave, req.params.key), parse(z.object({ atual: z.number().int() }), req.body).atual)),
   };
 }

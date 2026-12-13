@@ -6,6 +6,7 @@
 export const typeDefs = /* GraphQL */ `
   type Resource { atual: Int!, maximo: Int! }
   type Resources { pv: Resource, pe: Resource, san: Resource }
+  type Recurso { chave: String!, atual: Int!, maximo: Int! }
   type Attribute { nome: String!, valor: Int! }
   type Skill { id: ID!, nome: String!, atributo: String, bonus: Int!, treinada: Boolean!, treino: Int!, outro: Int! }
   type Formula { versao: String!, expressao: String! }
@@ -14,6 +15,8 @@ export const typeDefs = /* GraphQL */ `
 
   type Character {
     id: ID!
+    "Dono da ficha (o serviço Dados só deixa lançar com as tuas fichas)."
+    ownerId: String!
     name: String!
     system: String!
     campaignId: String
@@ -25,6 +28,8 @@ export const typeDefs = /* GraphQL */ `
     attributes: [Attribute!]!
     attribute(nome: String!): Int
     resources: Resources
+    "Todos os recursos da ficha, de qualquer sistema (fome, vontade, sorte…)."
+    recursos: [Recurso!]!
     skills: [Skill!]!
     skill(nome: String!): Skill
     rituals: [Ritual!]!
@@ -56,6 +61,8 @@ export function createResolvers(service) {
       id: (c) => c.id ?? c._id?.toString(),
       attributes: (c) => mapEntries(c.attributes).map(([nome, valor]) => ({ nome, valor })),
       attribute: (c, { nome }) => (c.attributes instanceof Map ? c.attributes.get(nome) : c.attributes?.[nome]) ?? null,
+      resources: (c) => Object.fromEntries(mapEntries(c.resources)),
+      recursos: (c) => mapEntries(c.resources).map(([chave, r]) => ({ chave, atual: r.atual, maximo: r.maximo })),
       skill: (c, { nome }) => c.skills.find((s) => s.nome.toLowerCase() === nome.toLowerCase()) ?? null,
     },
     // Fichas antigas não têm treino nem outro: contam como 0.
