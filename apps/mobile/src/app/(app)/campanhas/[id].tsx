@@ -1,3 +1,4 @@
+import * as Clipboard from 'expo-clipboard';
 import { useState } from 'react';
 import { ActivityIndicator, ScrollView, Share, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -20,6 +21,7 @@ export default function Campanha() {
   const { data: c, isLoading, isError } = useCampaign(id);
   const [username, setUsername] = useState('');
   const [enviados, setEnviados] = useState<string[]>([]);
+  const [copiado, setCopiado] = useState(false);
 
   const convidar = useApiMutation((u: string) => api(`/campaigns/${id}/invites`, { method: 'POST', json: { username: u } }), [keys.campaign(id)]);
   const sair = useApiMutation(() => api(`/campaigns/${id}/members/${me?.id}`, { method: 'DELETE' }), [['campaigns']]);
@@ -53,8 +55,16 @@ export default function Campanha() {
           <Text selectable accessibilityLabel={`Código ${c.joinCode.split('').join(' ')}`} align="center"
             variant="titulo/s" style={{ letterSpacing: 2, marginBottom: spacing.xs }}>{formatar(c.joinCode)}</Text>
         </View>
-        <Button label="Partilhar…" variant="contorno" size="m"
-          onPress={() => Share.share({ message: `Junta-te à minha mesa "${c.name}" na Alethea com o código ${formatar(c.joinCode)}.\n${link}` })} />
+        <View style={{ flexDirection: 'row', gap: spacing.xs }}>
+          <View style={{ flex: 1 }}>
+            <Button label={copiado ? 'Código copiado' : 'Copiar código'} variant="suave" size="m"
+              onPress={() => Clipboard.setStringAsync(formatar(c.joinCode)).then(() => setCopiado(true)).catch(() => setCopiado(false))} />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Button label="Partilhar…" variant="contorno" size="m"
+              onPress={() => Share.share({ message: `Junta-te à minha mesa "${c.name}" na Alethea com o código ${formatar(c.joinCode)}.\n${link}` })} />
+          </View>
+        </View>
 
         {mestre ? (
           <View style={{ gap: spacing.xs }}>

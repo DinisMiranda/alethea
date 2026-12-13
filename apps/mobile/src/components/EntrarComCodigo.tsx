@@ -24,7 +24,7 @@ export function EntrarComCodigo({ visible, onClose }: { visible: boolean; onClos
     <Sheet visible={visible} title="Entrar numa campanha" onClose={fechar}>
       <Text variant="corpo/m" tone="secundario" align="center">Introduz o código que recebeste do mestre para te juntares à aventura.</Text>
       <View style={{ gap: spacing.xxs }}>
-        <TextField label="Código de convite" placeholder="Ex.: D7V42Q" autoCapitalize="characters" autoCorrect={false} maxLength={7}
+        <TextField label="Código de convite" placeholder="Ex.: D7V-42Q" autoCapitalize="characters" autoCorrect={false} maxLength={7}
           value={code} onChangeText={setCode} error={erro} onSubmitEditing={() => limpo.length === 6 && entrar()} />
         {!erro ? <Text variant="corpo/xs" tone="secundario">Podes encontrar o código na mensagem de convite.</Text> : null}
       </View>
