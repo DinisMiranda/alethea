@@ -1,6 +1,6 @@
 # Plano: sistemas de RPG completos e campanha pronta a jogar
 
-> Estado (13 dez. 2026): S1, S2, S3, S5 (catálogos) e S6 feitas e em `main`; S4 (assistente) implementada, em revisão.
+> Estado (13 dez. 2026): S1 a S6 feitas e em `main`.
 > Por fazer: ecrã "Sobre" com a atribuição das licenças; marcas de especialização (D&D) e pesquisa nas perícias longas (CoC) na ficha;
 > `npm run seed:demo -- --reset` para a ficha da Maren ficar com o bónus de perícia novo (só proficiência).
 
