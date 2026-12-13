@@ -1,0 +1,110 @@
+{
+  "retratos": [
+    {
+      "id": "chiaki",
+      "ficheiro": "retratos/chiaki.webp",
+      "descricao": "Chiaki, jovem de cabelo castanho apanhado e casaco vermelho, pintura em busto (personagem de exemplo do Figma, campanha Chaos RPG).",
+      "origem": "figma"
+    },
+    {
+      "id": "ocultista",
+      "ficheiro": "retratos/ocultista.webp",
+      "descricao": "Ocultista de capuz pontiagudo com uma vela acesa e olhos dourados na sombra.",
+      "origem": "criado"
+    },
+    {
+      "id": "cavaleiro-veterano",
+      "ficheiro": "retratos/cavaleiro-veterano.webp",
+      "descricao": "Cavaleiro idoso, calvo e de barba comprida, com ombreiras, cicatriz e espada às costas.",
+      "origem": "criado"
+    },
+    {
+      "id": "pirata",
+      "ficheiro": "retratos/pirata.webp",
+      "descricao": "Pirata de chapéu de aba larga com pluma, cabelo comprido e brinco de argola dourado.",
+      "origem": "criado"
+    },
+    {
+      "id": "investigador",
+      "ficheiro": "retratos/investigador.webp",
+      "descricao": "Investigador de meia-idade com fedora e gabardina de gola levantada, cigarro aceso (horror, Ordem Paranormal).",
+      "origem": "criado"
+    },
+    {
+      "id": "druida-ancia",
+      "ficheiro": "retratos/druida-ancia.webp",
+      "descricao": "Druida anciã com coroa de hastes de veado, cabelo comprido solto e colar de contas.",
+      "origem": "criado"
+    },
+    {
+      "id": "ladino-jovem",
+      "ficheiro": "retratos/ladino-jovem.webp",
+      "descricao": "Ladino jovem, de capuz curto e máscara, com um punhal levantado.",
+      "origem": "criado"
+    },
+    {
+      "id": "mercenaria-do-deserto",
+      "ficheiro": "retratos/mercenaria-do-deserto.webp",
+      "descricao": "Mercenária do deserto com turbante de fita dourada, lenço ao vento e cimitarra às costas.",
+      "origem": "criado"
+    }
+  ],
+  "capas": [
+    {
+      "id": "chaos-rpg",
+      "ficheiro": "capas/chaos-rpg.webp",
+      "descricao": "Bruxa e encapuzado em silhueta diante de uma lua grená, sobre colinas em camadas (capa da campanha Chaos RPG no Figma).",
+      "origem": "figma"
+    },
+    {
+      "id": "floresta-sombria",
+      "ficheiro": "capas/floresta-sombria.webp",
+      "descricao": "Caçadora de arco numa clareira entre pinheiros, com a lua e uma estrela dourada (fantasia).",
+      "origem": "criado"
+    },
+    {
+      "id": "farol-maldito",
+      "ficheiro": "capas/farol-maldito.webp",
+      "descricao": "Farol num rochedo com o facho aceso e um navio de velas rasgadas no mar (piratas, costa).",
+      "origem": "criado"
+    },
+    {
+      "id": "mansao-assombrada",
+      "ficheiro": "capas/mansao-assombrada.webp",
+      "descricao": "Casa de torre com janelas acesas, árvore morta e corvos (horror, paranormal).",
+      "origem": "criado"
+    },
+    {
+      "id": "cidade-da-chuva",
+      "ficheiro": "capas/cidade-da-chuva.webp",
+      "descricao": "Telhados, catedral e uma figura de capa com lanterna debaixo de chuva (cidade).",
+      "origem": "criado"
+    },
+    {
+      "id": "dunas-de-sal",
+      "ficheiro": "capas/dunas-de-sal.webp",
+      "descricao": "Caravana com camelo entre dunas e colunas em ruína (deserto).",
+      "origem": "criado"
+    },
+    {
+      "id": "picos-gelados",
+      "ficheiro": "capas/picos-gelados.webp",
+      "descricao": "Viajante encapuzado com cajado num rochedo diante de montanhas com neve (gelo).",
+      "origem": "criado"
+    }
+  ],
+  "ilustracoes": [
+    {
+      "id": "onboarding-bem-vindo",
+      "ficheiro": "ilustracoes/onboarding-bem-vindo.webp",
+      "descricao": "Ilustração da página 1 do onboarding: bruxa e encapuzado diante da lua, em retrato, para o arco grande (337 x 464).",
+      "origem": "figma"
+    },
+    {
+      "id": "silhuetas-bruxa-e-encapuzado",
+      "ficheiro": "ilustracoes/silhuetas-bruxa-e-encapuzado.webp",
+      "descricao": "As duas silhuetas sozinhas com transparência, usadas no cabeçalho do assistente de criação (Atributos, Origens).",
+      "origem": "figma"
+    }
+  ]
+}
