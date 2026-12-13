@@ -99,4 +99,12 @@ describe('notas ligadas a sessões', () => {
     expect((await s.updateNote('n1', 'rita', { sessionId: 's1' })).sessionId).toBe('s1');
     expect((await s.updateNote('n1', 'rita', { sessionId: null })).sessionId).toBeNull();
   });
+
+  it('quem já não é membro da campanha não liga a nota a uma sessão', async () => {
+    const { s, m } = setup();
+    await s.create('rita', { name: 'Mesa', system: 'D&D 5e' });
+    await s.createNote('rita', { title: 'Pistas', campaignId: 'c1' });
+    m.campaigns.getRole = async () => null; // a Rita saiu da campanha
+    await expect(s.updateNote('n1', 'rita', { sessionId: 's1' })).rejects.toMatchObject({ status: 403 });
+  });
 });

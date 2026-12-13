@@ -15,8 +15,23 @@ export const openapi = {
       CampaignInput: { type: 'object', required: ['name', 'system'], properties: { name: { type: 'string' }, system: { type: 'string' }, description: { type: 'string' }, coverUrl: { type: 'string' }, houseRules: { type: 'array', items: { type: 'object', properties: { texto: { type: 'string', example: 'Crítico com dano máximo' }, ativa: { type: 'boolean' } } } } } },
       Session: { type: 'object', properties: { id: { type: 'string' }, campaignId: { type: 'string' }, title: { type: 'string', example: 'Sessão 7' }, scheduledAt: { type: 'string', format: 'date-time' }, attendance: { type: 'array', items: { type: 'object' } } } },
       SessionInput: { type: 'object', required: ['title', 'scheduledAt'], properties: { title: { type: 'string' }, scheduledAt: { type: 'string', format: 'date-time' } } },
-      Note: { type: 'object', properties: { id: { type: 'string' }, campaignId: { type: 'string', nullable: true }, title: { type: 'string' }, body: { type: 'string' } } },
-      NoteInput: { type: 'object', required: ['title'], properties: { title: { type: 'string' }, body: { type: 'string' }, campaignId: { type: 'string' } } },
+      Note: {
+        type: 'object',
+        properties: {
+          id: { type: 'string' }, campaignId: { type: 'string', nullable: true }, title: { type: 'string' }, body: { type: 'string' },
+          sessionId: { type: 'string', format: 'uuid', nullable: true },
+          sessionTitle: { type: 'string', nullable: true, example: 'Sessão 1 · O chamado' },
+          sessionNumber: { type: 'integer', nullable: true, example: 1, description: 'Ordem da sessão na campanha (por data).' },
+        },
+      },
+      NoteInput: {
+        type: 'object',
+        required: ['title'],
+        properties: {
+          title: { type: 'string' }, body: { type: 'string' }, campaignId: { type: 'string', description: 'Só na criação.' },
+          sessionId: { type: 'string', format: 'uuid', nullable: true, description: 'Sessão da mesma campanha; null desliga (só no PATCH).' },
+        },
+      },
     },
   },
   security: sec,
