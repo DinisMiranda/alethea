@@ -14,8 +14,10 @@ function urlDaApi(): string {
   if (Platform.OS !== 'web' || typeof window === 'undefined') return DEFINIDO;
   try {
     const u = new URL(DEFINIDO);
+    const local = /^(localhost|127\.0\.0\.1|10\.\d+\.\d+\.\d+|192\.168\.\d+\.\d+|172\.(1[6-9]|2\d|3[01])\.\d+\.\d+)$/.test(u.hostname);
+    if (!local) return DEFINIDO;
     u.hostname = window.location.hostname;
-    return u.origin;
+    return u.toString().replace(/\/$/, '');
   } catch {
     return DEFINIDO;
   }

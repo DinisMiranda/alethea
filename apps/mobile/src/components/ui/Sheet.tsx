@@ -30,26 +30,26 @@ export function Sheet({ visible, title, onClose, posicao = 'centro', Icon, texto
   return (
     <Modal visible={visible} transparent animationType={fundo ? 'slide' : 'fade'} onRequestClose={onClose} statusBarTranslucent>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
-        <Pressable accessibilityLabel="Fechar" onPress={onClose}
+        <Pressable accessibilityRole="button" accessibilityLabel="Fechar" onPress={onClose}
           style={{ flex: 1, backgroundColor: colors.fixa.escurecimento, justifyContent: fundo ? 'flex-end' : 'center', paddingHorizontal: fundo ? 0 : spacing.m }}>
-          <Pressable accessibilityViewIsModal onPress={() => {}}
+          <Pressable accessibilityViewIsModal onAccessibilityEscape={onClose} onPress={() => {}}
             style={{
               backgroundColor: colors.superficie.cartao, gap: spacing.m, width: '100%', maxWidth: fundo ? undefined : LARGURA.texto, alignSelf: 'center',
               padding: spacing.l, paddingBottom: fundo ? spacing.l + insets.bottom : spacing.l,
               borderRadius: fundo ? 0 : radius.l, borderTopLeftRadius: radius.l, borderTopRightRadius: radius.l,
             }}>
             {fundo ? (
-              <View style={{ alignSelf: 'center', width: 59, height: 4, borderRadius: 2, backgroundColor: colors.texto.secundario, marginTop: -spacing.s }} />
+              <View style={{ alignSelf: 'center', width: 59, height: 4, borderRadius: radius.pill, backgroundColor: colors.texto.secundario, marginTop: -spacing.s }} />
             ) : (
               <>
-                <View style={{ position: 'absolute', top: 0, alignSelf: 'center', width: 76, height: 3, borderRadius: 2, backgroundColor: colors.superficie.marca }} />
+                <View style={{ position: 'absolute', top: 0, alignSelf: 'center', width: 76, height: 3, borderRadius: radius.pill, backgroundColor: colors.superficie.marca }} />
                 <Pressable accessibilityRole="button" accessibilityLabel="Fechar" onPress={onClose} hitSlop={12} style={{ position: 'absolute', top: spacing.m, right: spacing.m }}>
                   <X size={18} color={colors.icone.principal} />
                 </Pressable>
               </>
             )}
             {Icon ? (
-              <View style={{ alignSelf: 'center', width: 65, height: 65, borderRadius: 33, backgroundColor: colors.superficie.campo, alignItems: 'center', justifyContent: 'center' }}>
+              <View style={{ alignSelf: 'center', width: 65, height: 65, borderRadius: radius.pill, backgroundColor: colors.superficie.campo, alignItems: 'center', justifyContent: 'center' }}>
                 <Icon size={30} color={colors.icone.marca} />
               </View>
             ) : null}

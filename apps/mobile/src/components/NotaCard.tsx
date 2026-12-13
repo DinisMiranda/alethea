@@ -14,7 +14,7 @@ export function NotaCard({ nota, campanha, linhas = 2 }: { nota: Note; campanha?
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={[nota.title, campanha, sessao].filter(Boolean).join(', ')} onPress={() => router.push(`/notas/${nota.id}`)}
       style={({ pressed }) => ({ borderWidth: 1, borderColor: colors.borda.marca, borderRadius: radius.m, padding: 3, opacity: pressed ? 0.8 : 1 })}>
-      <View style={{ borderWidth: 1, borderColor: colors.borda.marca, borderRadius: radius.m - 3, backgroundColor: colors.superficie.cartao, padding: spacing.s, gap: spacing.xxs }}>
+      <View style={{ borderWidth: 1, borderColor: colors.borda.marca, borderRadius: radius.s, backgroundColor: colors.superficie.cartao, padding: spacing.s, gap: spacing.xxs }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.xs }}>
           <View style={{ backgroundColor: colors.superficie.marca, borderRadius: radius.pill, paddingHorizontal: spacing.xs, paddingVertical: 2, flexShrink: 1 }}>
             <Text variant="corpo/xs" tone="sobreMarca" style={{ fontFamily: fonts.textoMedium }} numberOfLines={1}>{campanha ?? 'Pessoal'}</Text>

@@ -21,18 +21,19 @@ const voltar = () => (router.canGoBack() ? router.back() : router.navigate('/'))
 /** Cabeçalho dos ecrãs: voltar (opcional), título gótico e ações à direita. */
 export function Header({ title, back, align = 'inicio', right, meta }: Props) {
   const centro = align === 'centro';
-  const lado = (conteudo: ReactNode) => (
-    <View style={{ minWidth: centro ? touchTarget : undefined, flexDirection: 'row', gap: spacing.xs }}>{conteudo}</View>
+  // Ao centro, os dois lados ocupam o mesmo (flex 1) para o título ficar mesmo a meio, tenha a direita um ou dois botões.
+  const lado = (conteudo: ReactNode, fim?: boolean) => (
+    <View style={{ flex: centro ? 1 : undefined, minWidth: centro ? touchTarget : undefined, flexDirection: 'row', gap: spacing.xs, justifyContent: fim ? 'flex-end' : 'flex-start' }}>{conteudo}</View>
   );
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.s, marginTop: spacing.l, marginBottom: spacing.l, minHeight: touchTarget }}>
       {back || centro ? lado(back ? <IconButton Icon={ChevronLeft} label="Voltar" onPress={voltar} /> : null) : null}
-      <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: spacing.s, justifyContent: centro ? 'center' : 'flex-start' }}>
+      <View style={{ flex: centro ? undefined : 1, flexShrink: 1, flexDirection: 'row', alignItems: 'center', gap: spacing.s, justifyContent: centro ? 'center' : 'flex-start' }}>
         <Text variant={centro ? 'titulo/l' : 'titulo/m'} accessibilityRole="header" align={centro ? 'center' : undefined}
           style={{ fontFamily: fonts.goticaSemiBold, flexShrink: 1 }} numberOfLines={1}>{title}</Text>
         {meta ? <Text variant="corpo/xs" tone="marca" style={{ fontFamily: fonts.textoSemiBold, marginTop: 6 }}>{meta}</Text> : null}
       </View>
-      {centro ? lado(right) : right ? <View style={{ flexDirection: 'row', gap: spacing.xs }}>{right}</View> : null}
+      {centro ? lado(right, true) : right ? <View style={{ flexDirection: 'row', gap: spacing.xs }}>{right}</View> : null}
     </View>
   );
 }

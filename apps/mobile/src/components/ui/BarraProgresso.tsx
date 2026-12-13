@@ -8,7 +8,7 @@ export function BarraProgresso({ atual, maximo, label, cor }: { atual: number; m
   const { colors } = useTheme();
   const p = percentagem(atual, maximo);
   return (
-    <View accessibilityRole="progressbar" accessibilityLabel={label} accessibilityValue={{ min: 0, max: maximo, now: atual }}
+    <View accessibilityRole="progressbar" accessibilityLabel={label} accessibilityValue={{ min: 0, max: 100, now: p, text: `${atual} de ${maximo}` }}
       style={{ height: 6, borderRadius: radius.pill, backgroundColor: colors.superficie.campo, overflow: 'hidden' }}>
       <View style={{ width: `${p}%`, height: '100%', borderRadius: radius.pill, backgroundColor: cor ?? colors.superficie.marca }} />
     </View>
