@@ -18,6 +18,11 @@ describe.each(catalogos.map((c) => [c.nome, c] as const))('catálogo de %s', (_n
   it('as perícias dadas pelas escolhas existem', () => {
     const nomes = new Set(c.pericias.map((p) => p.nome));
     for (const e of c.escolhas) for (const o of e.opcoes) for (const p of o.pericias ?? []) expect(nomes.has(p), `${o.nome}: ${p}`).toBe(true);
+    for (const e of c.escolhas) for (const o of e.opcoes) for (const p of o.escolherPericias?.de ?? []) expect(nomes.has(p), `${o.nome}: ${p}`).toBe(true);
+  });
+  it('aumentos e salvaguardas usam atributos que existem', () => {
+    const atributos = new Set(c.atributos.map((a) => a.id));
+    for (const e of c.escolhas) for (const o of e.opcoes) for (const a of [...(o.aumentos ?? []), ...(o.salvaguardas ?? [])]) expect(atributos.has(a), `${o.nome}: ${a}`).toBe(true);
   });
   it('ids das opções únicos em cada escolha e chaves de recurso válidas', () => {
     for (const e of c.escolhas) expect(new Set(e.opcoes.map((o) => o.id)).size).toBe(e.opcoes.length);

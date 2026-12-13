@@ -1,3 +1,4 @@
+import { DND5E } from './dnd5e/catalogo';
 import { ORDEM } from './ordem/catalogo';
 import type { ResumoSistema, Sistema, SistemaId } from './tipos';
 
@@ -15,7 +16,7 @@ export const SISTEMAS: ResumoSistema[] = [
 ];
 
 /** Catálogos completos (os restantes chegam na fase S5). */
-const CATALOGOS: Partial<Record<SistemaId, Sistema>> = { ordem: ORDEM };
+const CATALOGOS: Partial<Record<SistemaId, Sistema>> = { ordem: ORDEM, dnd5e: DND5E };
 
 export const catalogoDe = (id: SistemaId): Sistema | undefined => CATALOGOS[id];
 
