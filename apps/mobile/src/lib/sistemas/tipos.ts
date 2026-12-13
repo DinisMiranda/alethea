@@ -16,6 +16,14 @@ export type Opcao = {
   pericias?: string[];
   /** Linhas curtas mostradas no cartão ("PV 20 + VIG", "Ocultismo e Vontade"). */
   detalhes?: string[];
+  /** Perícias a escolher pelo jogador: quantas e de que lista (sem lista = qualquer uma). */
+  escolherPericias?: { quantas: number; de?: string[] };
+  /** Atributos que esta opção pode subir (antecedentes de D&D 2024: +2/+1 ou +1/+1/+1). */
+  aumentos?: string[];
+  /** Dado de vida da classe (D&D), ex.: 10 para d10. */
+  dadoVida?: number;
+  /** Atributos com proficiência em salvaguardas (D&D). */
+  salvaguardas?: string[];
 };
 
 export type Escolha = { id: string; titulo: string; ajuda: string; opcoes: Opcao[] };

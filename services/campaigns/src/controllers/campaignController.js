@@ -12,7 +12,15 @@ export const campaignBody = z.object({
   coverUrl: imagemUrl.optional(),
   houseRules: z.array(z.object({ texto: z.string().trim().min(1).max(120), ativa: z.boolean().default(true) })).max(20).optional(),
 });
-const campaignPatch = campaignBody.partial().extend({ status: z.enum(['ativa', 'pausada', 'terminada']).optional() });
+/** Sessão zero: o que o mestre já combinou com a mesa (checklist) e o que ficou decidido. Campos desconhecidos caem. */
+const sessaoZero = z.object({
+  feitos: z.array(z.string().trim().min(1).max(40)).max(30).optional(),
+  tom: z.string().max(500).optional(),
+  limites: z.string().max(1000).optional(),
+  frequencia: z.string().max(120).optional(),
+  notas: z.string().max(2000).optional(),
+});
+export const campaignPatch = campaignBody.partial().extend({ status: z.enum(['ativa', 'pausada', 'terminada']).optional(), sessaoZero: sessaoZero.optional() });
 const sessionBody = z.object({ title: z.string().trim().min(2).max(80), scheduledAt: z.iso.datetime({ offset: true }) });
 const noteBody = z.object({ title: z.string().trim().min(1).max(120), body: z.string().max(20000).optional(), campaignId: id.optional(), sessionId: id.nullable().optional() });
 

@@ -1,7 +1,7 @@
 import { pool } from '../db.js';
 
 const C = `c.id, c.name, c.system, c.description, c.cover_url AS "coverUrl", c.owner_id AS "ownerId",
-           c.join_code AS "joinCode", c.status, c.house_rules AS "houseRules", c.created_at AS "createdAt"`;
+           c.join_code AS "joinCode", c.status, c.house_rules AS "houseRules", c.sessao_zero AS "sessaoZero", c.created_at AS "createdAt"`;
 
 export const campaignModel = {
   async listForUser(userId, role) {
@@ -40,12 +40,13 @@ export const campaignModel = {
       client.release();
     }
   },
-  async update(id, { name, system, description, coverUrl, status, houseRules }) {
+  async update(id, { name, system, description, coverUrl, status, houseRules, sessaoZero }) {
     await pool.query(
       `UPDATE campaigns SET name = COALESCE($2,name), system = COALESCE($3,system), description = COALESCE($4,description),
        cover_url = COALESCE($5,cover_url), status = COALESCE($6,status), house_rules = COALESCE($7::jsonb,house_rules),
-       updated_at = now() WHERE id = $1`,
-      [id, name ?? null, system ?? null, description ?? null, coverUrl ?? null, status ?? null, houseRules ? JSON.stringify(houseRules) : null],
+       sessao_zero = COALESCE($8::jsonb,sessao_zero), updated_at = now() WHERE id = $1`,
+      [id, name ?? null, system ?? null, description ?? null, coverUrl ?? null, status ?? null, houseRules ? JSON.stringify(houseRules) : null,
+       sessaoZero ? JSON.stringify(sessaoZero) : null],
     );
     return this.findById(id);
   },

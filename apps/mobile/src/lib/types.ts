@@ -3,6 +3,9 @@
 export type Role = 'mestre' | 'jogador';
 export type HouseRule = { texto: string; ativa: boolean };
 
+/** O que a mesa combinou na sessão zero. Só o mestre muda. */
+export type SessaoZero = { feitos?: string[]; tom?: string; limites?: string; frequencia?: string; notas?: string };
+
 export type Campaign = {
   id: string;
   name: string;
@@ -13,6 +16,7 @@ export type Campaign = {
   ownerId: string;
   role?: Role;
   houseRules?: HouseRule[];
+  sessaoZero?: SessaoZero;
   sessionCount?: number;
   coverUrl?: string | null;
 };
@@ -39,7 +43,8 @@ export type Character = {
   class?: string;
   level?: number;
   attributes: Record<string, number>;
-  resources?: { pv?: Resource; pe?: Resource; san?: Resource };
+  /** pv, pe, san (Ordem), vitalidade, vontade, fome (Vampiro), sorte (Cthulhu)… */
+  resources?: Partial<Record<string, Resource>>;
   skills: Skill[];
   rituals: Ritual[];
   weapons: Weapon[];
