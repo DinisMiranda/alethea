@@ -1,6 +1,12 @@
 # Plano: alinhar a app com o Figma "Drafts3" e torná-la responsiva (iPad e PC)
 
-> **Estado (13 dez. 2026):** Fase 1 e Fase 4 feitas e revistas (commits 3d3f1f5..0dadc3e e 2ab9dab..e seguintes).
+> **Estado (13 dez. 2026):** Fases 1, 2, 3 e 4 feitas (Fase 3 ainda sem revisão). A seguir: Fase 5.
+> - Fase 1 (3d3f1f5..0dadc3e) e Fase 4 (2ab9dab..ad0b0f0): feitas e revistas.
+> - Fase 2 (3da6d13, 5973a30, correções em eaf4cf5): componentes partilhados, revistos.
+>   Por fazer da revisão: escurecimento do Sheet de baixo com fade (não slide); `Interruptor` decorativo para usar dentro de uma ListRow (Fase 6).
+> - Fase 3 (ff8684c): NavBar com Início ao centro (toque longo = Menu dos Dados), barra lateral com item Dados em medio/largo, `MenuDados`, `lib/mesa.ts`, `lib/arco.ts`. Falta a revisão.
+> - Na web, a API usa o host da página quando `EXPO_PUBLIC_API_URL` é local/privado (`lib/api.ts`). No telemóvel, atualizar o IP do Mac em `apps/mobile/.env` quando mudar.
+> - Verificar antes de cada commit: `npm run typecheck && npm run lint && npm test` (na raiz).
 > Próxima: Fase 2. As perguntas do fim já foram respondidas: rail com item "Dados" (sim), assistente com os dados
 > completos do livro base de Ordem Paranormal (texto escrito por nós, não copiado do livro), preferências de P4 guardadas
 > com nota no ecrã. A auditoria ecrã a ecrã está em `docs/auditoria-draft3.md`.
