@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from './api';
-import type { Campaign, CampaignDetail, Character, HouseRule, Note, Notification, Preferences, Presenca, Profile, Roll, RollBody, Role, SessaoZero, Session } from './types';
+import type { Campaign, CampaignDetail, Character, Formula, HouseRule, Note, Notification, Preferences, Presenca, Profile, Roll, RollBody, Role, SessaoZero, Session } from './types';
 
 /** Hooks de dados. As chaves agrupam por serviço para invalidar tudo de uma vez depois de uma alteração. */
 export const keys = {
@@ -12,6 +12,7 @@ export const keys = {
   notes: ['notes'] as const,
   sessions: (campaignId: string) => ['campaigns', 'sessions', campaignId] as const,
   rolls: ['rolls'] as const,
+  formulas: ['formulas'] as const,
   me: ['me'] as const,
   notifications: ['notifications'] as const,
 };
@@ -62,6 +63,11 @@ export const useNotifications = () =>
   useQuery({ queryKey: keys.notifications, queryFn: () => api<Notification[]>('/notifications'), refetchInterval: 30_000 });
 
 /** Lançar dados no serviço Dados (livre, fórmula ou a partir da ficha). */
+export const useFormulas = () => useQuery({ queryKey: keys.formulas, queryFn: () => api<Formula[]>('/dice/formulas') });
+
+export const useGuardarFormula = () =>
+  useApiMutation((b: { name: string; versions: Record<string, string> }) => api<Formula>('/dice/formulas', { method: 'POST', json: b }), [keys.formulas]);
+
 export const useRolar = () => useApiMutation((body: RollBody) => api<Roll>('/dice/rolls', { method: 'POST', json: body }), [keys.rolls]);
 
 /** Mutação que, no fim, invalida as listas do serviço afetado. */

@@ -5,16 +5,18 @@ import { fonts, spacing } from '@alethea/tokens';
 import { ArcCard } from '@/components/ArcCard';
 import { Cartao } from '@/components/Ficha';
 import { AtributosFicha } from '@/components/ficha/Atributos';
-import { PericiaLinha, SheetTeste, type AlvoTeste } from '@/components/ficha/Pericias';
+import { PericiaLinha, SheetTeste, type AlvoTeste, type MaoDoTeste } from '@/components/ficha/Pericias';
 import { Recurso, RecursoSheet } from '@/components/ficha/Recursos';
-import { ResultadoDado } from '@/components/ResultadoDado';
 import { Button, Chip, ChipRow, Header, ListRow, Screen, Sheet, Text, TextField } from '@/components/ui';
 import { api, erroDe } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
+import { bonito } from '@/lib/dados/expressao';
+import { planoDaExpressao } from '@/lib/dados/mao';
 import { recursosDaFicha, type RecursoFicha } from '@/lib/ficha';
-import { keys, useApiMutation, useCharacter, useRolar } from '@/lib/queries';
+import { useMesa } from '@/lib/mesa';
+import { keys, useApiMutation, useCharacter } from '@/lib/queries';
 import { catalogoDe, sistemaDe, type Sistema } from '@/lib/sistemas';
-import { itemId, type Character, type Roll, type RollBody } from '@/lib/types';
+import { itemId, type Character, type RollBody } from '@/lib/types';
 import { useLayout } from '@/lib/useLayout';
 import { useTheme } from '@/theme';
 
@@ -57,20 +59,26 @@ function FichaCompleta({ c }: { c: Character }) {
   const minha = !c.ownerId || c.ownerId === me?.id;
   const sistema = catalogoDe(sistemaDe(c.system));
 
-  const [resultado, setResultado] = useState<{ roll: Roll; body: RollBody } | null>(null);
   const [teste, setTeste] = useState<AlvoTeste | null>(null);
   const [recurso, setRecurso] = useState<RecursoFicha | null>(null);
   const [novaPericia, setNovaPericia] = useState(false);
 
-  const rolar = useRolar();
+  const testarNaMesa = useMesa((m) => m.testarNaMesa);
   const atualizar = useApiMutation((v: { k: string; atual: number }) => api<Character>(`/characters/${c.id}/resources/${v.k}`, { method: 'PUT', json: { atual: v.atual } }), [keys.character(c.id)]);
   const apagar = useApiMutation(() => api(`/characters/${c.id}`, { method: 'DELETE' }), [keys.characters]);
 
-  const lancar = (body: RollBody, depois?: () => void) =>
-    rolar.mutate({ campaignId: c.campaignId, ...body }, { onSuccess: (roll) => { depois?.(); setResultado({ roll, body }); } });
-
-  // Erro de um lançamento direto (ritual, arma, "lançar outra vez"); os testes mostram o seu na Sheet.
-  const erroLancamento = !teste && rolar.error ? erroDe(rolar.error, { 503: 'O serviço de dados não respondeu. Tenta outra vez.' }) : undefined;
+  /** Todos os lançamentos da ficha caem na mesa dos Dados, com uma faixa a dizer de onde vêm. */
+  const lancar = (body: RollBody, mao?: MaoDoTeste) => {
+    const expressao = body.expression ?? '';
+    testarNaMesa({
+      titulo: `Ficha · ${c.name} · ${body.label ?? expressao}`,
+      resumo: mao?.resumo ?? bonito(expressao),
+      plano: mao?.plano ?? planoDaExpressao(expressao) ?? [],
+      body: { campaignId: c.campaignId, ...body },
+    });
+    setTeste(null);
+    router.navigate('/dados');
+  };
   const recursos = recursosDaFicha(sistema, c.resources);
   const aoLado = recursos.length <= 3;
   const grelhaRecursos = (
@@ -87,7 +95,7 @@ function FichaCompleta({ c }: { c: Character }) {
   const atributos = (
     <Cartao titulo="Atributos">
       {Object.keys(c.attributes ?? {}).length ? (
-        <AtributosFicha sistema={sistema} atributos={c.attributes ?? {}} onLancar={minha ? (a) => { rolar.reset(); setTeste({ atributo: a }); } : undefined} />
+        <AtributosFicha sistema={sistema} atributos={c.attributes ?? {}} onLancar={minha ? (a) => setTeste({ atributo: a }) : undefined} />
       ) : <Text variant="corpo/s" tone="secundario">Sem atributos.</Text>}
     </Cartao>
   );
@@ -96,7 +104,7 @@ function FichaCompleta({ c }: { c: Character }) {
       {c.skills.length === 0 ? <Text variant="corpo/s" tone="secundario">Sem perícias.{minha ? ' Acrescenta a primeira.' : ''}</Text> : null}
       {c.skills.map((s) => (
         <PericiaLinha key={itemId(s)} sistema={sistema} ficha={c} pericia={s}
-          onPress={minha && s.atributo ? () => { rolar.reset(); setTeste({ pericia: s, atributo: s.atributo! }); } : undefined} />
+          onPress={minha && s.atributo ? () => setTeste({ pericia: s, atributo: s.atributo! }) : undefined} />
       ))}
       {minha ? <Button label="+ Perícia" variant="contorno" size="m" onPress={() => setNovaPericia(true)} /> : null}
     </Cartao>
@@ -144,7 +152,6 @@ function FichaCompleta({ c }: { c: Character }) {
           </View>
         </View>
         {!aoLado ? grelhaRecursos : null}
-        {erroLancamento ? <Text variant="corpo/s" tone="perigo" accessibilityLiveRegion="polite">{erroLancamento}</Text> : null}
 
         {classe === 'largo' ? (
           <View style={{ flexDirection: 'row', gap: spacing.l, alignItems: 'flex-start' }}>
@@ -160,11 +167,8 @@ function FichaCompleta({ c }: { c: Character }) {
         ) : null}
       </ScrollView>
 
-      <ResultadoDado roll={resultado?.roll ?? null} onClose={() => setResultado(null)} onAgain={() => resultado && lancar(resultado.body)} />
-
       {teste ? (
-        <SheetTeste sistema={sistema} ficha={c} alvo={teste} aLancar={rolar.isPending} erro={rolar.error}
-          onClose={() => { setTeste(null); rolar.reset(); }} onLancar={(b) => lancar(b, () => setTeste(null))} />
+        <SheetTeste sistema={sistema} ficha={c} alvo={teste} onClose={() => setTeste(null)} onLancar={lancar} />
       ) : null}
 
       {recurso ? (

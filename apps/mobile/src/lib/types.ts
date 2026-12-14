@@ -84,6 +84,9 @@ export type Roll = {
   createdAt: string;
 };
 
+/** Fórmula guardada no serviço Dados: um nome e uma expressão por versão ("Normal", "Discente"…). */
+export type Formula = { id: string; name: string; versions: Record<string, string>; characterId?: string | null };
+
 export const itemId = (i: { id?: string; _id?: string }) => i.id ?? i._id ?? '';
 
 /** Corpo de POST /dice/rolls: uma expressão, ou atributo (e perícia) de uma ficha. */

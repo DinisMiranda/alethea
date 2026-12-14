@@ -16,7 +16,14 @@ export type ColorTokens = {
   };
   estado: { desativado: { fundo: string; texto: string } };
   fixa: { branco: string; preto: string; dourado: string; vermelhoDado: string; escurecimento: string; escurecimentoForte: string };
+  /** Mesa de dados 3D (ecrã Dados): feltro, placa do resultado, moldura, luz e sombra. */
+  mesa: { feltro: string; placa: string; orla: string; luz: string; sombra: string };
+  /** Dados 3D: osso (normais) e Fome (Vampiro). */
+  dado: { osso: CorDado; fome: CorDado };
 };
+export type CorDado = { corpo: string; tinta: string; friso: string };
+
+const dadoFome: CorDado = { corpo: p.vermelho[700], tinta: p.neutro[50], friso: p.neutro[950] };
 
 const fixa = {
   branco: p.neutro[50],
@@ -46,6 +53,8 @@ export const escuro: ColorTokens = {
   },
   estado: { desativado: { fundo: p.neutro[800], texto: p.neutro[500] } },
   fixa,
+  mesa: { feltro: p.neutro[900], placa: p.neutro[950], orla: p.neutro[700], luz: p.neutro[50], sombra: p.neutro[950] },
+  dado: { osso: { corpo: p.neutro[50], tinta: p.neutro[950], friso: p.dourado[500] }, fome: dadoFome },
 };
 
 export const claro: ColorTokens = {
@@ -66,6 +75,8 @@ export const claro: ColorTokens = {
   },
   estado: { desativado: { fundo: p.neutro[200], texto: p.neutro[500] } },
   fixa,
+  mesa: { feltro: p.neutro[200], placa: p.neutro[100], orla: p.neutro[300], luz: p.neutro[50], sombra: p.neutro[950] },
+  dado: { osso: { corpo: p.neutro[950], tinta: p.neutro[50], friso: p.dourado[500] }, fome: dadoFome },
 };
 
 export const themes = { claro, escuro } as const;

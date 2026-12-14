@@ -26,3 +26,23 @@ describe('estado da mesa', () => {
     expect(useMesa.getState().contextoTeste?.characterId).toBe('c1');
   });
 });
+
+describe('pedidos à mesa dos Dados', () => {
+  beforeEach(() => useMesa.setState({ testeMesa: null, lancarAoAbrir: null }));
+
+  it('lançar uma expressão tira o teste da ficha e deixa um pedido', () => {
+    useMesa.getState().testarNaMesa({ titulo: 't', resumo: 'r', body: {}, plano: [] });
+    useMesa.getState().lancarExpressao('1d20');
+    const { testeMesa, lancarAoAbrir } = useMesa.getState();
+    expect(testeMesa).toBeNull();
+    expect(lancarAoAbrir?.expressao).toBe('1d20');
+  });
+
+  it('consumir só apaga o próprio pedido (um mais novo fica)', () => {
+    useMesa.setState({ lancarAoAbrir: { id: 2, expressao: '1d6' } });
+    useMesa.getState().consumirLancamento(1);
+    expect(useMesa.getState().lancarAoAbrir?.id).toBe(2);
+    useMesa.getState().consumirLancamento(2);
+    expect(useMesa.getState().lancarAoAbrir).toBeNull();
+  });
+});

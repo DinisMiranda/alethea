@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { fonts, spacing } from '@alethea/tokens';
 import { Button, ChipRow, Segmented, Sheet, Text } from '@/components/ui';
-import { erroDe } from '@/lib/api';
+import { type DadoDef, planoDoTeste } from '@/lib/dados/mao';
 import { descreverTeste } from '@/lib/ficha';
 import type { Sistema } from '@/lib/sistemas';
 import { modificador } from '@/lib/sistemas/dnd5e/regras';
@@ -67,8 +67,11 @@ export type AlvoTeste = { pericia?: Skill; atributo: string };
 const CDS = [5, 10, 15, 20, 25, 30];
 
 /** Opções do teste conforme o modo do sistema, e o que se vai lançar. */
-export function SheetTeste({ sistema, ficha, alvo, aLancar, erro, onClose, onLancar }: {
-  sistema: Sistema; ficha: Character; alvo: AlvoTeste; aLancar: boolean; erro?: unknown; onClose: () => void; onLancar: (b: RollBody) => void;
+/** O teste vai para a mesa dos Dados: com o pedido segue o que mostrar na mão antes do resultado. */
+export type MaoDoTeste = { resumo: string; plano: DadoDef[] };
+
+export function SheetTeste({ sistema, ficha, alvo, onClose, onLancar }: {
+  sistema: Sistema; ficha: Character; alvo: AlvoTeste; onClose: () => void; onLancar: (b: RollBody, mao: MaoDoTeste) => void;
 }) {
   const modo = sistema.resolucao.modo;
   const [vantagem, setVantagem] = useState<'normal' | 'vantagem' | 'desvantagem'>('normal');
@@ -84,14 +87,16 @@ export function SheetTeste({ sistema, ficha, alvo, aLancar, erro, onClose, onLan
   });
   const nomeDados = ['2 de penalização', '1 de penalização', 'Normal', '1 de bónus', '2 de bónus'];
 
+  const plano = planoDoTeste(modo, { valor, bonus, fome, vantagem, dadosBonus: dados });
   const lancar = () => {
+    const mao = { resumo, plano };
     const base: RollBody = { characterId: ficha.id, attribute: atributo, skill: alvo.pericia?.nome, label: alvo.pericia?.nome ?? atributo };
     if (modo === 'd20' || modo === 'ordem') {
-      onLancar({ ...base, ...(modo === 'd20' && vantagem !== 'normal' ? { advantage: vantagem } : {}), ...(cd !== 'sem' ? { difficulty: Number(cd) } : {}) });
+      onLancar({ ...base, ...(modo === 'd20' && vantagem !== 'normal' ? { advantage: vantagem } : {}), ...(cd !== 'sem' ? { difficulty: Number(cd) } : {}) }, mao);
     } else if (modo === 'd100') {
-      onLancar({ ...base, ...(dados > 0 ? { bonusDice: dados } : dados < 0 ? { penaltyDice: -dados } : {}) });
+      onLancar({ ...base, ...(dados > 0 ? { bonusDice: dados } : dados < 0 ? { penaltyDice: -dados } : {}) }, mao);
     } else {
-      onLancar({ ...base, difficulty: Number(dificuldade) });
+      onLancar({ ...base, difficulty: Number(dificuldade) }, mao);
     }
   };
 
@@ -129,8 +134,7 @@ export function SheetTeste({ sistema, ficha, alvo, aLancar, erro, onClose, onLan
           <ChipRow value={dificuldade} onChange={setDificuldade} options={[1, 2, 3, 4, 5, 6].map((n) => ({ value: String(n), label: String(n) }))} />
         </View>
       ) : null}
-      {erro ? <Text variant="corpo/s" tone="perigo">{erroDe(erro, { 503: 'O serviço de dados não respondeu. Tenta outra vez.' })}</Text> : null}
-      <Button label="Lançar" size="m" loading={aLancar} onPress={lancar} />
+      <Button label="Lançar na mesa" size="m" onPress={lancar} />
     </Sheet>
   );
 }
