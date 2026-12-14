@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="pt-PT" data-tema="escuro">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Dados · mesa</title>
+<link rel="stylesheet" href="tokens.css"><link rel="stylesheet" href="base.css"><link rel="stylesheet" href="dados.css">
+<style>
+  @media (min-width: 600px) and (max-width: 1023px) { .lateral { grid-column: 2; padding: 0 var(--espaco-l) var(--espaco-xl); } .rail { grid-row: 1 / span 2; align-self: start; } }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/",
+  "cannon-es": "https://cdn.jsdelivr.net/npm/cannon-es@0.20.0/dist/cannon-es.js"
+} }
+</script>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <!-- Silhuetas dos dados, desenhadas para o Alethea (traço de 1,5 sobre 28). -->
+  <symbol id="g-d4" viewBox="0 0 28 28"><path d="M14 3 25.5 23.5H2.5Z M14 3V16.5 M2.5 23.5 14 16.5 25.5 23.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></symbol>
+  <symbol id="g-d6" viewBox="0 0 28 28"><path d="M14 3 24 8.5V19.5L14 25 4 19.5V8.5Z M4 8.5 14 14 24 8.5 M14 14V25" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></symbol>
+  <symbol id="g-d8" viewBox="0 0 28 28"><path d="M14 2.5 24.5 14 14 25.5 3.5 14Z M3.5 14H24.5 M14 2.5 11.5 14 14 25.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></symbol>
+  <symbol id="g-d10" viewBox="0 0 28 28"><path d="M14 2.5 25 12 14 25.5 3 12Z M3 12 14 16.5 25 12 M14 16.5V25.5 M14 2.5V16.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></symbol>
+  <symbol id="g-d12" viewBox="0 0 28 28"><path d="M14 2.5 25.4 10.8 21.1 24.2H6.9L2.6 10.8Z M14 20.5 8.3 16.4 10.5 9.6H17.5L19.7 16.4Z M14 20.5V24.2 M8.3 16.4 4.8 17.5 M10.5 9.6 8.3 6.6 M17.5 9.6 19.7 6.6 M19.7 16.4 23.2 17.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></symbol>
+  <symbol id="g-d20" viewBox="0 0 28 28"><path d="M14 2 24.4 8V20L14 26 3.6 20V8Z M14 8.5 19.5 18H8.5Z M14 8.5V2 M14 8.5 3.6 8 M14 8.5 24.4 8 M19.5 18 24.4 8 M19.5 18 24.4 20 M19.5 18 14 26 M8.5 18 3.6 8 M8.5 18 3.6 20 M8.5 18 14 26" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></symbol>
+  <symbol id="g-d100" viewBox="0 0 28 28"><path d="M9 3.5 15.5 9.5 9 21.5 2.5 9.5Z M2.5 9.5 9 12.5 15.5 9.5 M9 12.5V21.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M19 6.5 25.5 12.5 19 24.5 12.5 12.5Z" fill="var(--superficie-fundo)" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M12.5 12.5 19 15.5 25.5 12.5 M19 15.5V24.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></symbol>
+  <symbol id="estrela" viewBox="0 0 24 24"><path d="M12 0 14.6 9.4 24 12 14.6 14.6 12 24 9.4 14.6 0 12 9.4 9.4Z" fill="currentColor"/></symbol>
+</svg>
+
+<div class="app">
+  <nav class="rail" aria-label="Navegação">
+    <a class="nav-it inicio" href="#" aria-label="Início"><i><svg width="26" height="26"><use href="#g-d20"/></svg></i></a>
+    <a class="nav-it" href="#" aria-current="page"><i><svg width="20" height="20"><use href="#g-d6"/></svg></i>Dados</a>
+    <a class="nav-it" href="#"><i></i>Campanhas</a>
+    <a class="nav-it" href="#"><i></i>Personagens</a>
+    <a class="nav-it" href="#"><i></i>Notas</a>
+    <a class="nav-it" href="#"><i></i>Perfil</a>
+  </nav>
+
+  <main class="principal">
+    <header class="cab">
+      <h1>Dados</h1><span class="sub">A tua mesa</span>
+      <button class="icone-btn abrir-lateral" type="button" aria-label="Histórico e fórmulas" aria-expanded="false" aria-controls="lateral">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg>
+      </button>
+    </header>
+
+    <section class="mesa" aria-label="Mesa de dados">
+      <div class="contexto" id="contexto" hidden><span id="contexto-txt"></span><button type="button" id="sair-contexto" aria-label="Sair do teste da ficha"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+      <div class="placa" id="placa"></div>
+      <div class="feltro" id="feltro" tabindex="0" role="button" aria-describedby="placa">
+        <svg class="estrela" aria-hidden="true"><use href="#estrela"/></svg>
+        <div class="orla" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+      </div>
+    </section>
+    <p class="vh" id="lido" aria-live="assertive"></p>
+
+    <section class="compor" aria-label="Compor o lançamento">
+      <div class="prateleira" id="prateleira"></div>
+      <div>
+        <div class="linha-expr">
+          <label class="campo"><span class="vh">Expressão</span>
+            <input id="expr" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Ex.: 2d6+1d8+3" aria-describedby="erro-expr">
+          </label>
+          <div class="passo" role="group" aria-label="Modificador">
+            <button type="button" id="mod-menos" aria-label="Menos um no modificador">−</button>
+            <output id="mod" aria-live="polite">+0</output>
+            <button type="button" id="mod-mais" aria-label="Mais um no modificador">+</button>
+          </div>
+        </div>
+        <p class="erro-expr" id="erro-expr"></p>
+      </div>
+      <div class="acoes">
+        <button class="icone-btn" type="button" id="guardar" aria-label="Guardar como fórmula">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M6 3h12v18l-6-4-6 4z"/></svg>
+        </button>
+        <button class="icone-btn" type="button" id="limpar" aria-label="Tirar os dados da mesa">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+        </button>
+        <button class="btn primario" type="button" id="lancar">Lançar</button>
+      </div>
+    </section>
+    <p class="atalhos"><kbd>Enter</kbd> lança · <kbd>Esc</kbd> limpa · arrasta na mesa para atirar</p>
+  </main>
+
+  <div class="veu-lateral" id="veu-lateral"></div>
+  <aside class="lateral" id="lateral" aria-label="Histórico e fórmulas">
+    <div class="lateral-cab"><h2>Registo</h2><button class="icone-btn fechar-lateral" type="button" id="fechar-lateral" aria-label="Fechar"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+    <div class="seg" role="tablist">
+      <button role="tab" id="tab-hist" aria-selected="true" aria-controls="lista-hist">Histórico</button>
+      <button role="tab" id="tab-form" aria-selected="false" aria-controls="lista-form">Fórmulas</button>
+    </div>
+    <div class="lista" id="lista-hist" role="tabpanel" aria-labelledby="tab-hist"></div>
+    <div class="lista" id="lista-form" role="tabpanel" aria-labelledby="tab-form" hidden></div>
+  </aside>
+
+  <nav class="navbar" aria-label="Navegação">
+    <a class="nav-it" href="#"><i></i>Campanhas</a>
+    <a class="nav-it" href="#"><i></i>Personagens</a>
+    <a class="nav-it inicio" href="#" aria-label="Início"><i><svg width="26" height="26"><use href="#g-d20"/></svg></i></a>
+    <a class="nav-it" href="#"><i></i>Notas</a>
+    <a class="nav-it" href="#"><i></i>Perfil</a>
+  </nav>
+</div>
+
+<div class="veu" id="veu-guardar">
+  <form class="sheet" id="form-guardar">
+    <button class="fechar" type="button" id="fechar-guardar" aria-label="Fechar"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    <h2>Guardar fórmula</h2>
+    <p class="sec" id="guardar-expr"></p>
+    <label class="campo"><span class="rotulo">Nome</span><input id="guardar-nome" required maxlength="80" placeholder="Ex.: Espada longa · dano"></label>
+    <button class="btn primario" type="submit">Guardar</button>
+  </form>
+</div>
+
+<nav class="proto" aria-label="Protótipo">
+  <a href="?">livre</a><a href="?cenario=dnd">D&amp;D (vantagem)</a><a href="?cenario=vampiro">Vampiro (Fome)</a><a href="?cenario=coc">CoC d100</a>
+  <a href="?expr=2d6%2B1d8%2B3">2d6+1d8+3</a>
+  <button type="button" id="p-rm">reduzir movimento</button><button type="button" id="p-falhar">sem rede</button><button type="button" id="p-tema">tema</button>
+</nav>
+
+<script type="module" src="dados.js"></script>
+</body>
+</html>
