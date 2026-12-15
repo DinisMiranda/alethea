@@ -9,6 +9,7 @@ import type { EstadoMesa, Motor } from '@/components/dados/motor';
 import { Placa } from '@/components/dados/Placa';
 import { Prateleira } from '@/components/dados/Prateleira';
 import { Registo } from '@/components/dados/Registo';
+import { useAgitar } from '@/components/dados/useAgitar';
 import { Button, Header, IconButton, Screen, Sheet, Text, TextField } from '@/components/ui';
 import { ApiError, erroDe } from '@/lib/api';
 import { bonito, eDado, escrever, juntar, ler, modificador, modificar, quantos } from '@/lib/dados/expressao';
@@ -123,6 +124,15 @@ export default function Dados() {
   const lancarRef = useRef(lancar);
   useEffect(() => { lancarRef.current = lancar; });
 
+  // No telemóvel, abanar também lança: os dados chocalham na mão enquanto se abana e saem quando se pára.
+  // Sem mesa 3D (ou só com d2 e d3) lança quando se pára de abanar.
+  useAgitar(!aGuardar && !registoAberto,
+    () => { if (motor && plano?.length && !ocupado) motor.agitar(); },
+    (lado) => {
+      if (motor && plano?.length) { if (motor.estado === 'agarrado') motor.atirar(lado); }
+      else void lancarRef.current();
+    });
+
   // O pedido do menu rápido ou da ficha lança-se assim que a mesa estiver livre e com a mão certa.
   useEffect(() => {
     if (!lancarAoAbrir || pedidoVisto !== lancarAoAbrir.id || motor === undefined || ocupado) return;
@@ -188,7 +198,7 @@ export default function Dados() {
       ) : null}
       <View style={{ backgroundColor: colors.mesa.placa, borderBottomWidth: 1, borderBottomColor: colors.mesa.orla }}>
         <Placa estado={estado} roll={roll} mao={temDados ? textoMao : ''} erro={erro} foraDaMesa={foraDaMesa} reduzir={reduzirMovimento}
-          dica={motor === null ? 'Carrega em Lançar' : 'Toca na mesa para lançar · arrasta e solta para atirar'}
+          dica={motor === null ? (Platform.OS === 'web' ? 'Carrega em Lançar' : 'Carrega em Lançar ou abana o telemóvel') : Platform.OS === 'web' ? 'Toca na mesa para lançar · arrasta e solta para atirar' : 'Toca, arrasta e solta, ou abana o telemóvel'}
           onTentar={() => { setErro(null); void lancar(); }} />
         {/* Losango ao meio da costura, como o divisor da app. */}
         <View style={{ position: 'absolute', left: '50%', bottom: -5, width: 9, height: 9, marginLeft: -4.5, backgroundColor: colors.superficie.marca, transform: [{ rotate: '45deg' }] }} />

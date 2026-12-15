@@ -381,6 +381,19 @@ export function criarMotor(o: OpcoesMotor) {
       setTimeout(() => largar(null), o.reduzirMovimento() ? 0 : 120);
       return true;
     },
+    /** Telemóvel a abanar: agarra os dados sem dedo e chocalham na mão (o pedido ao servidor sai já). */
+    agitar() {
+      if (!podeAgarrar()) return false;
+      agarrar();
+      gesto = null;
+      if (animacao?.tipo === 'segurar') { animacao.alvo = new THREE.Vector3(0, ALTURA_MAO, limites.z - 2); animacao.abanar = true; }
+      return true;
+    },
+    /** Parou de abanar: os dados saem para o fundo da mesa, desviados para o lado do último abanão (-1 a 1). */
+    atirar(lado: number) {
+      if (estado !== 'agarrado' || gesto) return;
+      largar(new THREE.Vector3(Math.max(-1, Math.min(1, lado)) * 12 + (Math.random() - 0.5) * 4, -2, -(22 + Math.random() * 8)));
+    },
     /** Dedo ou rato em baixo na mesa: agarra os dados (e o pedido ao servidor sai já). */
     tocar(x: number, y: number) {
       if (!podeAgarrar()) return false;

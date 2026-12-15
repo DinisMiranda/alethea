@@ -68,6 +68,25 @@ describe('motor da mesa', () => {
     expect(t.motor.leituras()).toHaveLength(1);
   });
 
+  it('abanar agarra os dados e parar atira-os (sem dedo)', async () => {
+    const t = montar(() => Promise.resolve([{ ...D20, valor: 9 }]));
+    t.motor.definirMao([D20]);
+    expect(t.motor.agitar()).toBe(true);
+    expect(t.motor.estado).toBe('agarrado');
+    expect(t.motor.agitar()).toBe(false);
+    t.motor.atirar(0.5);
+    await vi.runAllTimersAsync();
+    expect(t.estados).toEqual(['mao', 'agarrado', 'a-espera', 'resultado']);
+    expect(t.motor.leituras()).toEqual([expect.objectContaining({ lido: 9 })]);
+  });
+
+  it('parar de abanar sem ter agarrado não faz nada', () => {
+    const t = montar(() => Promise.resolve([{ ...D20, valor: 9 }]));
+    t.motor.definirMao([D20]);
+    t.motor.atirar(0);
+    expect(t.motor.estado).toBe('mao');
+  });
+
   it('destruído com o pedido em voo: a resposta já não mexe no ecrã', async () => {
     let resolver: (d: DadoDef[]) => void = () => {};
     const t = montar(() => new Promise((r) => { resolver = r; }));
