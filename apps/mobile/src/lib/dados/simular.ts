@@ -1,9 +1,10 @@
 /**
- * Pré-simulação do lançamento com cannon-es: corre inteiro de uma vez (passo fixo de 1/60) e grava
- * posição e rotação de cada dado por fotograma. A animação só reproduz estes fotogramas.
+ * Pré-simulação do lançamento com cannon-es (passo fixo de 1/60): grava posição e rotação de cada dado
+ * por fotograma, e a animação só reproduz estes fotogramas. Corre aos bocados (`simularPorPartes`),
+ * para o ecrã não congelar no telemóvel, onde o JavaScript é bem mais lento.
  */
 import { Body, ContactMaterial, ConvexPolyhedron, Material, Plane, Vec3, World } from 'cannon-es';
-import { Quaternion, type Vector3 } from 'three';
+import { Quaternion, Vector3 } from 'three';
 import type { TipoDado } from './mao';
 import { aleatorio, solido, topo } from './solidos';
 
@@ -16,13 +17,24 @@ export type Simulacao = {
   fot: Float32Array[];
   n: number;
   finais: Quaternion[];
-  /** Algum dado ficou encostado (sem uma face bem virada para cima): repetir com outra semente. */
+  /** Algum dado ficou bem de pé, encostado (o acabamento seria um salto visível): repetir com outra semente. */
   encostado: boolean;
 };
 
-export function simular(dados: Inicio[], limites: { x: number; z: number }, tentativa: number): Simulacao {
+/** Fotogramas do acabamento: o dado que ficou um pouco inclinado roda até assentar na face de cima (~0,2 s). */
+const ACABAMENTO = 14;
+/** Abaixo disto o acabamento já se nota demasiado: vale mais repetir o lançamento. */
+const INCLINADO_DEMAIS = 0.86;
+
+export type OpcoesSim = {
+  /** Iterações do solver: menos é mais rápido e um pouco menos estável nos empilhamentos. */
+  iteracoes?: number;
+};
+
+/** Prepara uma simulação que avança por passos: `avancar(ms)` corre até gastar esse tempo e devolve o fim, quando chega. */
+export function criarSimulacao(dados: Inicio[], limites: { x: number; z: number }, tentativa: number, op: OpcoesSim = {}) {
   const world = new World({ gravity: new Vec3(0, -G, 0), allowSleep: true });
-  (world.solver as unknown as { iterations: number }).iterations = 14;
+  (world.solver as unknown as { iterations: number }).iterations = op.iteracoes ?? 14;
   const mDado = new Material('dado'), mChao = new Material('chao'), mParede = new Material('parede');
   world.addContactMaterial(new ContactMaterial(mDado, mChao, { friction: 0.32, restitution: 0.32 }));
   world.addContactMaterial(new ContactMaterial(mDado, mParede, { friction: 0.08, restitution: 0.55 }));
@@ -56,22 +68,90 @@ export function simular(dados: Inicio[], limites: { x: number; z: number }, tent
     return b;
   });
 
-  const max = FPS * 6, fot = corpos.map(() => new Float32Array(max * 7));
-  let n = 0;
-  for (; n < max; n++) {
-    world.step(1 / FPS);
-    corpos.forEach((b, i) => fot[i].set([b.position.x, b.position.y, b.position.z, b.quaternion.x, b.quaternion.y, b.quaternion.z, b.quaternion.w], n * 7));
-    if (corpos.every((b) => b.sleepState === Body.SLEEPING)) { n++; break; }
-  }
-  const finais = corpos.map((b) => new Quaternion(b.quaternion.x, b.quaternion.y, b.quaternion.z, b.quaternion.w));
-  // No d4 o vértice de cima nunca fica na vertical (cos ≈ 0,33): só se exige que esteja pousado numa face.
-  const encostado = dados.some((d, i) => topo(solido(d.tipo), finais[i]).alinhamento < (d.tipo === 'd4' ? 0.94 : 0.985));
-  return { fot, n, finais, encostado };
+  const max = FPS * 5, fot = corpos.map(() => new Float32Array((max + ACABAMENTO) * 7));
+  let n = 0, fim: Simulacao | null = null;
+  /**
+   * A física acabou (todos parados, ou ao fim de 5 s). Os dados um pouco inclinados (contra a parede ou
+   * outro dado) rodam até a face de cima, ou o vértice no d4, ficar na vertical e descem até ao chão.
+   */
+  const acabar = (): Simulacao => {
+    const fisica = corpos.map((b) => new Quaternion(b.quaternion.x, b.quaternion.y, b.quaternion.z, b.quaternion.w));
+    const alinh = dados.map((d, i) => topo(solido(d.tipo), fisica[i]));
+    const finais = fisica.map((q, i) => {
+      const sol = solido(dados[i].tipo), t = alinh[i];
+      if (t.alinhamento > 0.9995) return q;
+      const dir = (sol.tipo === 'd4' ? sol.V[t.i].clone().normalize() : sol.F[t.i].n.clone()).applyQuaternion(q);
+      return new Quaternion().setFromUnitVectors(dir, new Vector3(0, 1, 0)).multiply(q);
+    });
+    const precisa = alinh.some((t) => t.alinhamento <= 0.9995);
+    if (precisa) {
+      const de = corpos.map((b) => [b.position.x, b.position.y, b.position.z] as const);
+      // Altura de repouso: o vértice mais baixo do sólido, já rodado, fica no chão.
+      const alturas = finais.map((q, i) => -Math.min(...solido(dados[i].tipo).V.map((v) => v.clone().applyQuaternion(q).y)));
+      const qi = new Quaternion();
+      for (let k = 1; k <= ACABAMENTO; k++) {
+        const e = 1 - Math.pow(1 - k / ACABAMENTO, 3);
+        corpos.forEach((_, i) => {
+          if (alinh[i].alinhamento > 0.9995) { fot[i].copyWithin(n * 7, (n - 1) * 7, n * 7); return; }
+          qi.slerpQuaternions(fisica[i], finais[i], e);
+          fot[i].set([de[i][0], de[i][1] + (alturas[i] - de[i][1]) * e, de[i][2], qi.x, qi.y, qi.z, qi.w], n * 7);
+        });
+        n++;
+      }
+    }
+    const encostado = alinh.some((t) => t.alinhamento < INCLINADO_DEMAIS);
+    return { fot, n, finais, encostado };
+  };
+  return {
+    avancar(ms = Infinity): Simulacao | null {
+      if (fim) return fim;
+      const t0 = Date.now();
+      while (n < max) {
+        world.step(1 / FPS);
+        corpos.forEach((b, i) => fot[i].set([b.position.x, b.position.y, b.position.z, b.quaternion.x, b.quaternion.y, b.quaternion.z, b.quaternion.w], n * 7));
+        n++;
+        if (corpos.every((b) => b.sleepState === Body.SLEEPING)) break;
+        if (Date.now() - t0 >= ms) return null;
+      }
+      fim = acabar();
+      return fim;
+    },
+  };
 }
 
-/** Repete com outra semente se um dado ficar encostado (até 6 vezes); fica a última tentativa. */
-export function simularAteAssentar(dados: Inicio[], limites: { x: number; z: number }) {
-  let sim = simular(dados, limites, 0);
-  for (let t = 1; t < 6 && sim.encostado; t++) sim = simular(dados, limites, t);
+export function simular(dados: Inicio[], limites: { x: number; z: number }, tentativa: number, op?: OpcoesSim): Simulacao {
+  return criarSimulacao(dados, limites, tentativa, op).avancar()!;
+}
+
+/** Só se repete quando um dado ficou de pé; o resto resolve-se com o acabamento. */
+const TENTATIVAS = 3;
+
+/** Repete com outra semente se um dado ficar de pé (até 3 vezes); fica a última tentativa. */
+export function simularAteAssentar(dados: Inicio[], limites: { x: number; z: number }, op?: OpcoesSim) {
+  let sim = simular(dados, limites, 0, op);
+  for (let t = 1; t < TENTATIVAS && sim.encostado; t++) sim = simular(dados, limites, t, op);
+  return sim;
+}
+
+/**
+ * O mesmo que `simularAteAssentar`, mas aos bocados de `fatia` ms, devolvendo o controlo ao ecrã entre eles
+ * (os dados continuam a abanar na mão e os toques respondem). `cancelado()` pára a meio.
+ */
+export async function simularPorPartes(
+  dados: Inicio[], limites: { x: number; z: number },
+  op: OpcoesSim & { fatia?: number; cancelado?: () => boolean } = {},
+): Promise<Simulacao | null> {
+  const pausa = () => new Promise<void>((r) => setTimeout(r, 0));
+  let sim: Simulacao | null = null;
+  for (let t = 0; t < TENTATIVAS && (!sim || sim.encostado); t++) {
+    const s = criarSimulacao(dados, limites, t, op);
+    let fim = s.avancar(op.fatia ?? 8);
+    while (!fim) {
+      await pausa();
+      if (op.cancelado?.()) return null;
+      fim = s.avancar(op.fatia ?? 8);
+    }
+    sim = fim;
+  }
   return sim;
 }

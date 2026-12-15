@@ -6,7 +6,7 @@
 import * as THREE from 'three';
 import type { CorDado } from '@alethea/tokens';
 import { type CorDadoNome, type DadoDef, type Variante, valorDaFace } from '@/lib/dados/mao';
-import { FPS, simularAteAssentar } from '@/lib/dados/simular';
+import { FPS, simularPorPartes } from '@/lib/dados/simular';
 import { aleatorio, elementoDoValor, malhaChanfrada, type Solido, simetria, solido, topo, valorDoElemento } from '@/lib/dados/solidos';
 
 export type EstadoMesa = 'vazio' | 'mao' | 'agarrado' | 'a-espera' | 'a-rolar' | 'resultado';
@@ -37,6 +37,24 @@ const ALTURA_MAO = 3.2;
 const CAMARA = { fov: 30, altura: 16 };
 /** Margem das paredes para dentro da borda visível: com a câmara perto, a perspetiva punha dados fora do feltro. */
 const MARGEM = 1.1;
+/**
+ * Chão que cada dado precisa para assentar deitado (um dado tem ~2 unidades). Com menos, os dados ficam
+ * encostados uns aos outros, nunca param e a simulação repete até ao fim. Num telemóvel isso congelava a app.
+ */
+const AREA_POR_DADO = 16;
+const ALTURA_MAX = 34;
+
+/**
+ * Altura da câmara e meias medidas do chão para n dados: a altura de omissão, ou mais alta (dados mais
+ * pequenos no ecrã) quando a mesa é pequena para eles. As paredes ficam na borda visível, menos a margem.
+ */
+export function mesaParaDados(n: number, aspeto: number) {
+  const tg = Math.tan(THREE.MathUtils.degToRad(CAMARA.fov / 2));
+  const medir = (h: number) => ({ altura: h, x: Math.max(1.5, h * tg * aspeto - MARGEM), z: Math.max(1.5, h * tg - MARGEM) });
+  let m = medir(CAMARA.altura);
+  while (m.altura < ALTURA_MAX && 4 * m.x * m.z < n * AREA_POR_DADO) m = medir(m.altura + 0.5);
+  return m;
+}
 
 type Dado = DadoDef & {
   s: Solido;
@@ -111,17 +129,23 @@ export function criarMotor(o: OpcoesMotor) {
 
   const mudar = (e: EstadoMesa) => { estado = e; o.aoEstado(e); };
 
+  /** Afasta ou aproxima a câmara para n dados, e as paredes acompanham a borda visível. */
+  function enquadrar(n: number) {
+    const m0 = mesaParaDados(n, camera.aspect);
+    camera.position.y = m0.altura;
+    camera.updateProjectionMatrix();
+    limites = { x: m0.x, z: m0.z };
+    chao.scale.set(limites.x * 2 + 6, limites.z * 2 + 6, 1);
+    const m = Math.max(limites.x, limites.z) + 3;
+    Object.assign(sol.shadow.camera, { left: -m, right: m, top: m, bottom: -m, near: 1, far: 70 });
+    sol.shadow.camera.updateProjectionMatrix();
+  }
+
   function redimensionar(l: number, a: number) {
     largura = Math.max(1, l); altura = Math.max(1, a);
     renderer.setSize(largura, altura, false);
     camera.aspect = largura / altura;
-    camera.updateProjectionMatrix();
-    const meiaZ = CAMARA.altura * Math.tan(THREE.MathUtils.degToRad(CAMARA.fov / 2));
-    limites = { x: Math.max(1.5, meiaZ * camera.aspect - MARGEM), z: Math.max(1.5, meiaZ - MARGEM) };
-    chao.scale.set(limites.x * 2 + 6, limites.z * 2 + 6, 1);
-    const m = Math.max(limites.x, limites.z) + 3;
-    Object.assign(sol.shadow.camera, { left: -m, right: m, top: m, bottom: -m, near: 1, far: 60 });
-    sol.shadow.camera.updateProjectionMatrix();
+    enquadrar(dados.length);
     if (estado === 'mao') arrumarMao(false);
     desenhar();
   }
@@ -186,6 +210,7 @@ export function criarMotor(o: OpcoesMotor) {
     });
     resto.forEach(tirar);
     dados = novos;
+    enquadrar(dados.length);
     mudar(dados.length ? 'mao' : 'vazio');
     arrumarMao(true);
   }
@@ -247,6 +272,8 @@ export function criarMotor(o: OpcoesMotor) {
       return Object.assign(d, { valor: def.valor, descartado: def.descartado });
     });
     resto.forEach(tirar);
+    // O servidor pode devolver mais dados do que a mão mostrava (d100 em dezenas e unidades, por exemplo).
+    enquadrar(dados.length);
 
     const elemento = (d: Dado) => elementoDoValor(d.s, valorDaFace(d.variante, d.valor ?? 1));
     if (o.reduzirMovimento()) {
@@ -265,16 +292,20 @@ export function criarMotor(o: OpcoesMotor) {
       return;
     }
 
-    const sim = simularAteAssentar(dados.map((d) => ({
+    // A física corre aos bocados: entretanto os dados continuam a abanar na mão e o ecrã responde.
+    const lancados = dados;
+    void simularPorPartes(lancados.map((d) => ({
       tipo: d.tipo, p: d.mesh.position.clone().setY(Math.max(d.mesh.position.y, ALTURA_MAO)), q: d.mesh.quaternion.clone(), v,
-    })), limites);
-    dados.forEach((d, i) => {
-      d.offset = simetria(d.s, elemento(d), topo(d.s, sim.finais[i]).i);
-      d.fot = sim.fot[i];
+    })), limites, { fatia: 8, cancelado: () => destruido || dados !== lancados }).then((sim) => {
+      if (!sim || destruido || dados !== lancados) return;
+      lancados.forEach((d, i) => {
+        d.offset = simetria(d.s, elemento(d), topo(d.s, sim.finais[i]).i);
+        d.fot = sim.fot[i];
+      });
+      mudar('a-rolar');
+      animacao = { tipo: 'rolar', t0: agora(), n: sim.n };
+      ciclo();
     });
-    mudar('a-rolar');
-    animacao = { tipo: 'rolar', t0: agora(), n: sim.n };
-    ciclo();
   }
 
   // --- Ciclo de desenho: só corre quando há movimento ---

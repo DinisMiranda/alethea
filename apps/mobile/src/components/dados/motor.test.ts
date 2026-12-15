@@ -1,7 +1,9 @@
 import * as THREE from 'three';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { DadoDef } from '@/lib/dados/mao';
-import { criarMotor, type EstadoMesa } from './motor';
+import type { DadoDef, TipoDado } from '@/lib/dados/mao';
+import { simularAteAssentar } from '@/lib/dados/simular';
+import { solido, topo } from '@/lib/dados/solidos';
+import { criarMotor, mesaParaDados, type EstadoMesa } from './motor';
 
 // Sem GL: um renderer que não desenha nada. O motor só precisa destes métodos.
 const rendererFalso = () => ({
@@ -79,5 +81,31 @@ describe('motor da mesa', () => {
     expect(t.estados.length).toBe(antes);
     expect(t.assentou).not.toHaveBeenCalled();
     expect(t.motor.lancar()).toBe(false);
+  });
+});
+
+describe('mesa para muitos dados', () => {
+  it('com poucos dados a câmara fica onde estava; com muitos afasta-se', () => {
+    expect(mesaParaDados(1, 1).altura).toBe(16);
+    expect(mesaParaDados(12, 1).altura).toBeGreaterThan(16);
+    expect(mesaParaDados(12, 2).altura).toBeLessThanOrEqual(mesaParaDados(12, 1).altura);
+  });
+
+  // Mesa quase quadrada, como no telemóvel: antes disto, 12 dados quase nunca assentavam, a simulação
+  // repetia-se seis vezes inteira e a app congelava.
+  it.each([9, 12])('no telemóvel, %i dados acabam deitados, com a face de cima na vertical', (n) => {
+    const { x, z } = mesaParaDados(n, 1);
+    const tipos: TipoDado[] = ['d20', 'd6', 'd8', 'd10', 'd12', 'd4'];
+    let assentou = 0;
+    for (let k = 0; k < 10; k++) {
+      const dados = Array.from({ length: n }, (_, i) => ({
+        tipo: tipos[i % 6], q: new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), k + i),
+        p: new THREE.Vector3(((i % 4) - 1.5) * 1.9, 3.2 + Math.floor(i / 4) * 0.6, z - 2.6 + Math.floor(i / 4) * 0.5), v: { x: 2, y: -2, z: -22 },
+      }));
+      const sim = simularAteAssentar(dados, { x, z });
+      if (!sim.encostado) assentou++;
+      dados.forEach((d, i) => expect(topo(solido(d.tipo), sim.finais[i]).alinhamento).toBeGreaterThan(0.999));
+    }
+    expect(assentou).toBeGreaterThanOrEqual(9);
   });
 });

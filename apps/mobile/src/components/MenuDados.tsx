@@ -75,10 +75,14 @@ export function MenuDados() {
           <View pointerEvents="box-none" style={{ flex: 1, alignSelf: 'stretch', justifyContent: compacto ? 'flex-end' : 'center', alignItems: 'center' }}>
             <View pointerEvents="box-none" style={{ width: raio * 2 + 100, height: raio + 130, alignItems: 'center', justifyContent: 'flex-end' }}>
               {posicoes.map((pos, i) => (
-                <Animated.View key={ARCO[i]} entering={reduzir ? undefined : ZoomIn.delay(i * 40).duration(duration.base)}
+                // A posição fica numa View normal: no telemóvel, a animação de entrada do Reanimated
+                // substitui o transform do próprio Animated.View, e os dados ficavam todos no mesmo sítio.
+                <View key={ARCO[i]} pointerEvents="box-none"
                   style={{ position: 'absolute', bottom: 40, transform: [{ translateX: pos.x }, { translateY: pos.y }] }}>
-                  <DadoBotao lados={ARCO[i]} destaque={ARCO[i] === 20} onPress={() => lancarDado(ARCO[i])} />
-                </Animated.View>
+                  <Animated.View entering={reduzir ? undefined : ZoomIn.delay(i * 40).duration(duration.base)}>
+                    <DadoBotao lados={ARCO[i]} destaque={ARCO[i] === 20} onPress={() => lancarDado(ARCO[i])} />
+                  </Animated.View>
+                </View>
               ))}
               <Animated.View entering={reduzir ? undefined : FadeIn.duration(duration.base)}
                 style={{ width: 92, height: 92, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.borda.marca, alignItems: 'center', justifyContent: 'center' }}>
