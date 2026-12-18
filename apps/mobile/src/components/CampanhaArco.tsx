@@ -1,39 +1,65 @@
+import { useId } from 'react';
 import { Image, Pressable, View } from 'react-native';
-import { fonts, spacing } from '@alethea/tokens';
+import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
+import { fonts } from '@alethea/tokens';
 import { fonteImagem } from '@/lib/imagem';
 import { useTheme } from '@/theme';
 import { Estrela } from './ArcCard';
 import { Text } from './ui';
 
-type Props = { nome: string; sistema?: string; capaUrl?: string | null; largura?: number; onPress?: () => void };
+type Props = {
+  nome: string;
+  sistema?: string;
+  capaUrl?: string | null;
+  largura?: number;
+  onPress?: () => void;
+  /** Rótulo do leitor de ecrã, quando o toque faz outra coisa (num carrossel, trazer o arco para o centro). */
+  accessibilityHint?: string;
+};
 
 /**
- * Cartão de campanha da Home (Drafts3): arco largo deitado (289×165), com a capa,
- * o nome por baixo e um ornamento (estrela entre dois pontos).
+ * Cartão de campanha da Home (Drafts3, HOME 895:3233): arco de topo arredondado (289×165) com moldura dupla,
+ * a capa a escurecer para baixo, o nome por cima da capa e, pousado na borda de baixo, uma estrela entre dois pontos.
  */
-export function CampanhaArco({ nome, sistema, capaUrl, largura = 289, onPress }: Props) {
+export function CampanhaArco({ nome, sistema, capaUrl, largura = 289, onPress, accessibilityHint }: Props) {
   const { colors } = useTheme();
+  const id = useId().replace(/:/g, '');
   const altura = Math.round(largura * (165 / 289));
+  // Proporções do Figma: a moldura ocupa 90 % da altura e o topo tem um raio de ~36 % da largura.
+  const alturaMoldura = Math.round(altura * 0.9);
+  const raio = Math.round(largura * 0.36);
   const fonte = fonteImagem(capaUrl);
-  const arco = { borderTopLeftRadius: largura / 2, borderTopRightRadius: largura / 2, borderBottomLeftRadius: 8, borderBottomRightRadius: 8 };
-  const dentro = { ...arco, borderTopLeftRadius: (largura - 10) / 2, borderTopRightRadius: (largura - 10) / 2, borderBottomLeftRadius: 5, borderBottomRightRadius: 5 };
+  const estrela = Math.round(largura * 0.12), ponto = Math.max(5, Math.round(largura * 0.029));
+
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={sistema ? `${nome}, ${sistema}` : nome} onPress={onPress} disabled={!onPress}
-      style={({ pressed }) => ({ width: largura, alignItems: 'center', gap: spacing.xs, opacity: pressed ? 0.85 : 1 })}>
-      <View style={[{ width: largura, height: altura, borderWidth: 1.5, borderColor: colors.borda.marca, padding: 5 }, arco]}>
-        <View style={[{ flex: 1, overflow: 'hidden', backgroundColor: colors.superficie.campo, alignItems: 'center', justifyContent: 'center' }, dentro]}>
-          {fonte ? (
-            <Image source={fonte} accessibilityIgnoresInvertColors style={{ width: '100%', height: '100%' }} resizeMode="cover" />
-          ) : (
-            <Text style={{ fontFamily: fonts.gotica, fontSize: Math.round(altura * 0.4), marginTop: altura * 0.15 }} tone="marca">{nome.charAt(0)}</Text>
-          )}
+    <Pressable accessibilityRole="button" accessibilityLabel={sistema ? `${nome}, ${sistema}` : nome} accessibilityHint={accessibilityHint}
+      onPress={onPress} disabled={!onPress}
+      style={({ pressed }) => ({ width: largura, height: altura, opacity: pressed ? 0.85 : 1 })}>
+      <View style={{ height: alturaMoldura, borderWidth: 1.5, borderColor: colors.borda.marca, borderTopLeftRadius: raio, borderTopRightRadius: raio, padding: 3 }}>
+        <View style={{ flex: 1, overflow: 'hidden', borderWidth: 1, borderColor: colors.borda.marca, borderTopLeftRadius: raio - 4, borderTopRightRadius: raio - 4, backgroundColor: colors.superficie.campo, justifyContent: 'flex-end', alignItems: 'center' }}>
+          {fonte ? <Image source={fonte} accessibilityIgnoresInvertColors style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} resizeMode="cover" /> : null}
+          {/* A capa escurece para baixo, para o nome se ler sobre qualquer imagem. */}
+          <Svg width="100%" height="70%" style={{ position: 'absolute', left: 0, right: 0, bottom: 0 }}>
+            <Defs>
+              <LinearGradient id={`${id}c`} x1="0" y1="0" x2="0" y2="1">
+                <Stop offset="0" stopColor={colors.fixa.preto} stopOpacity={0} />
+                <Stop offset="1" stopColor={colors.fixa.preto} stopOpacity={0.85} />
+              </LinearGradient>
+            </Defs>
+            <Rect width="100%" height="100%" fill={`url(#${id}c)`} />
+          </Svg>
+          <Text variant="corpo/l" align="center" numberOfLines={1}
+            style={{ fontFamily: fonts.textoMedium, maxWidth: largura - 40, marginBottom: Math.round(estrela * 0.55), color: colors.fixa.branco }}>
+            {nome}
+          </Text>
         </View>
       </View>
-      <Text variant="corpo/l" align="center" numberOfLines={1} style={{ fontFamily: fonts.textoSemiBold, maxWidth: largura }}>{nome}</Text>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.xs }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-        <View style={{ width: 4, height: 4, borderRadius: 2, backgroundColor: colors.borda.marca }} />
-        <Estrela size={14} color={colors.borda.marca} />
-        <View style={{ width: 4, height: 4, borderRadius: 2, backgroundColor: colors.borda.marca }} />
+      {/* Ornamento pousado na borda de baixo da moldura. */}
+      <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
+        style={{ position: 'absolute', left: 0, right: 0, top: alturaMoldura - estrela / 2, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: Math.round(estrela * 0.2) }}>
+        <View style={{ width: ponto, height: ponto, borderRadius: ponto / 2, backgroundColor: colors.borda.marca }} />
+        <Estrela size={estrela} color={colors.borda.marca} />
+        <View style={{ width: ponto, height: ponto, borderRadius: ponto / 2, backgroundColor: colors.borda.marca }} />
       </View>
     </Pressable>
   );

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { indiceDe } from './rolagem';
+import { indiceAtivo, indiceDe } from './rolagem';
 
 describe('indiceDe', () => {
   it('arredonda para a página mais próxima', () => {
@@ -11,5 +11,17 @@ describe('indiceDe', () => {
     expect(indiceDe(-40, 300, 3)).toBe(0);
     expect(indiceDe(5000, 300, 3)).toBe(2);
     expect(indiceDe(100, 0, 3)).toBe(0);
+  });
+});
+
+describe('indiceAtivo', () => {
+  it('fica dentro da lista quando ela encolhe', () => {
+    expect(indiceAtivo(2, 2)).toBe(1);
+    expect(indiceAtivo(5, 1)).toBe(0);
+    expect(indiceAtivo(1, 3)).toBe(1);
+  });
+  it('sem cartões ou com índice negativo dá 0', () => {
+    expect(indiceAtivo(3, 0)).toBe(0);
+    expect(indiceAtivo(-1, 3)).toBe(0);
   });
 });

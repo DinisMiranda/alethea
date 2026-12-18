@@ -1,121 +1,153 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { ActivityIndicator, FlatList, Pressable, View } from 'react-native';
 import { router } from 'expo-router';
-import { Bell, Plus } from 'lucide-react-native';
-import { fonts, radius, spacing } from '@alethea/tokens';
+import Svg, { Defs, Ellipse, RadialGradient, Stop } from 'react-native-svg';
+import { spacing } from '@alethea/tokens';
+import { LARGURA_RAIL } from '@/lib/layout';
 import { ArcCard } from '@/components/ArcCard';
+import { BordasDesvanecidas } from '@/components/BordasDesvanecidas';
 import { CampanhaArco } from '@/components/CampanhaArco';
 import { Carrossel } from '@/components/Carrossel';
-import { NotaCard } from '@/components/NotaCard';
-import { Divisor, IconButton, LogoHorizontal, Screen, Text } from '@/components/ui';
-import { notaDaUltimaSessao, porLer } from '@/lib/home';
-import { useCampaigns, useCharacters, useNotes, useNotifications } from '@/lib/queries';
+import { NotaSessaoCard } from '@/components/NotaSessaoCard';
+import { Divisor, LogoHorizontal, Screen, Text } from '@/components/ui';
+import { notasPorCampanha } from '@/lib/home';
+import { useCampaigns, useCharacters, useNotes } from '@/lib/queries';
 import { useLayout } from '@/lib/useLayout';
 import { useTheme } from '@/theme';
 
-/** Título de bloco com ação opcional à direita ("Ver todos"). */
-function Bloco({ titulo, acao, children }: { titulo: string; acao?: { label: string; onPress: () => void }; children: ReactNode }) {
-  return (
-    <View style={{ gap: spacing.m }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', minHeight: 44 }}>
-        <Text variant="titulo/l" align="center" accessibilityRole="header">{titulo}</Text>
-        {acao ? (
-          <Pressable accessibilityRole="link" onPress={acao.onPress} hitSlop={8} style={{ position: 'absolute', right: 0, minHeight: 44, justifyContent: 'center' }}>
-            <Text variant="corpo/s" tone="marca" style={{ fontFamily: fonts.textoSemiBold }}>{acao.label}</Text>
-          </Pressable>
-        ) : null}
-      </View>
-      {children}
-    </View>
-  );
-}
+const CENTRAR = 'Toca para pôr ao centro';
+
+/** No telemóvel os carrosséis vão até às bordas do ecrã (por baixo do padding do Screen); nas colunas do PC ficam dentro. */
+const Sangrado = ({ children, ativo }: { children: ReactNode; ativo: boolean }) => (
+  <View style={{ marginHorizontal: ativo ? -spacing.margemLateral : 0 }}>{children}</View>
+);
+
+const Titulo = ({ children }: { children: string }) => (
+  <Text variant="titulo/m" align="center" accessibilityRole="header">{children}</Text>
+);
 
 const Vazio = ({ children }: { children: string }) => <Text variant="corpo/s" tone="secundario" align="center">{children}</Text>;
 
-/** Botão "Nova personagem" no fim da fila de arcos. */
-function NovaPersonagem({ largura }: { largura: number }) {
-  const { colors } = useTheme();
+/** Link em maiúsculas por baixo da fila de personagens. */
+function Ligacao({ label, onPress }: { label: string; onPress: () => void }) {
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel="Nova personagem" onPress={() => router.push('/personagens/nova')}
-      style={({ pressed }) => ({ width: largura, alignItems: 'center', gap: spacing.xs, opacity: pressed ? 0.8 : 1 })}>
-      <View style={{ width: largura, height: Math.round(largura / 0.78), borderTopLeftRadius: largura / 2, borderTopRightRadius: largura / 2, borderWidth: 1.5, borderStyle: 'dashed', borderColor: colors.borda.marca, alignItems: 'center', justifyContent: 'center' }}>
-        <Plus size={28} color={colors.icone.marca} />
-      </View>
-      <Text variant="corpo/s" tone="marca" style={{ fontFamily: fonts.textoSemiBold }}>Nova</Text>
+    <Pressable accessibilityRole="link" onPress={onPress} hitSlop={8} style={({ pressed }) => ({ minHeight: 44, justifyContent: 'center', opacity: pressed ? 0.7 : 1 })}>
+      <Text variant="rotulo" tone="marca">{label}</Text>
     </Pressable>
   );
 }
 
-/** HOME (Drafts3, variante D): campanhas em arco largo, a nota da última sessão e as personagens. */
+/** Brilho dourado no topo do ecrã (o fundo do Drafts3). */
+function Brilho({ largura }: { largura: number }) {
+  const { colors } = useTheme();
+  return (
+    <Svg pointerEvents="none" width={largura} height={230} style={{ position: 'absolute', top: 0, left: -spacing.margemLateral }}>
+      <Defs>
+        <RadialGradient id="brilhoHome" cx="50%" cy="0%" rx="50%" ry="100%">
+          <Stop offset="0" stopColor={colors.borda.marca} stopOpacity={0.16} />
+          <Stop offset="1" stopColor={colors.borda.marca} stopOpacity={0} />
+        </RadialGradient>
+      </Defs>
+      <Ellipse cx={largura / 2} cy={0} rx={largura / 2} ry={230} fill="url(#brilhoHome)" />
+    </Svg>
+  );
+}
+
+/** HOME (Drafts3, 895:3233): campanhas em arco com a última nota de cada uma por baixo, e as personagens. */
 export default function Inicio() {
   const { colors } = useTheme();
-  const { classe, width } = useLayout();
+  const { classe, width, rail } = useLayout();
   const campanhas = useCampaigns();
   const personagens = useCharacters();
   const notas = useNotes();
-  const avisos = useNotifications();
-  const nota = notaDaUltimaSessao(notas.data);
-  const nomeCampanha = (id: string | null) => campanhas.data?.find((c) => c.id === id)?.name;
-  const naoLidos = porLer(avisos.data);
+  const ultimas = notasPorCampanha(notas.data);
+  // A campanha ao centro guarda-se pelo id: se a lista mudar (entrar ou sair de uma), não salta para outra.
+  const [ativaId, setAtivaId] = useState<string | null>(null);
+  const ativa = Math.max(0, campanhas.data?.findIndex((c) => c.id === ativaId) ?? 0);
+  const setAtiva = (i: number) => setAtivaId(campanhas.data?.[i]?.id ?? null);
   const largo = classe === 'largo';
-  const larguraArco = Math.min(289, (largo ? width / 2 : width) - spacing.l * 2 - 40);
+  // No telemóvel de 402 px o arco tem 289 (o do Figma), e os vizinhos espreitam ~46 px de cada lado.
+  const coluna = largo ? width / 2 : width;
+  const larguraArco = Math.min(289, Math.round(coluna * 0.72));
+  const larguraNota = Math.round(larguraArco * (284 / 289));
 
   const blocoCampanhas = (
-    <Bloco titulo="Campanhas" acao={{ label: 'Ver todas', onPress: () => router.navigate('/campanhas') }}>
+    <View style={{ gap: spacing.s }}>
+      <Titulo>Campanhas</Titulo>
       {campanhas.isLoading ? <ActivityIndicator color={colors.icone.marca} /> : campanhas.data?.length ? (
-        <Carrossel label="As tuas campanhas" dados={campanhas.data} largura={larguraArco} chave={(c) => c.id}
-          render={(c) => <CampanhaArco nome={c.name} sistema={c.system} capaUrl={c.coverUrl} largura={larguraArco} onPress={() => router.navigate(`/campanhas/${c.id}`)} />} />
+        <Sangrado ativo={!largo}>
+          <View style={{ gap: spacing.s }}>
+            <Carrossel label="As tuas campanhas" dados={campanhas.data} largura={larguraArco} espaco={spacing.s} chave={(c) => c.id}
+              indice={ativa} aoMudar={setAtiva}
+              render={(c, { ativo, centrar }) => (
+                <CampanhaArco nome={c.name} sistema={c.system} capaUrl={c.coverUrl} largura={larguraArco}
+                  accessibilityHint={ativo ? undefined : CENTRAR}
+                  onPress={ativo ? () => router.navigate(`/campanhas/${c.id}`) : centrar} />
+              )} />
+            <Carrossel label="Notas da última sessão de cada campanha" dados={campanhas.data} largura={larguraNota} espaco={spacing.l} chave={(c) => c.id}
+              indice={ativa} aoMudar={setAtiva}
+              render={(c, { ativo, centrar }) => {
+                const nota = ultimas.get(c.id) ?? null;
+                const abrir = () => router.push(nota ? `/notas/${nota.id}` : `/notas/nova?campanha=${c.id}`);
+                return <NotaSessaoCard nota={nota} campanha={c.name} largura={larguraNota} onPress={ativo ? abrir : centrar} accessibilityHint={ativo ? undefined : CENTRAR} />;
+              }} />
+          </View>
+        </Sangrado>
       ) : (
         <Vazio>{campanhas.isError ? 'Não foi possível carregar as campanhas.' : 'Ainda não estás em nenhuma campanha.'}</Vazio>
       )}
-    </Bloco>
+    </View>
   );
 
-  const blocoNota = nota ? (
-    <Bloco titulo="Última sessão">
-      <NotaCard nota={nota} campanha={nomeCampanha(nota.campaignId)} linhas={3} />
-    </Bloco>
-  ) : null;
-
   const blocoPersonagens = (
-    <Bloco titulo="Personagens" acao={{ label: 'Ver todos', onPress: () => router.navigate('/personagens') }}>
+    <View style={{ gap: spacing.xs }}>
+      <Titulo>Personagens</Titulo>
       {personagens.isLoading ? <ActivityIndicator color={colors.icone.marca} /> : personagens.isError ? (
         <Vazio>Não foi possível carregar as personagens.</Vazio>
+      ) : personagens.data?.length ? (
+        <Sangrado ativo={!largo}>
+          <View>
+            <FlatList
+              horizontal
+              accessibilityLabel="As tuas personagens"
+              data={personagens.data}
+              keyExtractor={(c) => c.id}
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={{ gap: spacing.l, paddingHorizontal: spacing.l }}
+              renderItem={({ item }) => (
+                <ArcCard title={item.name} imageUrl={item.avatarUrl} width={110} star showName={false} onPress={() => router.navigate(`/personagens/${item.id}`)} />
+              )}
+            />
+            <BordasDesvanecidas largura={spacing.l} />
+          </View>
+        </Sangrado>
       ) : (
-        <FlatList
-          horizontal
-          data={personagens.data ?? []}
-          keyExtractor={(c) => c.id}
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={{ gap: spacing.m, paddingHorizontal: spacing.xs }}
-          renderItem={({ item }) => <ArcCard title={item.name} imageUrl={item.avatarUrl} width={110} onPress={() => router.navigate(`/personagens/${item.id}`)} />}
-          ListFooterComponent={<NovaPersonagem largura={110} />}
-        />
+        <Vazio>Ainda não tens personagens.</Vazio>
       )}
-    </Bloco>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginHorizontal: largo ? 0 : spacing.l - spacing.margemLateral }}>
+        <Ligacao label="Nova personagem" onPress={() => router.push('/personagens/nova')} />
+        <Ligacao label="Ver todos" onPress={() => router.navigate('/personagens')} />
+      </View>
+    </View>
   );
 
   return (
     <Screen scroll largura="total">
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', marginTop: spacing.l, minHeight: 44 }}>
-        <LogoHorizontal height={28} />
-        <View style={{ position: 'absolute', right: 0 }}>
-          <IconButton Icon={Bell} label={naoLidos ? `Avisos, ${naoLidos} por ler` : 'Avisos'} onPress={() => router.navigate('/perfil/avisos')} />
-          {naoLidos ? <View pointerEvents="none" style={{ position: 'absolute', top: 6, right: 6, width: 10, height: 10, borderRadius: radius.pill, backgroundColor: colors.superficie.destaque }} /> : null}
-        </View>
+      <Brilho largura={width - (rail ? LARGURA_RAIL : 0)} />
+      <View style={{ alignItems: 'center', marginTop: spacing.l }}>
+        <LogoHorizontal height={32} />
       </View>
 
       {largo ? (
-        // PC e iPad em paisagem: duas colunas, campanhas à esquerda; nota e personagens à direita.
+        // PC e iPad em paisagem: duas colunas, as campanhas e as notas à esquerda, as personagens à direita.
         <View style={{ flexDirection: 'row', gap: spacing.xl, marginTop: spacing.xl, alignItems: 'flex-start' }}>
           <View style={{ flex: 1, overflow: 'hidden' }}>{blocoCampanhas}</View>
-          <View style={{ flex: 1, gap: spacing.xl }}>{blocoNota}{blocoPersonagens}</View>
+          <View style={{ flex: 1, overflow: 'hidden' }}>{blocoPersonagens}</View>
         </View>
       ) : (
-        <View style={{ gap: spacing.l, marginTop: spacing.l }}>
+        <View style={{ gap: spacing.xs, marginTop: spacing.l }}>
           {blocoCampanhas}
-          <View style={{ alignItems: 'center' }}><Divisor /></View>
-          {blocoNota}
+          <View style={{ alignItems: 'center', marginTop: spacing.xs }}><Divisor /></View>
           {blocoPersonagens}
         </View>
       )}

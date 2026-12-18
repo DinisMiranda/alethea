@@ -2,8 +2,10 @@ import { Pressable, ScrollView, View } from 'react-native';
 import { CalendarDays, Dices, Pencil, User, Users, type LucideIcon } from 'lucide-react-native';
 import type { BottomTabBarProps } from 'expo-router/js-tabs';
 import { radius, spacing } from '@alethea/tokens';
+import { porLer } from '@/lib/home';
 import { LARGURA_RAIL } from '@/lib/layout';
 import { useMesa } from '@/lib/mesa';
+import { useNotifications } from '@/lib/queries';
 import { useLayout } from '@/lib/useLayout';
 import { useTheme } from '@/theme';
 import { D20Icon } from './D20Icon';
@@ -19,13 +21,15 @@ const ITEMS: Record<string, { label: string; Icon: LucideIcon }> = {
 };
 
 /** Círculo dourado com rótulo: um destino da barra. O anel marca o ativo. */
-function Item({ label, Icon, active, onPress, role = 'tab' }: { label: string; Icon: LucideIcon; active: boolean; onPress: () => void; role?: 'tab' | 'button' }) {
+function Item({ label, Icon, active, onPress, role = 'tab', aviso = 0 }: { label: string; Icon: LucideIcon; active: boolean; onPress: () => void; role?: 'tab' | 'button'; aviso?: number }) {
   const { colors } = useTheme();
   return (
-    <Pressable accessibilityRole={role} accessibilityLabel={label} accessibilityState={role === 'tab' ? { selected: active } : undefined} onPress={onPress}
+    <Pressable accessibilityRole={role} accessibilityLabel={aviso ? `${label}, ${aviso} ${aviso === 1 ? 'aviso' : 'avisos'} por ler` : label} accessibilityState={role === 'tab' ? { selected: active } : undefined} onPress={onPress}
       style={({ pressed }) => ({ width: 72, alignItems: 'center', gap: spacing.xxs, opacity: pressed ? 0.8 : 1 })}>
       <View style={{ width: 44, height: 44, borderRadius: radius.pill, backgroundColor: colors.superficie.marca, alignItems: 'center', justifyContent: 'center', borderWidth: active ? 2 : 0, borderColor: colors.texto.principal }}>
         <Icon size={20} color={colors.icone.sobreMarca} strokeWidth={1.8} />
+        {/* Avisos por ler: um ponto azul no Perfil (o sino saiu da Home). */}
+        {aviso ? <View pointerEvents="none" style={{ position: 'absolute', top: 1, right: 1, width: 10, height: 10, borderRadius: radius.pill, backgroundColor: colors.superficie.destaque, borderWidth: 1.5, borderColor: colors.superficie.fundo }} /> : null}
       </View>
       <Text variant="navegacao" numberOfLines={1}>{label}</Text>
     </Pressable>
@@ -66,7 +70,8 @@ export function NavBar({ state, navigateToTab, insets }: BottomTabBarProps) {
     const route = state.routes.find((r) => r.name === name);
     if (route) navigateToTab(route.key);
   };
-  const item = (name: string) => <Item key={name} {...ITEMS[name]} active={current === name} onPress={() => ir(name)} />;
+  const avisos = porLer(useNotifications().data);
+  const item = (name: string) => <Item key={name} {...ITEMS[name]} active={current === name} onPress={() => ir(name)} aviso={name === 'perfil' ? avisos : 0} />;
 
   if (rail) {
     return (
