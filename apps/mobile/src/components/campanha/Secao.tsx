@@ -7,14 +7,19 @@ import type { Referencia } from '@/lib/sistemas';
 import { useTheme } from '@/theme';
 
 /** Título de secção da página da campanha: nome gótico, contagem à direita e filete dourado (a "rubrica"). */
-export function Secao({ titulo, contagem, children, onLayout }: PropsWithChildren<{ titulo: string; contagem?: string; onLayout?: (y: number) => void }>) {
+export function Secao({ titulo, contagem, acao, children, onLayout }: PropsWithChildren<{ titulo: string; contagem?: string; acao?: { label: string; accessibilityLabel?: string; onPress: () => void }; onLayout?: (y: number) => void }>) {
   const { colors } = useTheme();
   return (
     <View style={{ gap: spacing.xs }} onLayout={onLayout ? (e) => onLayout(e.nativeEvent.layout.y) : undefined}>
       <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', paddingBottom: spacing.xxs,
         borderBottomWidth: 1, borderBottomColor: colors.borda.marca }}>
         <Text variant="nome/s" accessibilityRole="header">{titulo}</Text>
-        {contagem ? <Rotulo accessibilityRole="text">{contagem}</Rotulo> : null}
+        {acao ? (
+          <Pressable accessibilityRole="button" accessibilityLabel={acao.accessibilityLabel ?? acao.label} onPress={acao.onPress} hitSlop={8}
+            style={{ minHeight: 44, justifyContent: 'flex-end', paddingBottom: 2 }}>
+            <Text variant="corpo/s" tone="marca" style={{ fontFamily: fonts.textoSemiBold }}>{acao.label}</Text>
+          </Pressable>
+        ) : contagem ? <Rotulo accessibilityRole="text">{contagem}</Rotulo> : null}
       </View>
       {children}
     </View>

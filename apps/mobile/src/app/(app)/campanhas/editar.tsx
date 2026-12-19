@@ -10,7 +10,7 @@ import { Button, Header, ListRow, Rotulo, Screen, Segmented, Sheet, Text, TextFi
 import { erroDe } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { keys, useCampaign, useEditarCampanha, useEliminarCampanha, useRemoverMembro } from '@/lib/queries';
-import { ESTADO_CAMPANHA } from '@/lib/sistemas';
+import { catalogoDe, ESTADO_CAMPANHA, sistemaDe } from '@/lib/sistemas';
 import type { Campaign, CampaignDetail, Member } from '@/lib/types';
 import { useTheme } from '@/theme';
 
@@ -52,6 +52,8 @@ function Formulario({ c }: { c: CampaignDetail }) {
   const apagar = useEliminarCampanha(c.id);
   const qc = useQueryClient();
 
+  const base = catalogoDe(sistemaDe(c.system));
+  const temCatalogo = base.atributos.length > 0 || base.pericias.length > 0;
   const jogadores = c.members.filter((m) => m.userId !== me?.id && m.role !== 'mestre');
   const mudou = nome.trim() !== c.name || descricao.trim() !== (c.description ?? '') || capa !== (c.coverUrl ?? null) || estado !== c.status;
   const guardar = () => editar.mutate(
@@ -81,6 +83,11 @@ function Formulario({ c }: { c: CampaignDetail }) {
           <Rotulo>Sistema</Rotulo>
           <Text variant="corpo/m">{c.system}</Text>
           <Text variant="corpo/s" tone="secundario">O sistema escolhe-se ao criar a campanha: as fichas dos jogadores dependem dele.</Text>
+          {temCatalogo ? (
+            <ListRow title="Conteúdo do sistema" subtitle="Perícias, origens, recursos e guia desta mesa" meta={c.personalizada ? 'Personalizado' : 'Do livro'}
+              metaTone={c.personalizada ? 'marca' : 'secundario'} revisto={!!c.personalizada} chevron
+              onPress={() => router.push({ pathname: '/campanhas/personalizar', params: { id: c.id } })} />
+          ) : null}
         </View>
 
         <View style={{ gap: spacing.xxs }}>

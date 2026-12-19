@@ -4,10 +4,10 @@ import { EscolherArte } from '@/components/EscolherArte';
 import { Pressable, ScrollView, View } from 'react-native';
 import { router } from 'expo-router';
 import { fonts, radius, spacing } from '@alethea/tokens';
-import { Button, Header, ListRow, Radio, Rotulo, Screen, Text, TextField } from '@/components/ui';
+import { Button, Header, Interruptor, ListRow, Radio, Rotulo, Screen, Text, TextField } from '@/components/ui';
 import { api, erroDe } from '@/lib/api';
 import { useApiMutation } from '@/lib/queries';
-import { SISTEMAS } from '@/lib/sistemas';
+import { catalogoDe, SISTEMAS, sistemaDe } from '@/lib/sistemas';
 import type { Campaign, HouseRule } from '@/lib/types';
 import { useTheme } from '@/theme';
 
@@ -29,6 +29,9 @@ export default function CriarCampanha() {
   const [novaRegra, setNovaRegra] = useState('');
   const [capa, setCapa] = useState<string | null>(null);
   const [escolher, setEscolher] = useState(false);
+  const [personalizar, setPersonalizar] = useState(false);
+  const base = catalogoDe(sistemaDe(sistema));
+  const temCatalogo = base.atributos.length > 0 || base.pericias.length > 0;
 
   const criar = useApiMutation(
     (body: { name: string; system: string; description?: string; coverUrl?: string; houseRules: HouseRule[] }) => api<Campaign>('/campaigns', { method: 'POST', json: body }),
@@ -46,7 +49,12 @@ export default function CriarCampanha() {
     if (passo === 1) return setPasso(2);
     criar.mutate(
       { name: nome.trim(), system: sistema, description: descricao.trim() || undefined, coverUrl: capa ?? undefined, houseRules: regras.map(({ texto, ativa }) => ({ texto, ativa })) },
-      { onSuccess: (c) => router.replace({ pathname: '/campanhas/[id]', params: { id: c.id, novo: '1' } }) },
+      {
+        // Com "Personalizar" ligado, o mestre vai ao editor antes dos convites; o editor segue depois para a campanha.
+        onSuccess: (c) => router.replace(personalizar && temCatalogo
+          ? { pathname: '/campanhas/personalizar', params: { id: c.id, criacao: '1' } }
+          : { pathname: '/campanhas/[id]', params: { id: c.id, novo: '1' } }),
+      },
     );
   };
 
@@ -93,6 +101,14 @@ export default function CriarCampanha() {
               style={({ pressed }) => ({ height: 44, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.borda.marca, alignItems: 'center', justifyContent: 'center', opacity: !novaRegra.trim() ? 0.5 : pressed ? 0.7 : 1 })}>
               <Text variant="corpo/m" tone="marca" style={{ fontFamily: fonts.textoSemiBold }}>+ Adicionar regra</Text>
             </Pressable>
+            {temCatalogo ? (
+              <View>
+                <Rotulo>Conteúdo do sistema</Rotulo>
+                <ListRow title="Personalizar o conteúdo do sistema" subtitle="Mudar perícias, origens, recursos e guia antes de convidar."
+                  accessibilityRole="switch" accessibilityState={{ checked: personalizar }} onPress={() => setPersonalizar((v) => !v)}
+                  right={<Interruptor value={personalizar} label="Personalizar o conteúdo do sistema" decorativo />} />
+              </View>
+            ) : null}
           </>
         )}
       </ScrollView>

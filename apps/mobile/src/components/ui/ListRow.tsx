@@ -19,17 +19,23 @@ type Props = {
   emBreve?: boolean;
   accessibilityRole?: 'button' | 'switch' | 'radio';
   accessibilityState?: { selected?: boolean; checked?: boolean };
+  accessibilityLabel?: string;
+  /** Barra de revisão na margem (mudança da mesa, como num manual revisto). */
+  revisto?: boolean;
+  /** Esbatida mas tocável (um item escondido que se pode mostrar outra vez). */
+  esbatido?: boolean;
 };
 
 /** Linha de lista do DS2: título, linha de apoio, estado à direita e divisor subtil por baixo. */
-export function ListRow({ title, subtitle, meta, metaTone = 'marca', chevron, right, onPress, titleTone = 'principal', emBreve, accessibilityRole, accessibilityState }: Props) {
+export function ListRow({ title, subtitle, meta, metaTone = 'marca', chevron, right, onPress, titleTone = 'principal', emBreve, accessibilityRole, accessibilityState, accessibilityLabel, revisto, esbatido }: Props) {
   const { colors } = useTheme();
   const tocavel = !!onPress && !emBreve;
   return (
-    <Pressable accessibilityRole={tocavel ? (accessibilityRole ?? 'button') : undefined} accessibilityState={{ ...accessibilityState, disabled: emBreve }}
+    <Pressable accessibilityRole={tocavel ? (accessibilityRole ?? 'button') : undefined} accessibilityState={{ ...accessibilityState, disabled: emBreve }} accessibilityLabel={accessibilityLabel}
       accessibilityHint={emBreve ? 'Ainda não disponível' : undefined} onPress={onPress} disabled={!tocavel}
       style={({ pressed }) => ({
-        opacity: emBreve ? 0.5 : pressed ? 0.7 : 1,
+        opacity: emBreve || esbatido ? (pressed ? 0.35 : 0.5) : pressed ? 0.7 : 1,
+        ...(revisto ? { borderLeftWidth: 2, borderLeftColor: colors.borda.marca, paddingLeft: spacing.s } : {}),
         minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: spacing.s, paddingHorizontal: spacing.xxs, paddingVertical: spacing.xs,
         borderBottomWidth: 1, borderBottomColor: colors.borda.subtil,
       })}>

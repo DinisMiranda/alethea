@@ -10,7 +10,7 @@ import type { CampaignDetail, Note } from '@/lib/types';
 import { ListaNumerada, Secao, TabelaReferencia } from './Secao';
 
 /** O jogo: o que é o sistema, como se joga e o que cada papel precisa de saber. */
-export function GuiaSecao({ sistema, conhecido }: { sistema: Sistema; conhecido: boolean }) {
+export function GuiaSecao({ sistema, conhecido, onPersonalizar }: { sistema: Sistema; conhecido: boolean; onPersonalizar?: () => void }) {
   if (!conhecido) {
     return (
       <Secao titulo="Sistema e guia">
@@ -19,8 +19,11 @@ export function GuiaSecao({ sistema, conhecido }: { sistema: Sistema; conhecido:
     );
   }
   return (
-    <Secao titulo="Sistema e guia" contagem={sistema.edicao}>
-      <Text variant="nome/s">{sistema.nome}</Text>
+    <Secao titulo="Sistema e guia" contagem={sistema.edicao}
+      acao={onPersonalizar ? { label: 'Personalizar', accessibilityLabel: 'Personalizar o conteúdo do sistema', onPress: onPersonalizar } : undefined}>
+      <Text variant="nome/s">{sistema.variante ?? sistema.nome}</Text>
+      {sistema.variante ? <Text variant="corpo/s" tone="secundario">{sistema.nome}, com mudanças da mesa</Text> : null}
+      {sistema.notasDaMesa ? <Text variant="corpo/s" tone="secundario">{sistema.notasDaMesa}</Text> : null}
       <Text variant="corpo/m">{sistema.guia.resumo}</Text>
       <Text variant="corpo/s" tone="secundario">{sistema.resolucao.resumo}</Text>
       <Text variant="corpo/m" style={{ marginTop: spacing.xs }} accessibilityRole="header">Como se joga</Text>

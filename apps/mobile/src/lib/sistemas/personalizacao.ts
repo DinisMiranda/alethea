@@ -397,3 +397,32 @@ export function comecarDoZero(): Personalizacao {
   const vazio = { modo: 'substituir' as const, itens: [] };
   return { v: 1, atributos: vazio, pericias: vazio, escolhas: vazio, recursos: vazio, referencias: vazio };
 }
+
+export type LinhaEditor<T> = { item: T; estado: EstadoItem; original?: T };
+
+/**
+ * O que o editor mostra numa secção: herdada ou ajustada, o livro pela ordem dele (alterados com o original ao lado,
+ * escondidos no lugar para se poderem mostrar) e os novos no fim; substituída, só a lista da mesa.
+ */
+export function linhasDoEditor<T>(base: T[], a: Ajuste<T> | undefined, chave: (t: T) => string): LinhaEditor<T>[] {
+  const porChave = new Map(base.map((b) => [chaveNormal(chave(b)), b]));
+  if (a?.modo === 'substituir') {
+    return validos<T>(a.itens, chave).map((i) => {
+      const b = porChave.get(chaveNormal(chave(i)));
+      return { item: i, estado: !b ? 'novo' : igual(b, i) ? 'original' : 'alterado', ...(b && !igual(b, i) ? { original: b } : {}) };
+    });
+  }
+  const itens = new Map(validos<T>(a?.itens, chave).map((i) => [chaveNormal(chave(i)), i]));
+  const escondidos = new Set((a?.esconder ?? []).map(chaveNormal));
+  const linhas: LinhaEditor<T>[] = base.map((b) => {
+    const c = chaveNormal(chave(b));
+    if (escondidos.has(c)) return { item: b, estado: 'escondido' };
+    const i = itens.get(c);
+    return i && !igual(i, b) ? { item: i, estado: 'alterado', original: b } : { item: b, estado: 'original' };
+  });
+  for (const [c, i] of itens) if (!porChave.has(c)) linhas.push({ item: i, estado: 'novo' });
+  return linhas;
+}
+
+/** Chave estável a partir de um nome ("Caçador de Recompensas" → "cacador-de-recompensas"). */
+export const slug = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40);

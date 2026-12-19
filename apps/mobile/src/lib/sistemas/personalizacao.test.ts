@@ -2,8 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { catalogoDe, SISTEMAS } from './index';
 import {
   assistenteDisponivel, catalogoDaCampanha, comecarDoZero, diferencas, esconderItem, estadoItem, guardarItem, LIMITES, lerPersonalizacao,
-  mostrarItem, problemasPersonalizacao, reporItem, resumoMudancas, substituirSecao, tamanhoBytes, type Personalizacao,
-} from './personalizacao';
+  CHAVES, linhasDoEditor, slug, mostrarItem, problemasPersonalizacao, reporItem, resumoMudancas, substituirSecao, tamanhoBytes, type Personalizacao } from './personalizacao';
 import type { Pericia, Sistema } from './tipos';
 
 const DND = catalogoDe('dnd5e');
@@ -222,5 +221,28 @@ describe('o catálogo fundido continua coerente em todos os sistemas', () => {
       for (const a of [...(o.aumentos ?? []), ...(o.salvaguardas ?? [])]) expect(ids.has(a)).toBe(true);
     }
     expect(problemasPersonalizacao(base, p)).toEqual([]);
+  });
+});
+
+describe('linhas do editor', () => {
+  const nomes = (l: { item: { nome: string } }[]) => l.map((x) => x.item.nome);
+  it('herdada: o livro no lugar, alterados com o original, escondidos esbatidos e os novos no fim', () => {
+    const [p0, p1] = DND.pericias;
+    const a = { modo: 'ajustar' as const, itens: [{ ...p0, atributo: 'SAB' }, { nome: 'Navegar', atributo: 'SAB', descricao: '' }], esconder: [p1.nome] };
+    const l = linhasDoEditor(DND.pericias, a, CHAVES.pericias);
+    expect(l).toHaveLength(DND.pericias.length + 1);
+    expect(l[0]).toMatchObject({ estado: 'alterado', original: p0, item: { atributo: 'SAB' } });
+    expect(l[1]).toMatchObject({ estado: 'escondido', item: p1 });
+    expect(l.at(-1)).toMatchObject({ estado: 'novo', item: { nome: 'Navegar' } });
+  });
+  it('substituída: só os itens da mesa, pela ordem dela', () => {
+    const a = { modo: 'substituir' as const, itens: [{ nome: 'Navegar', atributo: 'SAB', descricao: '' }, DND.pericias[3]] };
+    const l = linhasDoEditor(DND.pericias, a, CHAVES.pericias);
+    expect(nomes(l)).toEqual(['Navegar', DND.pericias[3].nome]);
+    expect(l.map((x) => x.estado)).toEqual(['novo', 'original']);
+  });
+  it('slug para chaves novas', () => {
+    expect(slug('Caçador de Recompensas!')).toBe('cacador-de-recompensas');
+    expect(slug('  ')).toBe('');
   });
 });

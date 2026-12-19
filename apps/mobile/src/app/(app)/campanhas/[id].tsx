@@ -118,7 +118,7 @@ function ProntaAJogar({ campanha: c }: { campanha: CampaignDetail }) {
   );
   const jogo = (
     <View style={{ gap: spacing.xl }}>
-      <GuiaSecao sistema={sistema} conhecido={conhecido} />
+      <GuiaSecao sistema={sistema} conhecido={conhecido} onPersonalizar={mestre ? () => router.push({ pathname: '/campanhas/personalizar', params: { id: c.id } }) : undefined} />
       {conhecido ? <ParaTiSecao sistema={sistema} mestre={mestre} /> : null}
       <RegrasCasaSecao campanha={c} mestre={mestre} />
       {conhecido ? <ReferenciasSecao sistema={sistema} compacto={compacto} /> : null}
