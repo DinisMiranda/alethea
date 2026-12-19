@@ -38,7 +38,7 @@ const PERICIAS: Pericia[] = [
 
 /** Cada origem dá duas perícias treinadas e um poder (anotado à mão na ficha). */
 const origem = (id: string, nome: string, descricao: string, pericias: string[]): Opcao =>
-  ({ id, nome, descricao, pericias, detalhes: [pericias.join(' e ')] });
+  ({ id, nome, descricao, pericias, ...(pericias.length ? { detalhes: [pericias.join(' e ')] } : {}) });
 
 const ORIGENS: Opcao[] = [
   origem('academico', 'Acadêmico', 'Viveste entre livros e laboratórios.', ['Ciências', 'Investigação']),

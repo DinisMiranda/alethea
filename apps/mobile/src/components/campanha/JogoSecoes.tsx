@@ -22,7 +22,8 @@ export function GuiaSecao({ sistema, conhecido, onPersonalizar }: { sistema: Sis
     <Secao titulo="Sistema e guia" contagem={sistema.edicao}
       acao={onPersonalizar ? { label: 'Personalizar', accessibilityLabel: 'Personalizar o conteúdo do sistema', onPress: onPersonalizar } : undefined}>
       <Text variant="nome/s">{sistema.variante ?? sistema.nome}</Text>
-      {sistema.variante ? <Text variant="corpo/s" tone="secundario">{sistema.nome}, com mudanças da mesa</Text> : null}
+      {sistema.variante ? <Text variant="corpo/s" tone="secundario">{sistema.nome}{sistema.edicao ? ` (${sistema.edicao})` : ''}, com mudanças da mesa</Text>
+        : onPersonalizar && sistema.edicao ? <Text variant="corpo/s" tone="secundario">{sistema.edicao}</Text> : null}
       {sistema.notasDaMesa ? <Text variant="corpo/s" tone="secundario">{sistema.notasDaMesa}</Text> : null}
       <Text variant="corpo/m">{sistema.guia.resumo}</Text>
       <Text variant="corpo/s" tone="secundario">{sistema.resolucao.resumo}</Text>

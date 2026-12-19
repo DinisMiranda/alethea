@@ -43,7 +43,7 @@ export function GuiaEditor({ base, rascunho, onChange }: { base: Sistema; rascun
       <Campo titulo="Resumo do jogo" mudado={guia.resumo !== undefined} onRepor={() => repor('resumo')}
         aviso={textos.resumo.length > LIMITES.resumo ? `Até ${LIMITES.resumo} caracteres.` : undefined}>
         <TextField label="Resumo do jogo" value={textos.resumo} onChangeText={(t) => mudar('resumo', t)} multiline maxLength={LIMITES.resumo}
-          style={{ height: 120, paddingTop: 12, textAlignVertical: 'top' }} />
+          style={{ height: 120, paddingTop: spacing.s, textAlignVertical: 'top' }} />
       </Campo>
       {LISTAS.map(({ chave, titulo }) => {
         const frases = linhasDe(textos[chave]);
@@ -52,7 +52,7 @@ export function GuiaEditor({ base, rascunho, onChange }: { base: Sistema; rascun
         return (
           <Campo key={chave} titulo={titulo} mudado={guia[chave] !== undefined} onRepor={() => repor(chave)} aviso={aviso}>
             <TextField label={`${titulo} (uma frase por linha)`} value={textos[chave]} onChangeText={(t) => mudar(chave, t)} multiline
-              style={{ height: 160, paddingTop: 12, textAlignVertical: 'top' }} />
+              style={{ height: 160, paddingTop: spacing.s, textAlignVertical: 'top' }} />
           </Campo>
         );
       })}

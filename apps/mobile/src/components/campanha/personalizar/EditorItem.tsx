@@ -3,7 +3,7 @@ import { Pressable, ScrollView, View } from 'react-native';
 import { Plus, X } from 'lucide-react-native';
 import { fonts, radius, spacing } from '@alethea/tokens';
 import { Button, Chip, IconButton, Rotulo, Sheet, Text, TextField } from '@/components/ui';
-import { chaveNormal, LIMITES, slug, type EstadoItem } from '@/lib/sistemas/personalizacao';
+import { chaveNormal, chaveRecurso, LIMITES, slug, type EstadoItem } from '@/lib/sistemas/personalizacao';
 import type { Sistema } from '@/lib/sistemas';
 import { useLayout } from '@/lib/useLayout';
 import { useTheme } from '@/theme';
@@ -43,15 +43,20 @@ export function EditorItem({ def, edicao, vista, existentes, substituida, onApli
   const muda = (campo: string, v: unknown) => setD((x) => ({ ...x, [campo]: v }));
 
   // A chave do item: sigla, nome, chave ou título (nas opções e recursos novos sai do nome).
-  const chaveDe = (x: Item) => (t === 'opcoes' ? (texto(x.id) || slug(texto(x.nome))) : t === 'recursos' ? (texto(x.chave) || slug(texto(x.nome))) : def.chave(x));
+  const chaveDe = (x: Item) => (t === 'opcoes' ? (texto(x.id) || slug(texto(x.nome))) : t === 'recursos' ? (texto(x.chave) || chaveRecurso(texto(x.nome))) : def.chave(x));
   const final: Item = t === 'opcoes' ? { ...d, id: chaveDe(d) } : t === 'recursos' ? { ...d, chave: chaveDe(d) } : t === 'atributos' ? { ...d, id: texto(d.id).toUpperCase() } : d;
   const chave = chaveDe(final);
   const chaveAntiga = edicao.item ? def.chave(edicao.item) : undefined;
-  const repetida = !!chave && existentes.some((e) => chaveNormal(e) === chaveNormal(chave) && chaveNormal(e) !== chaveNormal(chaveAntiga ?? '\u0000'));
+  const repetida = existentes.some((e) => chaveNormal(e) === chaveNormal(chave) && chaveNormal(e) !== chaveNormal(chaveAntiga ?? '\u0000'));
 
   const nomeCampo = t === 'referencias' ? 'titulo' : 'nome';
-  const erroNome = !texto(final[nomeCampo]).trim() ? 'Escreve um nome.' : repetida ? `Já existe ${def.feminino ? 'uma' : 'um'} ${def.singular} com este nome.` : undefined;
-  const erroSigla = t === 'atributos' && !/^[A-Z]{2,4}$/.test(texto(final.id)) ? 'A sigla tem 2 a 4 letras (FOR, DES…).' : undefined;
+  const semChave = (t === 'opcoes' || t === 'recursos') && !chave;
+  const erroNome = !texto(final[nomeCampo]).trim() ? 'Escreve um nome.'
+    : semChave ? (t === 'recursos' ? 'O nome precisa de pelo menos duas letras.' : 'O nome precisa de letras ou números.')
+      : repetida && t !== 'atributos' ? `Já existe ${def.feminino ? 'uma' : 'um'} ${def.singular} com este nome.` : undefined;
+  const erroSigla = t !== 'atributos' ? undefined
+    : !/^[A-Z]{2,4}$/.test(texto(final.id)) ? 'A sigla tem 2 a 4 letras (FOR, DES…).'
+      : repetida ? 'Já existe um atributo com esta sigla.' : undefined;
   const linhas = (Array.isArray(d.linhas) ? d.linhas : []) as Linha[];
   const erroLinhas = t === 'referencias' && !linhas.some((l) => l.rotulo.trim() && l.valor.trim()) ? 'Escreve pelo menos uma linha.' : undefined;
   const erro = erroNome ?? erroSigla ?? erroLinhas;
@@ -61,7 +66,7 @@ export function EditorItem({ def, edicao, vista, existentes, substituida, onApli
   };
 
   const subtitulo = novo ? undefined
-    : escondido ? 'Escondida da mesa'
+    : escondido ? `${def.feminino ? 'Escondida' : 'Escondido'} da mesa`
       : edicao.estado === 'novo' ? 'Da mesa'
         : edicao.estado === 'alterado' ? `${cap(def.singular)} do livro · ${def.feminino ? 'alterada' : 'alterado'} pela mesa`
           : `${cap(def.singular)} do livro`;
@@ -100,7 +105,9 @@ export function EditorItem({ def, edicao, vista, existentes, substituida, onApli
               {vista.pericias.map((p) => {
                 const atual = (Array.isArray(d.pericias) ? d.pericias : []) as string[];
                 const tem = atual.includes(p.nome);
-                return <Chip key={p.nome} label={p.nome} active={tem} onPress={so ? undefined : () => muda('pericias', tem ? atual.filter((x) => x !== p.nome) : [...atual, p.nome])} />;
+                // O servidor aceita até 20 perícias por opção.
+                const pode = !so && (tem || atual.length < 20);
+                return <Chip key={p.nome} label={p.nome} active={tem} onPress={pode ? () => muda('pericias', tem ? atual.filter((x) => x !== p.nome) : [...atual, p.nome]) : undefined} />;
               })}
             </View>
           </View>
@@ -112,7 +119,7 @@ export function EditorItem({ def, edicao, vista, existentes, substituida, onApli
             {linhas.map((l, i) => (
               <View key={i} style={{ flexDirection: 'row', gap: spacing.xs, alignItems: 'flex-end' }}>
                 <View style={{ flex: 1 }}><TextField label="Rótulo" value={l.rotulo} editable={!so} maxLength={LIMITES.nome} onChangeText={(v) => muda('linhas', linhas.map((x, j) => (j === i ? { ...x, rotulo: v } : x)))} /></View>
-                <View style={{ flex: 1 }}><TextField label="Valor" value={l.valor} editable={!so} maxLength={LIMITES.nome} onChangeText={(v) => muda('linhas', linhas.map((x, j) => (j === i ? { ...x, valor: v } : x)))} /></View>
+                <View style={{ flex: 1 }}><TextField label="Valor" value={l.valor} editable={!so} maxLength={LIMITES.textoGuia} onChangeText={(v) => muda('linhas', linhas.map((x, j) => (j === i ? { ...x, valor: v } : x)))} /></View>
                 {!so ? <IconButton Icon={X} label={`Tirar a linha ${i + 1}`} onPress={() => muda('linhas', linhas.filter((_, j) => j !== i))} /> : null}
               </View>
             ))}

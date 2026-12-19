@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Platform, Pressable, ScrollView, View } from 'react-native';
-import { Redirect, router, useLocalSearchParams, useNavigation } from 'expo-router';
+import { useMemo, useState } from 'react';
+import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
+import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { usePreventRemove } from 'expo-router/react-navigation';
 import { fonts, radius, spacing } from '@alethea/tokens';
 import { Secao } from '@/components/campanha/Secao';
@@ -12,7 +12,7 @@ import { erroDe } from '@/lib/api';
 import { useCampaign, useGuardarPersonalizacao, usePersonalizacao, useReporPersonalizacao } from '@/lib/queries';
 import { catalogoDe, sistemaDe, type Sistema } from '@/lib/sistemas';
 import {
-  assistenteDisponivel, catalogoDaCampanha, chaveNormal, comecarDoZero, diferencas, esconderItem, guardarItem, lerPersonalizacao, LIMITES,
+  assistenteDisponivel, catalogoDaCampanha, chaveNormal, comecarDoZero, diferencas, esconderItem, guardarItem, iguais, lerPersonalizacao, LIMITES,
   linhasDoEditor, mostrarItem, problemasPersonalizacao, reporItem, resumoMudancas, substituirSecao, type Ajuste, type LinhaEditor, type Personalizacao,
 } from '@/lib/sistemas/personalizacao';
 import type { CampaignDetail } from '@/lib/types';
@@ -63,14 +63,16 @@ function Editor({ c, base, inicial, criacao }: { c: CampaignDetail; base: Sistem
   const { colors } = useTheme();
   const { classe } = useLayout();
   const largo = classe === 'largo';
-  const navigation = useNavigation();
 
   const [guardada, setGuardada] = useState<Personalizacao>(inicial);
   const [r, setR] = useState<Personalizacao>(inicial);
   const [secao, setSecao] = useState<IdSecao | null>(null);
   const [edicao, setEdicao] = useState<{ def: DefSecao; e: Edicao } | null>(null);
   const [confirmar, setConfirmar] = useState<Confirmar>(null);
-  const [saida, setSaida] = useState<Parameters<typeof navigation.dispatch>[0] | null>(null);
+  // A navegação que a proteção bloqueou (Voltar, gesto, separador): repete-se se o mestre decidir sair.
+  const [saida, setSaida] = useState<{ repetir: () => void } | null>(null);
+  // Muda quando o rascunho muda "por fora" (começar do zero, repor, voltar a herdar): o editor do guia recomeça.
+  const [versao, setVersao] = useState(0);
   const guardar = useGuardarPersonalizacao(c.id);
   const repor = useReporPersonalizacao(c.id);
 
@@ -80,37 +82,31 @@ function Editor({ c, base, inicial, criacao }: { c: CampaignDetail; base: Sistem
   const d = useMemo(() => diferencas(base, r), [base, r]);
   const resumo = useMemo(() => resumoMudancas(base, r), [base, r]);
   const assistenteDesligado = base.assistente && !assistenteDisponivel(base, r);
-  const sujo = JSON.stringify(r) !== JSON.stringify(guardada);
+  const sujo = !iguais(r, guardada);
   const aGuardar = guardar.isPending || repor.isPending;
   const erroGuardar = guardar.error ?? repor.error;
 
   // No PC a secção está sempre aberta ao lado da lista: a escolhida, a primeira com mudanças, ou Perícias.
   const mudada = (s: DefSecao) => (s.id === 'guia' ? d.guia : (() => { const k = contagemDe(d, s.id); return !!k && (k.substituida || k.novos + k.alterados + k.escondidos > 0); })());
   const ativa = secao ?? (largo ? (secoes.find(mudada)?.id ?? 'pericias') : null);
+  const fixar = () => { if (largo && !secao && ativa) setSecao(ativa); };
   const defAtiva = secoes.find((s) => s.id === ativa) ?? null;
 
-  // Sair com mudanças por guardar pede confirmação (na web também ao fechar o separador).
-  usePreventRemove(sujo, ({ data }) => setSaida(data.action));
-  useEffect(() => {
-    if (Platform.OS !== 'web' || !sujo) return;
-    const antes = (e: BeforeUnloadEvent) => { e.preventDefault(); };
-    window.addEventListener('beforeunload', antes);
-    return () => window.removeEventListener('beforeunload', antes);
-  }, [sujo]);
-  // Depois de guardar, o próximo passo só corre quando o rascunho já conta como guardado (senão o aviso de saída apanhava-o).
-  const depois = useRef<(() => void) | null>(null);
-  useEffect(() => {
-    if (!sujo && depois.current) { const f = depois.current; depois.current = null; f(); }
-  }, [sujo]);
+  // Sair com mudanças por guardar pede confirmação (na web, o hook também avisa ao fechar o separador).
+  // Para sair de propósito: desligar a proteção e repetir a navegação bloqueada (ou navegar para outro lado).
+  const [liberto, setLiberto] = useState(false);
+  const desligar = usePreventRemove(sujo && !liberto, ({ repeat }) => setSaida({ repetir: repeat }));
+  const sairJa = (navegar: () => void) => { setLiberto(true); desligar(); navegar(); };
 
   const irParaCampanha = () => router.replace({ pathname: '/campanhas/[id]', params: criacao ? { id: c.id, novo: '1' } : { id: c.id } });
   const gravar = (seguinte?: () => void) => {
-    const ok = () => { depois.current = seguinte ?? null; setGuardada(r); };
+    const enviado = r;
+    const ok = () => { setGuardada(enviado); if (seguinte) sairJa(seguinte); };
     if (vazia(r)) repor.mutate(undefined, { onSuccess: ok });
     else guardar.mutate(r, { onSuccess: ok });
   };
 
-  const mudarSecao = (id: IdSecao, a: Ajuste<Item> | undefined) => setR((x) => comAjuste(x, id, a));
+  const mudarSecao = (id: IdSecao, a: Ajuste<Item> | undefined) => { fixar(); setR((x) => comAjuste(x, id, a)); };
   const mudarTexto = (campo: 'titulo' | 'notas', v: string) => setR((x) => {
     const { [campo]: _fora, ...resto } = x;
     return v.trim() ? { ...resto, [campo]: v } : resto;
@@ -158,21 +154,22 @@ function Editor({ c, base, inicial, criacao }: { c: CampaignDetail; base: Sistem
   const editorSecao = defAtiva ? (
     defAtiva.id === 'guia' ? (
       <Secao titulo="Guia" contagem={d.guia ? 'Da mesa' : 'Do livro'}>
-        <GuiaEditor key={`${JSON.stringify(guardada.guia ?? null)}`} base={base} rascunho={r} onChange={(guia) => setR((x) => {
+        <GuiaEditor key={versao} base={base} rascunho={r} onChange={(guia) => setR((x) => {
           const { guia: _fora, ...resto } = x;
           return guia ? { ...resto, guia } : resto;
         })} />
       </Secao>
     ) : (
-      <EditorSecao def={defAtiva} r={r} vista={vista} colunas={largo ? 2 : 1}
-        onMudar={(a) => mudarSecao(defAtiva.id, a)} onEditar={(e) => setEdicao({ def: defAtiva, e })} onHerdar={() => setConfirmar('herdar')} />
+      <EditorSecao key={defAtiva.id} def={defAtiva} r={r} vista={vista} colunas={largo ? 2 : 1}
+        onMudar={(a) => mudarSecao(defAtiva.id, a)} onEditar={(e) => { fixar(); setEdicao({ def: defAtiva, e }); }} onHerdar={() => setConfirmar('herdar')} />
     )
   ) : null;
 
   const nAvisos = problemas.length;
   return (
     <Screen largura={largo ? 'lista' : 'texto'}>
-      <Header title={!largo && defAtiva ? defAtiva.titulo : 'Personalizar o sistema'} back onVoltar={!largo && secao ? () => setSecao(null) : undefined} />
+      <Header title={!largo && defAtiva ? defAtiva.titulo : 'Personalizar o sistema'} back
+        onVoltar={!largo && secao ? () => setSecao(null) : criacao ? irParaCampanha : undefined} />
       <Rotulo style={{ marginTop: -spacing.m, marginBottom: spacing.l }}>
         {criacao ? 'Passo extra · Personalizar' : `${c.name} · ${base.nome}`}
       </Rotulo>
@@ -228,7 +225,9 @@ function Editor({ c, base, inicial, criacao }: { c: CampaignDetail; base: Sistem
         texto={`Todas as listas ficam vazias e constróis o conteúdo de raiz. Os testes continuam a lançar-se como em ${base.nome}. Nada muda até guardares.`}>
         <View style={{ gap: spacing.xs }}>
           <Button label="Começar do zero" variant="perigo" size="m" onPress={() => {
-            setR((x) => ({ ...comecarDoZero(), ...(x.titulo ? { titulo: x.titulo } : {}), ...(x.notas ? { notas: x.notas } : {}) }));
+            // O nome, as notas e o guia ficam: só as listas recomeçam.
+            setR((x) => ({ ...comecarDoZero(), ...(x.titulo ? { titulo: x.titulo } : {}), ...(x.notas ? { notas: x.notas } : {}), ...(x.guia ? { guia: x.guia } : {}) }));
+            setVersao((v) => v + 1);
             setConfirmar(null);
           }} />
           <Button label="Cancelar" variant="contorno" size="m" onPress={() => setConfirmar(null)} />
@@ -239,8 +238,9 @@ function Editor({ c, base, inicial, criacao }: { c: CampaignDetail; base: Sistem
         texto="A mesa volta ao livro tal como está. As mudanças guardadas apagam-se e não dá para desfazer.">
         <View style={{ gap: spacing.xs }}>
           <Button label="Repor tudo" variant="perigo" size="m" loading={repor.isPending} onPress={() => repor.mutate(undefined, {
-            onSuccess: () => { setR({ v: 1 }); setGuardada({ v: 1 }); setConfirmar(null); setSecao(null); },
+            onSuccess: () => { setR({ v: 1 }); setGuardada({ v: 1 }); setVersao((v) => v + 1); setConfirmar(null); setSecao(null); },
           })} />
+          {repor.error ? <Text variant="corpo/s" tone="perigo" align="center">{erroDe(repor.error, 'Não foi possível repor.')}</Text> : null}
           <Button label="Cancelar" variant="contorno" size="m" onPress={() => setConfirmar(null)} />
         </View>
       </Sheet>
@@ -248,7 +248,7 @@ function Editor({ c, base, inicial, criacao }: { c: CampaignDetail; base: Sistem
       <Sheet visible={confirmar === 'herdar'} posicao="fundo" title="Voltar a herdar?" onClose={() => setConfirmar(null)}
         texto="A lista volta à do livro e as mudanças desta secção perdem-se.">
         <View style={{ gap: spacing.xs }}>
-          <Button label="Voltar a herdar" variant="perigo" size="m" onPress={() => { if (defAtiva) mudarSecao(defAtiva.id, undefined); setConfirmar(null); }} />
+          <Button label="Voltar a herdar" variant="perigo" size="m" onPress={() => { if (defAtiva) mudarSecao(defAtiva.id, undefined); setVersao((v) => v + 1); setConfirmar(null); }} />
           <Button label="Cancelar" variant="contorno" size="m" onPress={() => setConfirmar(null)} />
         </View>
       </Sheet>
@@ -257,10 +257,10 @@ function Editor({ c, base, inicial, criacao }: { c: CampaignDetail; base: Sistem
         texto="Tens mudanças por guardar. Se saíres agora, perdem-se.">
         <View style={{ gap: spacing.xs }}>
           <Button label="Guardar e sair" size="m" disabled={nAvisos > 0} loading={aGuardar} onPress={() => {
-            const acao = saida;
-            gravar(() => { setSaida(null); if (acao) navigation.dispatch(acao); });
+            const s = saida;
+            gravar(() => { setSaida(null); s?.repetir(); });
           }} />
-          <Button label="Sair sem guardar" variant="perigo" size="m" onPress={() => { const acao = saida; setSaida(null); if (acao) navigation.dispatch(acao); }} />
+          <Button label="Sair sem guardar" variant="perigo" size="m" onPress={() => { const s = saida; setSaida(null); if (s) sairJa(s.repetir); }} />
           <Button label="Continuar a editar" variant="contorno" size="m" onPress={() => setSaida(null)} />
         </View>
       </Sheet>
@@ -286,7 +286,7 @@ function EditorSecao({ def, r, vista, colunas, onMudar, onEditar, onHerdar }: {
     <Secao titulo={def.titulo} contagem={substituida ? `${ativos} · lista da mesa` : daMesa ? `${ativos} · ${daMesa} da mesa` : `${ativos}`}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.s, marginBottom: spacing.xs }}>
         <Text variant="corpo/s" tone="secundario" style={{ flex: 1 }}>
-          {substituida ? 'Lista própria da mesa: o livro já não conta aqui.' : 'Herdadas do livro, com as mudanças da mesa por cima.'}
+          {substituida ? 'Lista própria da mesa: o livro já não conta aqui.' : `${def.feminino ? 'Herdadas' : 'Herdados'} do livro, com as mudanças da mesa por cima.`}
         </Text>
         <Pressable accessibilityRole="button" onPress={substituida ? onHerdar : () => onMudar(substituirSecao(def.base, a, def.chave))} hitSlop={8}
           style={{ minHeight: 44, justifyContent: 'center' }}>

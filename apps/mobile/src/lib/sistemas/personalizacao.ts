@@ -60,7 +60,12 @@ const SECOES: ListaSecao[] = ['atributos', 'pericias', 'escolhas', 'recursos', '
 
 /** Chaves comparam-se sem maiúsculas nem espaços nas pontas ("Furtividade" e "furtividade " são a mesma). */
 export const chaveNormal = (s: string) => s.normalize('NFC').trim().toLowerCase();
-const igual = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+/** JSON com as chaves ordenadas: o Postgres (JSONB) devolve os objetos com outra ordem, e isso não é uma mudança. */
+const estavel = (v: unknown): unknown => (Array.isArray(v) ? v.map(estavel)
+  : v && typeof v === 'object' ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, estavel((v as Record<string, unknown>)[k])])) : v);
+/** Igualdade profunda que ignora a ordem das chaves (não a dos arrays). */
+export const iguais = (a: unknown, b: unknown) => JSON.stringify(estavel(a)) === JSON.stringify(estavel(b));
+const igual = iguais;
 const objeto = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
 
 export function lerPersonalizacao(v: unknown): Personalizacao | null {
@@ -256,6 +261,28 @@ export function problemasPersonalizacao(base: Sistema, bruto: unknown): string[]
     }
   }
   if (aplicar(base.recursos, p.recursos, CHAVES.recursos).length > LIMITES.recursos) erros.push(`No máximo ${LIMITES.recursos} recursos.`);
+  // As mesmas regras que o servidor (para avisar aqui em vez de dar "Não foi possível guardar").
+  if (ehAjuste<Recurso>(p.recursos)) {
+    for (const r of validos(p.recursos.itens, CHAVES.recursos)) if (!/^[a-z]{2,14}$/.test(r.chave)) erros.push(`O recurso "${r.nome}" precisa de uma chave de 2 a 14 letras.`);
+  }
+  for (const a of Object.values(objeto(p.opcoes) ? p.opcoes : {})) {
+    if (!ehAjuste<Opcao>(a)) continue;
+    for (const o of (Array.isArray(a.itens) ? a.itens : []) as Opcao[]) {
+      if (!objeto(o)) continue;
+      if (typeof o.id !== 'string' || !/^[a-z0-9-]{1,40}$/.test(o.id)) erros.push(`A opção "${o.nome ?? ''}" precisa de um nome com letras ou números.`);
+      if ((o.pericias?.length ?? 0) > 20) erros.push(`A opção "${o.nome}" dá mais de 20 perícias.`);
+      if (o.detalhes?.some((d) => !String(d).trim())) erros.push(`A opção "${o.nome}" tem um detalhe vazio.`);
+    }
+  }
+  const g = objeto(p.guia) ? p.guia : {};
+  const TITULOS: Record<string, string> = { comoJogar: 'Como se joga', mestre: 'Para o mestre', jogadores: 'Para os jogadores', sessaoZero: 'Sessão zero' };
+  if (typeof g.resumo === 'string' && g.resumo.length > LIMITES.resumo) erros.push(`O resumo do guia vai até ${LIMITES.resumo} caracteres.`);
+  for (const [k, t] of Object.entries(TITULOS)) {
+    const l = g[k as keyof typeof g];
+    if (!Array.isArray(l)) continue;
+    if (l.length > LIMITES.guia) erros.push(`${t}: no máximo ${LIMITES.guia} frases.`);
+    else if (l.some((f) => String(f).length > LIMITES.textoGuia)) erros.push(`${t}: cada frase vai até ${LIMITES.textoGuia} caracteres.`);
+  }
   if (tamanhoBytes(p) > LIMITES.bytes) erros.push('A personalização passa dos 64 KB: encurta descrições ou tira itens.');
   return erros;
 }
@@ -344,7 +371,7 @@ export function estadoItem<T>(base: T[], a: Ajuste<T> | undefined, chaveItem: st
   const i = a?.itens?.find((x) => chaveNormal(chave(x)) === c);
   if (a?.modo === 'substituir') return !i ? 'escondido' : !b ? 'novo' : igual(b, i) ? 'original' : 'alterado';
   if (a?.esconder?.some((e) => chaveNormal(e) === c)) return 'escondido';
-  if (i) return b ? 'alterado' : 'novo';
+  if (i) return !b ? 'novo' : igual(b, i) ? 'original' : 'alterado';
   return 'original';
 }
 
@@ -395,7 +422,8 @@ export function substituirSecao<T>(base: T[], a: Ajuste<T> | undefined, chave: (
 /** Todas as listas vazias: o mestre constrói o sistema de raiz (a resolução dos testes continua a do sistema). */
 export function comecarDoZero(): Personalizacao {
   const vazio = { modo: 'substituir' as const, itens: [] };
-  return { v: 1, atributos: vazio, pericias: vazio, escolhas: vazio, recursos: vazio, referencias: vazio };
+  // As escolhas (origem, classe…) ficam: sem elas não há onde pôr opções; as opções esvaziam-se em cada secção.
+  return { v: 1, atributos: vazio, pericias: vazio, recursos: vazio, referencias: vazio };
 }
 
 export type LinhaEditor<T> = { item: T; estado: EstadoItem; original?: T };
@@ -426,3 +454,6 @@ export function linhasDoEditor<T>(base: T[], a: Ajuste<T> | undefined, chave: (t
 
 /** Chave estável a partir de um nome ("Caçador de Recompensas" → "cacador-de-recompensas"). */
 export const slug = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40);
+
+/** Chave de um recurso novo a partir do nome: só letras minúsculas, até 14 (a regra do servidor). */
+export const chaveRecurso = (nome: string) => slug(nome).replace(/[^a-z]/g, '').slice(0, 14).replace(/^(.)$/, '');

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { catalogoDe, SISTEMAS } from './index';
 import {
   assistenteDisponivel, catalogoDaCampanha, comecarDoZero, diferencas, esconderItem, estadoItem, guardarItem, LIMITES, lerPersonalizacao,
-  CHAVES, linhasDoEditor, slug, mostrarItem, problemasPersonalizacao, reporItem, resumoMudancas, substituirSecao, tamanhoBytes, type Personalizacao } from './personalizacao';
+  CHAVES, chaveRecurso, iguais, linhasDoEditor, slug, mostrarItem, problemasPersonalizacao, reporItem, resumoMudancas, substituirSecao, tamanhoBytes, type Personalizacao } from './personalizacao';
 import type { Pericia, Sistema } from './tipos';
 
 const DND = catalogoDe('dnd5e');
@@ -198,9 +198,10 @@ describe('operações do editor', () => {
     expect(a).toEqual({ modo: 'substituir', itens: base.slice(1) });
     expect(estadoItem(base, a, base[1].nome, k)).toBe('original');
   });
-  it('começar do zero esvazia as listas todas', () => {
+  it('começar do zero esvazia as listas todas (as escolhas ficam, para se encherem de opções)', () => {
     const s = catalogoDaCampanha(DND, comecarDoZero());
-    expect([s.atributos, s.pericias, s.escolhas, s.recursos, s.referencias].every((l) => l.length === 0)).toBe(true);
+    expect([s.atributos, s.pericias, s.recursos, s.referencias].every((l) => l.length === 0)).toBe(true);
+    expect(s.escolhas.map((e) => e.id)).toEqual(DND.escolhas.map((e) => e.id));
   });
 });
 
@@ -244,5 +245,49 @@ describe('linhas do editor', () => {
   it('slug para chaves novas', () => {
     expect(slug('Caçador de Recompensas!')).toBe('cacador-de-recompensas');
     expect(slug('  ')).toBe('');
+  });
+});
+
+describe('revisão do editor', () => {
+  it('a ordem das chaves (o JSONB reordena-as) não conta como mudança', () => {
+    const r = DND.recursos[0];
+    const invertido = Object.fromEntries(Object.entries(r).reverse()) as typeof r;
+    const l = linhasDoEditor(DND.recursos, { modo: 'substituir', itens: [invertido] }, CHAVES.recursos);
+    expect(l[0].estado).toBe('original');
+    expect(estadoItem(DND.recursos, { modo: 'ajustar', itens: [invertido] }, r.chave, CHAVES.recursos)).toBe('original');
+    expect(iguais({ a: 1, b: { c: 2, d: 3 } }, { b: { d: 3, c: 2 }, a: 1 })).toBe(true);
+  });
+  it('começar do zero mantém as escolhas (as opções esvaziam-se secção a secção)', () => {
+    expect(comecarDoZero().escolhas).toBeUndefined();
+  });
+  it('limites do guia e das opções viram problemas antes de guardar', () => {
+    const muitas = Array.from({ length: LIMITES.guia + 1 }, (_, i) => `Frase ${i}`);
+    expect(problemasPersonalizacao(DND, { v: 1, guia: { mestre: muitas } }).join(' ')).toMatch(/Para o mestre/);
+    expect(problemasPersonalizacao(DND, { v: 1, guia: { mestre: ['x'.repeat(LIMITES.textoGuia + 1)] } }).length).toBe(1);
+    const coc = catalogoDe('coc7');
+    const e = coc.escolhas[0];
+    if (e) {
+      const o = { id: 'tudo', nome: 'Tudo', descricao: '', pericias: coc.pericias.slice(0, 21).map((p) => p.nome) };
+      expect(problemasPersonalizacao(coc, { v: 1, opcoes: { [e.id]: { modo: 'ajustar', itens: [o] } } }).join(' ')).toMatch(/20 perícias/);
+    }
+  });
+  it('chaves de recurso e de opção inválidas são problemas', () => {
+    expect(problemasPersonalizacao(DND, { v: 1, recursos: { modo: 'ajustar', itens: [{ chave: 'pontos-de-esforco', nome: 'X', descricao: '' }] } }).length).toBe(1);
+    expect(problemasPersonalizacao(DND, { v: 1, opcoes: { antecedente: { modo: 'ajustar', itens: [{ id: '', nome: '!!!', descricao: '', aumentos: ['FOR', 'DES', 'CON'] }] } } }).length).toBeGreaterThan(0);
+  });
+  it('chaveRecurso: só letras, até 14', () => {
+    expect(chaveRecurso('Pontos de Esforço')).toBe('pontosdeesforc');
+    expect(chaveRecurso('!!')).toBe('');
+  });
+  it('todos os catálogos passam nas regras do servidor (substituir qualquer lista não dá 400)', () => {
+    for (const { id } of SISTEMAS) {
+      const s = catalogoDe(id);
+      for (const r of s.recursos) expect(r.chave, `${id} ${r.chave}`).toMatch(/^[a-z]{2,14}$/);
+      for (const e of s.escolhas) for (const o of e.opcoes) {
+        expect(o.id, `${id} ${o.id}`).toMatch(/^[a-z0-9-]{1,40}$/);
+        expect((o.pericias ?? []).length).toBeLessThanOrEqual(20);
+        for (const d of o.detalhes ?? []) expect(d.trim().length, `${id} ${o.id} detalhe vazio`).toBeGreaterThan(0);
+      }
+    }
   });
 });
