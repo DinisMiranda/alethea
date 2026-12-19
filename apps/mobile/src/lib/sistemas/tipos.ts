@@ -61,6 +61,9 @@ export type Sistema = {
   referencias: Referencia[];
   /** Tem assistente de criação completo. */
   assistente: boolean;
+  /** Só num catálogo personalizado pela campanha: o nome da variante da mesa e as notas do mestre sobre as mudanças. */
+  variante?: string;
+  notasDaMesa?: string;
 };
 
 /** Versão curta para listas e escolhas (todos os sistemas a têm, mesmo sem catálogo completo). */

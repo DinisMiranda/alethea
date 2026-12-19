@@ -19,7 +19,14 @@ export type Campaign = {
   sessaoZero?: SessaoZero;
   sessionCount?: number;
   coverUrl?: string | null;
+  /** O mestre personalizou o conteúdo do sistema (GET /campaigns/:id/personalizacao). */
+  personalizada?: boolean;
+  /** Quando a personalização mudou pela última vez (serve de chave para a fusão). */
+  personalizadaEm?: string | null;
 };
+
+/** Resposta de GET/PUT /campaigns/:id/personalizacao (o formato está em lib/sistemas/personalizacao.ts). */
+export type PersonalizacaoResposta = { personalizacao: unknown; atualizadaEm: string | null };
 
 export type Member = { userId: string; username: string | null; role: Role; joinedAt: string };
 export type CampaignDetail = Campaign & { role: Role; members: Member[] };
