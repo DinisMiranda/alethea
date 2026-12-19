@@ -75,6 +75,8 @@ export function createCampaignService({ campaigns, sessions, notes, events = { p
     async remove(id, userId) {
       await requireMaster(id, userId);
       await campaigns.remove(id);
+      // As fichas vivem noutro serviço: o Personagens solta-as da campanha.
+      events.publish('campanha.eliminada', { campaignId: id });
     },
 
     async members(id, userId) {
@@ -96,6 +98,7 @@ export function createCampaignService({ campaigns, sessions, notes, events = { p
       if (!isSelf && campaign.ownerId !== userId) throw forbidden('Só o mestre pode remover jogadores.');
       if (memberId === campaign.ownerId) throw new HttpError(400, 'O mestre não pode sair da própria campanha. Elimina-a em vez disso.');
       if (!(await campaigns.removeMember(id, memberId))) throw notFound('Membro');
+      events.publish('membro.removido', { campaignId: id, userId: memberId });
     },
 
     /** Convite por nome de utilizador: chamada síncrona ao Auth para confirmar que a pessoa existe. */

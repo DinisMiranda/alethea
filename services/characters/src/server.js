@@ -12,6 +12,9 @@ await connectEvents();
 
 const service = createCharacterService({ characters: characterModel });
 await subscribe('characters.utilizadores', ['utilizador.eliminado'], (e) => service.onUserDeleted(e.payload.userId));
+await subscribe('characters.campanhas', ['campanha.eliminada', 'membro.removido'], (e) => (e.type === 'campanha.eliminada'
+  ? service.onCampaignDeleted(e.payload.campaignId)
+  : service.onMemberRemoved(e.payload.campaignId, e.payload.userId)));
 
 const app = await createApp({ service, health: async () => mongoose.connection.readyState === 1 });
 const server = app.listen(config.port, () => logger.info({ port: config.port }, 'characters a ouvir'));

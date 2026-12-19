@@ -45,11 +45,11 @@ export const campaignModel = {
   async update(id, { name, system, description, coverUrl, status, houseRules, sessaoZero }) {
     const { rowCount } = await pool.query(
       `UPDATE campaigns SET name = COALESCE($2,name), system = COALESCE($3,system), description = COALESCE($4,description),
-       cover_url = COALESCE($5,cover_url), status = COALESCE($6,status), house_rules = COALESCE($7::jsonb,house_rules),
+       cover_url = CASE WHEN $9 THEN $5 ELSE cover_url END, status = COALESCE($6,status), house_rules = COALESCE($7::jsonb,house_rules),
        sessao_zero = COALESCE($8::jsonb,sessao_zero), updated_at = now()
        WHERE id = $1 AND ($3::text IS NULL OR personalizacao = '{}'::jsonb OR lower(btrim(system)) = lower(btrim($3)))`,
       [id, name ?? null, system ?? null, description ?? null, coverUrl ?? null, status ?? null, houseRules ? JSON.stringify(houseRules) : null,
-       sessaoZero ? JSON.stringify(sessaoZero) : null],
+       sessaoZero ? JSON.stringify(sessaoZero) : null, coverUrl !== undefined],
     );
     return rowCount ? this.findById(id) : null;
   },

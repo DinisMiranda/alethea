@@ -21,7 +21,8 @@ const sessaoZero = z.object({
   frequencia: z.string().max(120).optional(),
   notas: z.string().max(2000).optional(),
 });
-export const campaignPatch = campaignBody.partial().extend({ status: z.enum(['ativa', 'pausada', 'terminada']).optional(), sessaoZero: sessaoZero.optional() });
+// No PATCH, coverUrl: null tira a capa.
+export const campaignPatch = campaignBody.partial().extend({ coverUrl: imagemUrl.nullable().optional(), status: z.enum(['ativa', 'pausada', 'terminada']).optional(), sessaoZero: sessaoZero.optional() });
 const sessionBody = z.object({ title: z.string().trim().min(2).max(80), scheduledAt: z.iso.datetime({ offset: true }) });
 const noteBody = z.object({ title: z.string().trim().min(1).max(120), body: z.string().max(20000).optional(), campaignId: id.optional(), sessionId: id.nullable().optional() });
 

@@ -105,5 +105,9 @@ export function createCharacterService({ characters, http = callService }) {
       return characters.update(id, { [`resources.${key}.atual`]: Math.max(0, Math.min(atual, r.maximo)) });
     },
     onUserDeleted: (userId) => characters.removeByOwner(userId),
+    /** A campanha foi eliminada: as fichas dela ficam soltas (o dono continua a tê-las). */
+    onCampaignDeleted: (campaignId) => characters.soltarDaCampanha(campaignId, undefined),
+    /** Um jogador saiu ou foi removido: as fichas dele deixam de estar à vista da mesa. */
+    onMemberRemoved: (campaignId, userId) => characters.soltarDaCampanha(campaignId, userId),
   };
 }

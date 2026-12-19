@@ -46,4 +46,6 @@ export const characterModel = {
     Character.findOneAndUpdate({ _id: id, [`${field}.${limite - 1}`]: { $exists: false } }, { $push: { [field]: item } }, { new: true, runValidators: true }),
   pullItem: (id, field, itemId) => Character.findByIdAndUpdate(id, { $pull: { [field]: { _id: itemId } } }, { new: true }),
   removeByOwner: (ownerId) => Character.deleteMany({ ownerId }),
+  /** Tira as fichas de uma campanha (todas, ou só as de um dono): continuam do dono, sem campanha. */
+  soltarDaCampanha: (campaignId, ownerId) => Character.updateMany({ campaignId, ...(ownerId ? { ownerId } : {}) }, { $unset: { campaignId: 1 } }),
 };

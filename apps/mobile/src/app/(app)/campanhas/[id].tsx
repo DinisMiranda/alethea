@@ -1,6 +1,7 @@
 import { useCallback, useRef, useState } from 'react';
 import { ActivityIndicator, ScrollView, View, type ScrollViewInstance } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
+import { Pencil } from 'lucide-react-native';
 import { spacing } from '@alethea/tokens';
 import { Convite } from '@/components/campanha/ConviteSecao';
 import { GuiaSecao, NotasSecao, ParaTiSecao, ReferenciasSecao, RegrasCasaSecao } from '@/components/campanha/JogoSecoes';
@@ -9,12 +10,13 @@ import { Prontidao } from '@/components/campanha/Prontidao';
 import { ProximaSessaoSecao } from '@/components/campanha/ProximaSessaoSecao';
 import { Secao } from '@/components/campanha/Secao';
 import { SessaoZeroSecao } from '@/components/campanha/SessaoZeroSecao';
-import { Button, Header, ListRow, Rotulo, Screen, Segmented, Text } from '@/components/ui';
+import { Button, Header, IconButton, ListRow, Rotulo, Screen, Segmented, Text } from '@/components/ui';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { estadoFichas, itensSessaoZero, progressoSessaoZero, proximaSessao, quando } from '@/lib/campanha';
 import { useApiMutation, useCampaign, useCampaignCharacters, useNotes, useSessions } from '@/lib/queries';
-import { catalogoDe, ESTADO_CAMPANHA, PAPEL, sistemaDe } from '@/lib/sistemas';
+import { ESTADO_CAMPANHA, PAPEL, sistemaDe } from '@/lib/sistemas';
+import { useCatalogoDaCampanha } from '@/lib/useCatalogo';
 import type { CampaignDetail } from '@/lib/types';
 import { useLayout } from '@/lib/useLayout';
 import { useTheme } from '@/theme';
@@ -81,7 +83,7 @@ function ProntaAJogar({ campanha: c }: { campanha: CampaignDetail }) {
 
   const mestre = c.role === 'mestre';
   const sid = sistemaDe(c.system);
-  const sistema = catalogoDe(sid);
+  const { sistema } = useCatalogoDaCampanha(c.id, c.system);
   const conhecido = sid !== 'proprio' || /pr[oó]prio/i.test(c.system);
 
   // Prontidão: sessão zero, fichas e próxima sessão.
@@ -125,7 +127,9 @@ function ProntaAJogar({ campanha: c }: { campanha: CampaignDetail }) {
 
   return (
     <Screen>
-      <Header title={c.name} back />
+      <Header title={c.name} back right={mestre ? (
+        <IconButton Icon={Pencil} label="Editar campanha" onPress={() => router.push({ pathname: '/campanhas/editar', params: { id: c.id } })} />
+      ) : undefined} />
       <ScrollView ref={scroll} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: spacing.m, paddingBottom: spacing.xl }}>
         <View style={{ gap: spacing.xxs }}>
           <Rotulo>{`${c.system} · ${ESTADO_CAMPANHA[c.status]}`}</Rotulo>

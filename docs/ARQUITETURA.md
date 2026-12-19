@@ -87,6 +87,8 @@ Exchange `alethea.events` do tipo *topic*. Cada mensagem tem o formato `{ type, 
 | `utilizador.eliminado` | auth | campaigns, characters, notifications | Cada serviço apaga os dados desse utilizador |
 | `convite.criado` | campaigns | notifications | Aviso ao convidado com o código da campanha |
 | `sessao.agendada` | campaigns | notifications | Aviso a todos os membros |
+| `campanha.eliminada` | campaigns | characters | As fichas da campanha ficam soltas (continuam dos donos) |
+| `membro.removido` | campaigns | characters | As fichas desse jogador saem da campanha (removido pelo mestre ou saiu) |
 | `dado.lancado` | dice | notifications | Aviso aos outros membros da campanha (só lançamentos feitos numa campanha) |
 
 As filas são duráveis e cada serviço tem a sua (`campaigns.utilizadores`, `notifications.eventos`, …). Se um serviço estiver em baixo, as mensagens esperam na fila. As notificações têm um índice único `userId + eventId`, por isso receber o mesmo evento duas vezes não cria avisos duplicados.

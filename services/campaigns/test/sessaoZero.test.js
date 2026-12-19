@@ -35,3 +35,11 @@ describe('sessão zero: permissões', () => {
     expect(r.sessaoZero).toEqual({ feitos: ['tom'] });
   });
 });
+
+describe('capa', () => {
+  it('null tira a capa; ausente não mexe; javascript: é recusado', () => {
+    expect(campaignPatch.safeParse({ coverUrl: null }).data).toEqual({ coverUrl: null });
+    expect(campaignPatch.safeParse({}).data).toEqual({});
+    expect(campaignPatch.safeParse({ coverUrl: 'javascript:alert(1)' }).success).toBe(false);
+  });
+});

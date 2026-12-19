@@ -112,3 +112,18 @@ describe('regravar fichas', () => {
     expect(gravado.skills[0]._id).toBe('bbbbbbbbbbbbbbbbbbbbbbbb');
   });
 });
+
+describe('eventos das campanhas', () => {
+  it('campanha eliminada: as fichas dela ficam soltas (continuam do dono)', async () => {
+    const chamadas = [];
+    const svc = createCharacterService({ characters: { ...characters, soltarDaCampanha: async (...a) => { chamadas.push(a); } }, http });
+    await svc.onCampaignDeleted('camp1');
+    expect(chamadas).toEqual([['camp1', undefined]]);
+  });
+  it('jogador removido: só as fichas dele nessa campanha ficam soltas', async () => {
+    const chamadas = [];
+    const svc = createCharacterService({ characters: { ...characters, soltarDaCampanha: async (...a) => { chamadas.push(a); } }, http });
+    await svc.onMemberRemoved('camp1', 'u1');
+    expect(chamadas).toEqual([['camp1', 'u1']]);
+  });
+});

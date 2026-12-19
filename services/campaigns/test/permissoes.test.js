@@ -22,8 +22,9 @@ function montar() {
     setAttendance: vi.fn(async () => {}),
   };
   const http = vi.fn(async () => ({ status: 200, body: { id: 'u9', username: 'novo' } }));
-  return createCampaignService({ campaigns, sessions, notes: {}, events: { publish: vi.fn() }, http });
+  return createCampaignService({ campaigns, sessions, notes: {}, events: { publish: publicar }, http });
 }
+const publicar = vi.fn();
 
 /** Operações que só o mestre pode fazer, cada uma como função de quem a pede. */
 const SO_MESTRE = {
@@ -69,5 +70,18 @@ describe('permissões: o que qualquer membro pode', () => {
     const s = montar();
     await expect(s.get('c1', 'ze')).rejects.toMatchObject({ status: 403 });
     await expect(s.members('c1', 'ze')).rejects.toMatchObject({ status: 403 });
+  });
+});
+
+describe('eventos para os outros serviços', () => {
+  it('eliminar a campanha e tirar um jogador avisam (as fichas deixam a campanha)', async () => {
+    const s = montar();
+    publicar.mockClear();
+    await s.removeMember('c1', 'ana', 'rita');
+    expect(publicar).toHaveBeenCalledWith('membro.removido', { campaignId: 'c1', userId: 'ana' });
+    await s.removeMember('c1', 'tiago', 'tiago');
+    expect(publicar).toHaveBeenCalledWith('membro.removido', { campaignId: 'c1', userId: 'tiago' });
+    await s.remove('c1', 'rita');
+    expect(publicar).toHaveBeenCalledWith('campanha.eliminada', { campaignId: 'c1' });
   });
 });

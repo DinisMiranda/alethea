@@ -39,7 +39,7 @@ export const useCampaignCharacters = (campaignId: string) =>
 
 /** Editar a campanha (só o mestre): nome, descrição, capa, estado, sessão zero, regras da casa. */
 export const useEditarCampanha = (id: string) =>
-  useApiMutation((b: { name?: string; description?: string; coverUrl?: string; sessaoZero?: SessaoZero; houseRules?: HouseRule[]; status?: Campaign['status'] }) =>
+  useApiMutation((b: { name?: string; description?: string; coverUrl?: string | null; sessaoZero?: SessaoZero; houseRules?: HouseRule[]; status?: Campaign['status'] }) =>
     api<Campaign>(`/campaigns/${id}`, { method: 'PATCH', json: b }), [keys.campaign(id), ['campaigns']]);
 
 /** Eliminar a campanha (só o mestre). */
@@ -48,7 +48,7 @@ export const useEliminarCampanha = (id: string) =>
 
 /** Tirar um jogador da campanha (só o mestre). */
 export const useRemoverMembro = (id: string) =>
-  useApiMutation((userId: string) => api(`/campaigns/${id}/members/${userId}`, { method: 'DELETE' }), [keys.campaign(id)]);
+  useApiMutation((userId: string) => api(`/campaigns/${id}/members/${userId}`, { method: 'DELETE' }), [keys.campaign(id), keys.campaignCharacters(id), ['campaigns']]);
 
 /** Personalização do sistema da campanha: todos os membros a leem; só se pede quando a campanha a tem. */
 export const usePersonalizacao = (id: string, enabled = true) =>
