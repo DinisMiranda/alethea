@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { notasPorCampanha, porLer } from './home';
+import { grelhaHome, notasPorCampanha, porLer } from './home';
 import type { Note } from './types';
 
 const nota = (id: string, updatedAt: string, sessionId: string | null = null, campaignId: string | null = 'k'): Note =>
@@ -33,5 +33,29 @@ describe('notasPorCampanha', () => {
   it('ignora notas sem campanha', () => {
     expect(notasPorCampanha([nota('y', '2026-12-09T10:00:00Z', 's1', null)]).size).toBe(0);
     expect(notasPorCampanha(undefined).size).toBe(0);
+  });
+});
+
+describe('grelhaHome', () => {
+  it('PC largo: 3 arcos de 289 numa linha e 6 personagens', () => {
+    const g = grelhaHome(986, 5, 9);
+    expect(g).toMatchObject({ colunas: 3, arco: 289, campanhas: 3, personagens: 6 });
+    expect(g.nota).toBe(284);
+  });
+  it('PC de 1024: os arcos encolhem para caber 3', () => {
+    expect(grelhaHome(874, 3, 2)).toMatchObject({ colunas: 3, arco: 275, campanhas: 3, personagens: 2 });
+  });
+  it('iPad: 2 colunas e até 4 campanhas', () => {
+    expect(grelhaHome(670, 5, 9)).toMatchObject({ colunas: 2, arco: 289, campanhas: 4, personagens: 4 });
+  });
+  it('sem campanhas nem personagens não mostra nenhuma', () => {
+    expect(grelhaHome(986, 0, 0)).toMatchObject({ campanhas: 0, personagens: 0 });
+  });
+  it('passa a 2 colunas quando cabem dois arcos de 240', () => {
+    expect(grelhaHome(503, 2, 0).colunas).toBe(1);
+    expect(grelhaHome(504, 2, 0)).toMatchObject({ colunas: 2, arco: 240 });
+  });
+  it('janela estreita: uma coluna (fica o carrossel)', () => {
+    expect(grelhaHome(480, 5, 1).colunas).toBe(1);
   });
 });

@@ -1,3 +1,4 @@
+import { spacing } from '@alethea/tokens';
 import type { Note } from './types';
 
 /**
@@ -20,3 +21,21 @@ export function notasPorCampanha(notas: Note[] | undefined): Map<string, Note> {
 
 /** Número de avisos por ler (para o ponto no sino). */
 export const porLer = (avisos: { readAt?: string | null }[] | undefined) => (avisos ?? []).filter((a) => !a.readAt).length;
+
+/** Medidas da Home fora do telemóvel (os arcos e cartões do Drafts3 têm 289 e 284 de largura). */
+export const HOME = { arcoMin: 240, arcoMax: 289, personagem: 120, maxPersonagens: 6, espaco: spacing.l } as const;
+
+/**
+ * Grelha da Home no iPad e no PC para uma coluna de `conteudo` px: quantos arcos cabem lado a lado (até 3),
+ * a largura deles, quantas campanhas e personagens se mostram (o resto fica em "Ver todas").
+ */
+export function grelhaHome(conteudo: number, nCampanhas: number, nPersonagens: number) {
+  const { arcoMin, arcoMax, personagem, maxPersonagens, espaco } = HOME;
+  const colunas = Math.max(1, Math.min(3, Math.floor((conteudo + espaco) / (arcoMin + espaco))));
+  const arco = Math.min(arcoMax, Math.floor((conteudo - espaco * (colunas - 1)) / colunas));
+  const nota = Math.round(arco * (284 / 289));
+  const campanhas = Math.min(nCampanhas, colunas === 3 ? 3 : colunas * 2);
+  const cabem = Math.max(1, Math.floor((conteudo + espaco) / (personagem + espaco)));
+  const personagens = Math.min(nPersonagens, cabem, maxPersonagens);
+  return { colunas, arco, nota, campanhas, personagens };
+}
