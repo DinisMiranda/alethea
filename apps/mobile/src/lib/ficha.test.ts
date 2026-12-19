@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { descreverTeste, formaRecurso, notacaoAtributo, recursosDaFicha, textoGrau } from './ficha';
+import { descreverTeste, faixaAtributo, formaRecurso, notacaoAtributo, recursosDaFicha, textoGrau } from './ficha';
 import { catalogoDe } from './sistemas';
 
 describe('recursos da ficha', () => {
@@ -60,5 +60,17 @@ describe('grau do resultado', () => {
     expect(textoGrau('critico_confuso')).toEqual({ texto: 'Crítico confuso', tom: 'aviso', destaque: true });
     expect(textoGrau('falha_bestial')?.texto).toBe('Falha bestial');
     expect(textoGrau(undefined)).toBeNull();
+  });
+});
+
+describe('faixaAtributo', () => {
+  it('cada sistema tem a sua escala e o valor com que se começa', () => {
+    expect(faixaAtributo('dnd5e')).toEqual({ min: 3, max: 20, inicial: 10 });
+    expect(faixaAtributo('coc7')).toEqual({ min: 1, max: 99, inicial: 50 });
+    expect(faixaAtributo('vtm5')).toEqual({ min: 1, max: 5, inicial: 1 });
+    expect(faixaAtributo('ordem')).toEqual({ min: 0, max: 5, inicial: 1 });
+    expect(faixaAtributo('pf2e')).toEqual({ min: -5, max: 10, inicial: 0 });
+    expect(faixaAtributo('t20')).toEqual({ min: -5, max: 10, inicial: 0 });
+    expect(faixaAtributo('proprio')).toEqual({ min: 0, max: 20, inicial: 0 });
   });
 });

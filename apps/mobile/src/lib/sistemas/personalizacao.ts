@@ -163,10 +163,12 @@ export function catalogoDaCampanha(base: Sistema, bruto: unknown): Sistema {
  * O que as regras do livro (em código, no assistente) dão por certo em cada sistema: escolhas cujas opções têm números
  * fixos nas regras, e perícias que a criação dá sempre.
  */
-const REGRAS: Partial<Record<Sistema['id'], { escolhas: string[]; pericias: string[] }>> = {
-  ordem: { escolhas: ['classe'], pericias: ['Ocultismo', 'Vontade', 'Luta', 'Pontaria', 'Fortitude', 'Reflexos'] },
-  vtm5: { escolhas: ['geracao'], pericias: [] },
-  dnd5e: { escolhas: [], pericias: [] },
+type Regras = { escolhas: string[]; pericias: string[]; recursos: string[]; todasAsPericias?: boolean };
+const REGRAS: Partial<Record<Sistema['id'], Regras>> = {
+  ordem: { escolhas: ['classe'], pericias: ['Ocultismo', 'Vontade', 'Luta', 'Pontaria', 'Fortitude', 'Reflexos'], recursos: ['pv', 'pe', 'san'] },
+  // Os modelos de pontos de Vampiro (Equilibrado, Especialista…) contam com as 27 perícias.
+  vtm5: { escolhas: ['geracao'], pericias: [], recursos: ['vitalidade', 'vontade', 'fome', 'humanidade', 'potencia'], todasAsPericias: true },
+  dnd5e: { escolhas: [], pericias: [], recursos: ['pv', 'dv'] },
 };
 
 /**
@@ -177,7 +179,7 @@ export function assistenteDisponivel(base: Sistema, bruto: unknown): boolean {
   if (!base.assistente) return false;
   const p = lerPersonalizacao(bruto);
   if (!p) return true;
-  const regras = REGRAS[base.id] ?? { escolhas: [], pericias: [] };
+  const regras: Regras = REGRAS[base.id] ?? { escolhas: [], pericias: [], recursos: [] };
   const naBase = <T,>(lista: T[], chave: (t: T) => string, c: string) => lista.some((b) => chaveNormal(chave(b)) === chaveNormal(c));
 
   const at = p.atributos;
@@ -198,6 +200,22 @@ export function assistenteDisponivel(base: Sistema, bruto: unknown): boolean {
     if (pe.modo === 'substituir') return false;
     const fixas = new Set(regras.pericias.map(chaveNormal));
     if ((pe.esconder ?? []).some((n) => fixas.has(chaveNormal(n)))) return false;
+    if (regras.todasAsPericias && pe.esconder?.length) return false;
+  }
+  // Recursos que as regras calculam: tirá-los (ou substituir a lista) deixava a ficha com o que a mesa não quer.
+  const re = p.recursos;
+  if (ehAjuste<Recurso>(re)) {
+    if (re.modo === 'substituir') return false;
+    const calculados = new Set(regras.recursos);
+    if ((re.esconder ?? []).some((k) => calculados.has(chaveNormal(k)))) return false;
+  }
+  // Passos impossíveis: uma escolha sem opções, ou um antecedente de D&D sem os aumentos que a regra pede (+2/+1 ou +1/+1/+1).
+  const fundido = { atributos: aplicar(base.atributos, p.atributos, CHAVES.atributos) };
+  const ids = new Set(fundido.atributos.map((a) => a.id));
+  for (const e of base.escolhas) {
+    const opcoes = aplicar(e.opcoes, ajusteDaEscolha(p, e.id), CHAVES.opcoes);
+    if (!opcoes.length) return false;
+    if (base.id === 'dnd5e' && e.id === 'antecedente' && opcoes.some((o) => (o.aumentos ?? []).filter((a) => ids.has(a)).length < 2)) return false;
   }
   return true;
 }
@@ -254,7 +272,7 @@ function contar<T>(base: T[], a: unknown, chave: (t: T) => string): Contagem {
     if (!b) c.novos++;
     else if (!igual(b, i)) c.alterados++;
   }
-  c.escondidos = (a.esconder ?? []).filter((e) => porChave.has(chaveNormal(e))).length;
+  c.escondidos = new Set((a.esconder ?? []).map(chaveNormal).filter((e) => porChave.has(e))).size;
   return c;
 }
 
@@ -263,7 +281,8 @@ export function diferencas(base: Sistema, bruto: unknown) {
   const p = lerPersonalizacao(bruto) ?? { v: 1 as const };
   const listas = Object.fromEntries(SECOES.map((s) => [s, contar(base[s] as never[], p[s], CHAVES[s] as (t: never) => string)])) as Record<ListaSecao, Contagem>;
   const opcoes = Object.fromEntries(base.escolhas.map((e) => [e.id, contar(e.opcoes, ajusteDaEscolha(p, e.id), CHAVES.opcoes)]));
-  const guia = objeto(p.guia) && Object.values(p.guia).some((v) => v !== undefined);
+  const g = objeto(p.guia) ? p.guia : {};
+  const guia = (Object.keys(base.guia) as (keyof Sistema['guia'])[]).some((k) => g[k] !== undefined && !igual(g[k], base.guia[k]));
   return { ...listas, opcoes, guia };
 }
 
@@ -302,7 +321,8 @@ export function resumoMudancas(base: Sistema, bruto: unknown): string {
   const partes = SECOES.filter((s) => mudou(d[s])).map((s) => frase(s, d[s]));
   for (const e of base.escolhas) if (mudou(d.opcoes[e.id])) partes.push(frase('opcoes', d.opcoes[e.id], ` em ${e.titulo}`));
   if (d.guia) partes.push('guia ajustado');
-  return partes.length ? `${partes.join('; ')}.` : '';
+  const texto = partes.join('; ');
+  return texto ? `${texto.charAt(0).toUpperCase()}${texto.slice(1)}.` : '';
 }
 
 // ——— Operações do editor (puras: recebem o ajuste de uma secção e devolvem o novo) ———

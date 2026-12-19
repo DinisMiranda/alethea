@@ -9,11 +9,15 @@ import { Button, ChipRow, Header, ListRow, Rotulo, Screen, Text, TextField } fro
 import { SISTEMAS_COM_ASSISTENTE } from '@/lib/assistente/passos';
 import { api, erroDe } from '@/lib/api';
 import { useApiMutation, useCampaigns } from '@/lib/queries';
+import { faixaAtributo } from '@/lib/ficha';
 import { SISTEMAS, sistemaDe } from '@/lib/sistemas';
+import { useCatalogoDaCampanha } from '@/lib/useCatalogo';
 import type { Character } from '@/lib/types';
 import { useTheme } from '@/theme';
 
-const ATRIBUTOS = ['AGI', 'FOR', 'INT', 'PRE', 'VIG'] as const;
+/** Valor inicial de um recurso no formulário (o jogador acerta-o à mão); alguns começam baixos pelas regras. */
+const RECURSO_INICIAL = 10;
+const RECURSOS_BAIXOS: Record<string, number> = { fome: 1, potencia: 1, humanidade: 7, dv: 1 };
 
 function Stepper({ label, value, onChange, min = 0, max = 99 }: { label: string; value: number; onChange: (v: number) => void; min?: number; max?: number }) {
   const { colors } = useTheme();
@@ -45,19 +49,34 @@ export default function NovaPersonagem() {
   const [campanha, setCampanha] = useState(params.campanha ?? 'nenhuma');
   const [origem, setOrigem] = useState('');
   const [classe, setClasse] = useState('');
-  const [atributos, setAtributos] = useState<Record<string, number>>({ AGI: 1, FOR: 1, INT: 1, PRE: 1, VIG: 1 });
-  const [recursos, setRecursos] = useState({ pv: 20, pe: 5, san: 20 });
+  // Só os valores mexidos, por sistema (as siglas repetem-se entre sistemas: FOR em D&D não é FOR em Ordem).
+  const [atributos, setAtributos] = useState<Record<string, number>>({});
+  const [recursos, setRecursos] = useState<Record<string, number>>({});
   const [retrato, setRetrato] = useState<string | null>(null);
   const [escolher, setEscolher] = useState(false);
 
   const idSistema = sistemaDe(sistema);
-  const comAssistente = SISTEMAS_COM_ASSISTENTE.includes(idSistema);
+  // Numa campanha com o sistema personalizado, os atributos e recursos são os da mesa.
+  const { sistema: catalogo, carregando, erro: erroCatalogo, tentarOutraVez } = useCatalogoDaCampanha(campanha === 'nenhuma' ? undefined : campanha, sistema);
+  const faixa = faixaAtributo(idSistema);
+  const comAssistente = SISTEMAS_COM_ASSISTENTE.includes(idSistema) && catalogo.assistente && !carregando;
+  const chaveDe = (k: string) => `${idSistema}:${k}`;
+  const valorAtributo = (id: string) => Math.min(faixa.max, Math.max(faixa.min, atributos[chaveDe(id)] ?? faixa.inicial));
+  const valorRecurso = (chave: string) => Math.max(1, recursos[chaveDe(chave)] ?? RECURSOS_BAIXOS[chave] ?? RECURSO_INICIAL);
+  const campanhaEscolhida = campanhas.data?.find((x) => x.id === campanha);
+  const escolherCampanha = (id: string) => {
+    setCampanha(id);
+    // A personagem segue o sistema da campanha.
+    const c = campanhas.data?.find((x) => x.id === id);
+    if (c) setSistema(c.system);
+  };
   const criar = useApiMutation((body: object) => api<Character>('/characters', { method: 'POST', json: body }), [['characters']]);
   const guardar = () => criar.mutate(
     {
       name: nome.trim(), system: sistema, avatarUrl: retrato ?? undefined, campaignId: campanha === 'nenhuma' ? undefined : campanha,
-      origin: origem.trim() || undefined, class: classe.trim() || undefined, attributes: atributos,
-      resources: Object.fromEntries(Object.entries(recursos).map(([k, v]) => [k, { atual: v, maximo: v }])),
+      origin: origem.trim() || undefined, class: classe.trim() || undefined,
+      attributes: Object.fromEntries(catalogo.atributos.map((a) => [a.id, valorAtributo(a.id)])),
+      resources: Object.fromEntries(catalogo.recursos.map((r) => [r.chave, { atual: valorRecurso(r.chave), maximo: valorRecurso(r.chave) }])),
     },
     { onSuccess: (c) => router.replace(`/personagens/${c.id}`) },
   );
@@ -74,12 +93,17 @@ export default function NovaPersonagem() {
           error={erroDe(criar.error)} />
         <View style={{ gap: spacing.xs }}>
           <Rotulo>Sistema</Rotulo>
-          <ChipRow value={sistema} onChange={setSistema} options={SISTEMAS.map((s) => ({ value: s.nome, label: s.nome }))} />
+          {campanhaEscolhida ? (
+            // Numa campanha, a personagem é do sistema dela (e usa as regras da mesa).
+            <Text variant="corpo/m">{catalogo.variante ? `${campanhaEscolhida.system} · ${catalogo.variante}` : campanhaEscolhida.system}</Text>
+          ) : (
+            <ChipRow value={sistema} onChange={setSistema} options={SISTEMAS.map((s) => ({ value: s.nome, label: s.nome }))} />
+          )}
         </View>
         {campanhas.data?.length ? (
           <View style={{ gap: spacing.xs }}>
             <Rotulo>Campanha</Rotulo>
-            <ChipRow value={campanha} onChange={setCampanha} options={[{ value: 'nenhuma', label: 'Nenhuma' }, ...campanhas.data.map((c) => ({ value: c.id, label: c.name }))]} />
+            <ChipRow value={campanha} onChange={escolherCampanha} options={[{ value: 'nenhuma', label: 'Nenhuma' }, ...campanhas.data.map((c) => ({ value: c.id, label: c.name }))]} />
           </View>
         ) : null}
         {comAssistente ? (
@@ -88,19 +112,34 @@ export default function NovaPersonagem() {
         ) : null}
         <TextField label="Origem" placeholder="Ex.: Investigador" value={origem} onChangeText={setOrigem} maxLength={60} />
         <TextField label="Classe" placeholder="Ex.: Ocultista" value={classe} onChangeText={setClasse} maxLength={60} />
-        <View>
-          <Rotulo>Atributos</Rotulo>
-          {ATRIBUTOS.map((a) => <Stepper key={a} label={a} value={atributos[a]} max={5} onChange={(v) => setAtributos((x) => ({ ...x, [a]: v }))} />)}
-        </View>
-        <View>
-          <Rotulo>Recursos</Rotulo>
-          <Stepper label="Pontos de vida" value={recursos.pv} min={1} max={999} onChange={(v) => setRecursos((r) => ({ ...r, pv: v }))} />
-          <Stepper label="PE" value={recursos.pe} min={1} max={999} onChange={(v) => setRecursos((r) => ({ ...r, pe: v }))} />
-          <Stepper label="SAN" value={recursos.san} min={1} max={999} onChange={(v) => setRecursos((r) => ({ ...r, san: v }))} />
-        </View>
+        {catalogo.atributos.length ? (
+          <View>
+            <Rotulo>Atributos</Rotulo>
+            {catalogo.atributos.map((a) => (
+              <Stepper key={a.id} label={`${a.nome} (${a.id})`} value={valorAtributo(a.id)} min={faixa.min} max={faixa.max}
+                onChange={(v) => setAtributos((x) => ({ ...x, [chaveDe(a.id)]: v }))} />
+            ))}
+          </View>
+        ) : null}
+        {catalogo.recursos.length ? (
+          <View>
+            <Rotulo>Recursos</Rotulo>
+            {catalogo.recursos.map((r) => (
+              <Stepper key={r.chave} label={r.nome} value={valorRecurso(r.chave)} min={1} max={999} onChange={(v) => setRecursos((x) => ({ ...x, [chaveDe(r.chave)]: v }))} />
+            ))}
+          </View>
+        ) : (
+          <Text variant="corpo/s" tone="secundario">Este sistema não tem recursos definidos: acrescenta-os na ficha depois de criar.</Text>
+        )}
       </ScrollView>
       <View style={{ paddingBottom: spacing.m }}>
-        <Button label="Criar personagem" size="m" disabled={!nome.trim()} loading={criar.isPending} onPress={guardar} />
+        {erroCatalogo ? (
+          <View style={{ gap: spacing.xs, marginBottom: spacing.s }}>
+            <Text variant="corpo/s" tone="aviso">Não foi possível carregar as regras desta campanha.</Text>
+            <Button label="Tentar outra vez" variant="contorno" size="m" onPress={tentarOutraVez} />
+          </View>
+        ) : null}
+        <Button label="Criar personagem" size="m" disabled={!nome.trim() || carregando || erroCatalogo} loading={criar.isPending} onPress={guardar} />
       </View>
       <EscolherArte tipo="retratos" visible={escolher} valor={retrato} onEscolher={setRetrato} onClose={() => setEscolher(false)} />
     </Screen>

@@ -15,7 +15,8 @@ import { planoDaExpressao } from '@/lib/dados/mao';
 import { recursosDaFicha, type RecursoFicha } from '@/lib/ficha';
 import { useMesa } from '@/lib/mesa';
 import { keys, useApiMutation, useCharacter } from '@/lib/queries';
-import { catalogoDe, sistemaDe, type Sistema } from '@/lib/sistemas';
+import { type Sistema } from '@/lib/sistemas';
+import { useCatalogoDaCampanha } from '@/lib/useCatalogo';
 import { itemId, type Character, type RollBody } from '@/lib/types';
 import { useLayout } from '@/lib/useLayout';
 import { useTheme } from '@/theme';
@@ -57,7 +58,8 @@ function FichaCompleta({ c }: { c: Character }) {
   const { classe } = useLayout();
   const me = useAuth((s) => s.user);
   const minha = !c.ownerId || c.ownerId === me?.id;
-  const sistema = catalogoDe(sistemaDe(c.system));
+  // Numa campanha com o sistema personalizado, a ficha usa o catálogo da mesa (perícias, recursos e atributos dela).
+  const { sistema } = useCatalogoDaCampanha(c.campaignId, c.system);
 
   const [teste, setTeste] = useState<AlvoTeste | null>(null);
   const [recurso, setRecurso] = useState<RecursoFicha | null>(null);

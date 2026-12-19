@@ -53,8 +53,8 @@ const AJUDA_ATRIBUTOS: Partial<Record<SistemaId, string>> = {
   vtm5: 'Toca no ponto do valor que queres. A régua mostra as fichas que faltam pôr.',
 };
 
-export function passosDe(id: SistemaId): Passo[] {
-  const s = catalogoDe(id);
+// Todas as funções recebem o catálogo a usar (o da campanha, se personalizado); sem ele, o do sistema.
+export function passosDe(id: SistemaId, s: Sistema = catalogoDe(id)): Passo[] {
   return [
     { id: 'identidade', titulo: 'Identidade', ajuda: 'Quem é? Um nome, uma ideia numa frase e um retrato.' },
     ...s.escolhas.map((e): Passo => ({ id: `escolha:${e.id}`, titulo: e.titulo, ajuda: e.ajuda })),
@@ -103,8 +103,7 @@ export type PericiasPasso = {
 };
 
 /** Que perícias já vêm das escolhas e quantas faltam escolher. */
-export function periciasDoPasso(r: Rascunho): PericiasPasso {
-  const s = catalogoDe(r.sistema);
+export function periciasDoPasso(r: Rascunho, s: Sistema = catalogoDe(r.sistema)): PericiasPasso {
   if (r.sistema === 'ordem') {
     const origem = opcaoDe(s, 'origem', r);
     const classe = r.escolhas.classe as ordemR.ClasseOrdem | undefined;
@@ -134,8 +133,7 @@ export function periciasDoPasso(r: Rascunho): PericiasPasso {
 
 const MASCULINOS = new Set(['antecedente', 'cla', 'predador']);
 
-export function problemasDoPasso(r: Rascunho, passo: IdPasso): string[] {
-  const s = catalogoDe(r.sistema);
+export function problemasDoPasso(r: Rascunho, passo: IdPasso, s: Sistema = catalogoDe(r.sistema)): string[] {
   if (passo === 'identidade') return r.nome.trim() ? [] : ['Dá um nome à personagem.'];
   if (passo.startsWith('escolha:')) {
     const id = passo.slice('escolha:'.length);
@@ -154,7 +152,7 @@ export function problemasDoPasso(r: Rascunho, passo: IdPasso): string[] {
   }
   if (passo === 'pericias') {
     if (r.sistema === 'vtm5') return vtm.problemasPericias(r.modelo ?? 'equilibrado', r.pontosPericias ?? {});
-    const p = periciasDoPasso(r);
+    const p = periciasDoPasso(r, s);
     const erros: string[] = [];
     const falta = p.quantas - r.pericias.length;
     if (falta > 0) erros.push(falta === 1 ? 'Escolhe mais 1 perícia.' : `Escolhe mais ${falta} perícias.`);
@@ -178,9 +176,18 @@ const cheio = (n: number) => ({ atual: n, maximo: n });
 export const atributosFinais = (r: Rascunho) => (r.sistema === 'dnd5e' ? dnd.comAumentos(r.atributos, r.aumentos ?? {}) : r.atributos);
 
 /** Recursos iniciais, com a fórmula para mostrar no passo Recursos. */
-export function recursosDoRascunho(r: Rascunho): { chave: string; valor: { atual: number; maximo: number }; formula: string }[] {
+type RecursoRascunho = { chave: string; valor: { atual: number; maximo: number }; formula: string };
+
+/** Recursos iniciais: os que as regras calculam e, numa campanha personalizada, os que a mesa acrescentou (a acertar na ficha). */
+export function recursosDoRascunho(r: Rascunho, s: Sistema = catalogoDe(r.sistema)): RecursoRascunho[] {
+  const calculados = recursosCalculados(r, s);
+  const ja = new Set(calculados.map((x) => x.chave));
+  const daMesa = s.recursos.filter((x) => !ja.has(x.chave)).map((x) => ({ chave: x.chave, valor: cheio(10), formula: 'da mesa: acerta-o na ficha' }));
+  return calculados.length ? [...calculados, ...daMesa] : [];
+}
+
+function recursosCalculados(r: Rascunho, s: Sistema): RecursoRascunho[] {
   const a = atributosFinais(r);
-  const s = catalogoDe(r.sistema);
   if (r.sistema === 'ordem') {
     const classe = (r.escolhas.classe ?? 'combatente') as ordemR.ClasseOrdem;
     const v = ordemR.recursosIniciais(classe, a as ordemR.AtributosOrdem);
@@ -211,11 +218,10 @@ export function recursosDoRascunho(r: Rascunho): { chave: string; valor: { atual
 }
 
 /** A ficha que se envia para POST /characters. */
-export function fichaDoRascunho(r: Rascunho): FichaNova {
-  const s = catalogoDe(r.sistema);
+export function fichaDoRascunho(r: Rascunho, s: Sistema = catalogoDe(r.sistema)): FichaNova {
   const atributoDe = (nome: string) => s.pericias.find((p) => p.nome === nome)?.atributo;
   const attributes = atributosFinais(r);
-  const resources = Object.fromEntries(recursosDoRascunho(r).map((x) => [x.chave, x.valor]));
+  const resources = Object.fromEntries(recursosDoRascunho(r, s).map((x) => [x.chave, x.valor]));
   let skills: FichaNova['skills'];
   let origin: string | undefined;
   let classe: string | undefined;
@@ -228,7 +234,7 @@ export function fichaDoRascunho(r: Rascunho): FichaNova {
     origin = opcaoDe(s, 'cla', r)?.nome;
     classe = opcaoDe(s, 'predador', r)?.nome;
   } else {
-    const p = periciasDoPasso(r);
+    const p = periciasDoPasso(r, s);
     const bonus = r.sistema === 'dnd5e' ? dnd.proficiencia(1) : ordemR.BONUS_TREINO.treinado;
     const nomes = [...new Set([...p.fixas.map((f) => f.nome), ...(r.pares ?? []), ...r.pericias])];
     skills = nomes.map((nome) => ({ nome, atributo: atributoDe(nome), bonus, treinada: true }));

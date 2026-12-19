@@ -1,11 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from './api';
-import type { Campaign, CampaignDetail, Character, Formula, HouseRule, Note, Notification, Preferences, Presenca, Profile, Roll, RollBody, Role, SessaoZero, Session } from './types';
+import type { Campaign, CampaignDetail, Character, Formula, HouseRule, Note, Notification, PersonalizacaoResposta, Preferences, Presenca, Profile, Roll, RollBody, Role, SessaoZero, Session } from './types';
 
 /** Hooks de dados. As chaves agrupam por serviço para invalidar tudo de uma vez depois de uma alteração. */
 export const keys = {
   campaigns: (role?: Role) => ['campaigns', role ?? 'todas'] as const,
   campaign: (id: string) => ['campaigns', 'detail', id] as const,
+  personalizacao: (id: string) => ['campaigns', 'personalizacao', id] as const,
   characters: ['characters'] as const,
   campaignCharacters: (campaignId: string) => ['characters', 'campanha', campaignId] as const,
   character: (id: string) => ['characters', id] as const,
@@ -36,10 +37,28 @@ export const useSessions = (campaignId?: string | null) =>
 export const useCampaignCharacters = (campaignId: string) =>
   useQuery({ queryKey: keys.campaignCharacters(campaignId), queryFn: () => api<Character[]>(`/characters?campaignId=${campaignId}`), enabled: !!campaignId });
 
-/** Editar a campanha (só o mestre): sessão zero, regras da casa, estado. */
+/** Editar a campanha (só o mestre): nome, descrição, capa, estado, sessão zero, regras da casa. */
 export const useEditarCampanha = (id: string) =>
-  useApiMutation((b: { sessaoZero?: SessaoZero; houseRules?: HouseRule[]; status?: Campaign['status'] }) =>
+  useApiMutation((b: { name?: string; description?: string; coverUrl?: string; sessaoZero?: SessaoZero; houseRules?: HouseRule[]; status?: Campaign['status'] }) =>
     api<Campaign>(`/campaigns/${id}`, { method: 'PATCH', json: b }), [keys.campaign(id), ['campaigns']]);
+
+/** Eliminar a campanha (só o mestre). */
+export const useEliminarCampanha = (id: string) =>
+  useApiMutation(() => api(`/campaigns/${id}`, { method: 'DELETE' }), [['campaigns'], ['characters'], ['notes']]);
+
+/** Tirar um jogador da campanha (só o mestre). */
+export const useRemoverMembro = (id: string) =>
+  useApiMutation((userId: string) => api(`/campaigns/${id}/members/${userId}`, { method: 'DELETE' }), [keys.campaign(id)]);
+
+/** Personalização do sistema da campanha: todos os membros a leem; só se pede quando a campanha a tem. */
+export const usePersonalizacao = (id: string, enabled = true) =>
+  useQuery({ queryKey: keys.personalizacao(id), queryFn: () => api<PersonalizacaoResposta>(`/campaigns/${id}/personalizacao`), enabled: !!id && enabled });
+
+export const useGuardarPersonalizacao = (id: string) =>
+  useApiMutation((p: object) => api<PersonalizacaoResposta>(`/campaigns/${id}/personalizacao`, { method: 'PUT', json: p }), [keys.personalizacao(id), keys.campaign(id), ['campaigns']]);
+
+export const useReporPersonalizacao = (id: string) =>
+  useApiMutation(() => api(`/campaigns/${id}/personalizacao`, { method: 'DELETE' }), [keys.personalizacao(id), keys.campaign(id), ['campaigns']]);
 
 export const useMarcarPresenca = (campaignId: string) =>
   useApiMutation(({ sessionId, status }: { sessionId: string; status: Presenca }) =>

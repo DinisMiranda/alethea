@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { catalogoDe } from '../sistemas';
+import { catalogoDaCampanha } from '../sistemas/personalizacao';
 import { fichaDoRascunho, normalizarRascunho, novoRascunho, passosDe, periciasDoPasso, problemasDoPasso, type Rascunho } from './passos';
 
 const ordem = (r: Partial<Rascunho> = {}): Rascunho => ({
@@ -112,6 +114,32 @@ describe('fichaDoRascunho', () => {
     expect(f.resources.pv).toEqual({ atual: 10, maximo: 10 });
     expect(f.skills.find((s) => s.nome === 'Furtividade')).toEqual({ nome: 'Furtividade', atributo: 'DES', bonus: 2, treinada: true });
     expect(f.descricao).toContain('Humano');
+  });
+  it('D&D numa campanha personalizada: um antecedente da mesa dá as perícias dela, e o sistema continua D&D', () => {
+    const s = catalogoDaCampanha(catalogoDe('dnd5e'), {
+      v: 1,
+      pericias: { modo: 'ajustar', itens: [{ nome: 'Navegação', atributo: 'SAB', descricao: '' }] },
+      opcoes: { antecedente: { modo: 'ajustar', itens: [{ id: 'pirata', nome: 'Pirata', descricao: '', pericias: ['Navegação', 'Atletismo'], aumentos: ['FOR', 'DES', 'CON'] }] } },
+    });
+    const r: Rascunho = {
+      ...novoRascunho('dnd5e'), nome: 'Maren', escolhas: { especie: 'humano', antecedente: 'pirata', classe: 'ladino' },
+      geracao: 'matriz', atributos: { FOR: 8, DES: 15, CON: 13, INT: 12, SAB: 10, CAR: 14 }, aumentos: { DES: 2, CON: 1 },
+      pericias: ['Acrobacia', 'Enganação', 'Percepção', 'Furtividade'],
+    };
+    expect(problemasDoPasso(r, 'escolha:antecedente', s)).toEqual([]);
+    expect(periciasDoPasso(r, s).fixas.map((f) => f.nome)).toEqual(['Navegação', 'Atletismo']);
+    const f = fichaDoRascunho(r, s);
+    expect(f.system).toBe('D&D 5e');
+    expect(f.origin).toBe('Pirata');
+    expect(f.skills.find((x) => x.nome === 'Navegação')).toEqual({ nome: 'Navegação', atributo: 'SAB', bonus: 2, treinada: true });
+    // Sem o catálogo da campanha, o antecedente não existe.
+    expect(problemasDoPasso(r, 'escolha:antecedente')).not.toEqual([]);
+  });
+  it('recursos que a mesa acrescentou entram na ficha, além dos calculados', () => {
+    const s = catalogoDaCampanha(catalogoDe('ordem'), { v: 1, recursos: { modo: 'ajustar', itens: [{ chave: 'fe', nome: 'Fé', descricao: '' }] } });
+    const f = fichaDoRascunho(ordem(), s);
+    expect(Object.keys(f.resources)).toEqual(['pv', 'pe', 'san', 'fe']);
+    expect(f.resources.fe).toEqual({ atual: 10, maximo: 10 });
   });
   it('Vampiro: perícias com pontos, recursos pela geração', () => {
     const r: Rascunho = {

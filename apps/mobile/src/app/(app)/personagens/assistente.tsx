@@ -13,7 +13,8 @@ import { fichaDoRascunho, novoRascunho, passosDe, problemasDoPasso, SISTEMAS_COM
 import { apagarRascunho, guardarRascunho, lerRascunho } from '@/lib/assistente/rascunho';
 import { useAuth } from '@/lib/auth';
 import { useApiMutation } from '@/lib/queries';
-import { catalogoDe, type SistemaId } from '@/lib/sistemas';
+import { catalogoDe, type Sistema, type SistemaId } from '@/lib/sistemas';
+import { useCatalogoDaCampanha } from '@/lib/useCatalogo';
 import type { Character } from '@/lib/types';
 import { useLayout } from '@/lib/useLayout';
 import { useTheme } from '@/theme';
@@ -65,20 +66,41 @@ export default function Assistente() {
     // Sem sistema com assistente: o formulário manual faz tudo.
     return <Redirect href="/personagens/nova" />;
   }
-  return <Fluxo inicial={estado.r} userId={userId} />;
+  return <ComCatalogo inicial={estado.r} userId={userId} />;
 }
 
-function Fluxo({ inicial, userId }: { inicial: Rascunho; userId: string }) {
+/** Espera pelo catálogo da campanha (pode estar personalizado); se a personalização tirou o assistente, vai para o formulário. */
+function ComCatalogo({ inicial, userId }: { inicial: Rascunho; userId: string }) {
+  const { sistema, carregando, erro, tentarOutraVez } = useCatalogoDaCampanha(inicial.campanha, inicial.sistema);
+  if (carregando) return <Screen><Header title="" back /><ActivityIndicator /></Screen>;
+  if (erro) {
+    return (
+      <Screen largura="texto">
+        <Header title="" back />
+        <View style={{ gap: spacing.m, paddingTop: spacing.l }}>
+          <Text variant="corpo/m" align="center">Não foi possível carregar as regras desta campanha.</Text>
+          <Text variant="corpo/s" tone="secundario" align="center">O mestre ajustou o sistema; sem essas regras, a personagem podia sair errada.</Text>
+          <Button label="Tentar outra vez" variant="contorno" size="m" onPress={tentarOutraVez} />
+        </View>
+      </Screen>
+    );
+  }
+  if (!sistema.assistente) {
+    return <Redirect href={{ pathname: '/personagens/nova', params: { sistema: sistema.nome, ...(inicial.campanha ? { campanha: inicial.campanha } : {}) } }} />;
+  }
+  return <Fluxo inicial={inicial} userId={userId} sistema={sistema} />;
+}
+
+function Fluxo({ inicial, userId, sistema }: { inicial: Rascunho; userId: string; sistema: Sistema }) {
   const { colors } = useTheme();
   const { classe } = useLayout();
   const [r, setR] = useState(inicial);
-  const sistema = catalogoDe(r.sistema);
-  const passos = passosDe(r.sistema);
+  const passos = passosDe(r.sistema, sistema);
   const i = Math.min(r.passo, passos.length - 1);
   const passo = passos[i];
-  const problemas = problemasDoPasso(r, passo.id);
+  const problemas = problemasDoPasso(r, passo.id, sistema);
   // Até onde se pode saltar pela lista de passos: o primeiro com problemas.
-  const alcance = passos.findIndex((p) => problemasDoPasso(r, p.id).length > 0);
+  const alcance = passos.findIndex((p) => problemasDoPasso(r, p.id, sistema).length > 0);
   const scroll = useRef<ScrollViewInstance>(null);
 
   const criar = useApiMutation((body: object) => api<Character>('/characters', { method: 'POST', json: body }), [['characters']]);
@@ -100,7 +122,7 @@ function Fluxo({ inicial, userId }: { inicial: Rascunho; userId: string }) {
     if (!ultimo) return irPara(i + 1);
     // Um rascunho retomado pode ter um passo anterior por acabar (catálogo mudou): volta a esse.
     if (alcance !== -1) return irPara(alcance);
-    criar.mutate(fichaDoRascunho(r), {
+    criar.mutate(fichaDoRascunho(r, sistema), {
       onSuccess: async (c) => { await apagarRascunho(userId); router.replace(`/personagens/${c.id}`); },
     });
   };

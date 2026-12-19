@@ -329,7 +329,7 @@ function CaixaPericia({ nome, meta, marcada, trancada, desativada, onPress }: { 
 
 /** 8 · Ordem e D&D: as que vêm das escolhas e as N à escolha. */
 export function PericiasEscolher({ sistema, r, mudar }: PassoProps) {
-  const p = periciasDoPasso(r);
+  const p = periciasDoPasso(r, sistema);
   const fixas = new Set([...p.fixas.map((f) => f.nome), ...p.pares.flat()]);
   const lista = (p.de ?? sistema.pericias.map((x) => x.nome)).filter((n) => !fixas.has(n));
   const cheio = r.pericias.length >= p.quantas;
@@ -366,7 +366,7 @@ export function PassoRecursos({ sistema, r }: PassoProps) {
   const { colors } = useTheme();
   return (
     <View>
-      {recursosDoRascunho(r).map((x) => {
+      {recursosDoRascunho(r, sistema).map((x) => {
         const cat = sistema.recursos.find((c) => c.chave === x.chave);
         return (
           <View key={x.chave} accessible accessibilityLabel={`${cat?.nome ?? x.chave}: ${x.valor.maximo}, ${x.formula}`}
@@ -387,7 +387,7 @@ export function PassoRecursos({ sistema, r }: PassoProps) {
 
 /** 10 · Resumo, na notação do sistema (igual à ficha). */
 export function PassoResumo({ sistema, r, erro }: PassoProps & { erro?: string }) {
-  const f = fichaDoRascunho(r);
+  const f = fichaDoRascunho(r, sistema);
   const escolhas = sistema.escolhas.map((e) => opcaoDe(sistema, e.id, r)?.nome).filter(Boolean).join(' · ');
   return (
     <View style={{ gap: spacing.m }}>
@@ -404,7 +404,7 @@ export function PassoResumo({ sistema, r, erro }: PassoProps & { erro?: string }
       </View>
       <View style={{ gap: spacing.xxs }}>
         <Rotulo>Recursos</Rotulo>
-        <Text variant="corpo/s">{recursosDoRascunho(r).map((x) => `${sistema.recursos.find((c) => c.chave === x.chave)?.nome ?? x.chave} ${x.valor.maximo}`).join(' · ')}</Text>
+        <Text variant="corpo/s">{recursosDoRascunho(r, sistema).map((x) => `${sistema.recursos.find((c) => c.chave === x.chave)?.nome ?? x.chave} ${x.valor.maximo}`).join(' · ')}</Text>
       </View>
       {erro ? <Text variant="corpo/s" tone="perigo" accessibilityLiveRegion="polite">{erro}</Text> : null}
     </View>

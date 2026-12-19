@@ -98,7 +98,7 @@ describe('catalogoDaCampanha', () => {
 
 describe('assistenteDisponivel', () => {
   it('fica com o assistente quando só se acrescentam origens ou se mudam textos', () => {
-    expect(assistenteDisponivel(DND, { v: 1, opcoes: { antecedente: { modo: 'ajustar', itens: [{ id: 'pirata', nome: 'Pirata', descricao: '' }] } } })).toBe(true);
+    expect(assistenteDisponivel(DND, { v: 1, opcoes: { antecedente: { modo: 'ajustar', itens: [{ id: 'pirata', nome: 'Pirata', descricao: '', aumentos: ['FOR', 'DES', 'CON'] }] } } })).toBe(true);
     expect(assistenteDisponivel(ORDEM, { v: 1, guia: { resumo: 'X' }, pericias: { modo: 'ajustar', itens: [navegacao] } })).toBe(true);
   });
   it('desliga-o quando a mudança mexe no que as regras do livro usam', () => {
@@ -108,6 +108,23 @@ describe('assistenteDisponivel', () => {
     expect(assistenteDisponivel(ORDEM, { v: 1, pericias: { modo: 'ajustar', esconder: ['Ocultismo'] } })).toBe(false);
     expect(assistenteDisponivel(ORDEM, { v: 1, pericias: { modo: 'substituir', itens: [] } })).toBe(false);
     expect(assistenteDisponivel(DND, { v: 1, escolhas: { modo: 'ajustar', esconder: ['classe'] } })).toBe(false);
+  });
+  it('desliga-o quando uma escolha fica sem opções (passo impossível)', () => {
+    const origens = ORDEM.escolhas.find((e) => e.id === 'origem')!.opcoes.map((o) => o.id);
+    expect(assistenteDisponivel(ORDEM, { v: 1, opcoes: { origem: { modo: 'ajustar', esconder: origens } } })).toBe(false);
+    expect(assistenteDisponivel(ORDEM, { v: 1, opcoes: { origem: { modo: 'ajustar', esconder: origens.slice(1) } } })).toBe(true);
+  });
+  it('D&D: um antecedente com menos de dois aumentos desliga-o', () => {
+    expect(assistenteDisponivel(DND, { v: 1, opcoes: { antecedente: { modo: 'ajustar', itens: [{ id: 'pirata', nome: 'Pirata', descricao: '', aumentos: ['FOR'] }] } } })).toBe(false);
+  });
+  it('Vampiro: esconder perícias desliga-o (os modelos de pontos precisam delas todas)', () => {
+    const vtm = catalogoDe('vtm5');
+    expect(assistenteDisponivel(vtm, { v: 1, pericias: { modo: 'ajustar', esconder: [vtm.pericias[0].nome] } })).toBe(false);
+  });
+  it('tirar recursos que as regras calculam desliga-o; acrescentar um mantém', () => {
+    expect(assistenteDisponivel(ORDEM, { v: 1, recursos: { modo: 'substituir', itens: [{ chave: 'vida', nome: 'Vida', descricao: '' }] } })).toBe(false);
+    expect(assistenteDisponivel(ORDEM, { v: 1, recursos: { modo: 'ajustar', esconder: ['pe'] } })).toBe(false);
+    expect(assistenteDisponivel(ORDEM, { v: 1, recursos: { modo: 'ajustar', itens: [{ chave: 'fe', nome: 'Fé', descricao: '' }] } })).toBe(true);
   });
   it('mudar só o nome de um atributo mantém o assistente', () => {
     expect(assistenteDisponivel(DND, { v: 1, atributos: { modo: 'ajustar', itens: [{ id: 'CAR', nome: 'Carisma da mesa', descricao: '' }] } })).toBe(true);
@@ -145,6 +162,11 @@ describe('diferencas e resumoMudancas', () => {
     expect(d.pericias).toMatchObject({ novos: 1, alterados: 1, escondidos: 1, substituida: false });
     expect(d.recursos.substituida).toBe(true);
     expect(resumoMudancas(DND, p)).toBe('1 perícia nova, 1 alterada e 1 escondida; recursos substituídos.');
+  });
+  it('não conta escondidos repetidos nem um guia igual ao original', () => {
+    const d = diferencas(DND, { v: 1, pericias: { modo: 'ajustar', esconder: [DND.pericias[0].nome, DND.pericias[0].nome.toLowerCase()] }, guia: { resumo: DND.guia.resumo } });
+    expect(d.pericias.escondidos).toBe(1);
+    expect(d.guia).toBe(false);
   });
   it('sem mudanças não há resumo', () => {
     expect(resumoMudancas(DND, null)).toBe('');

@@ -81,3 +81,15 @@ export function textoGrau(grau: string | undefined | null) {
   const g = grau ? GRAUS[grau] : undefined;
   return g ? { texto: g[0], tom: g[1], destaque: g[2] } : null;
 }
+
+/** Escala dos atributos de cada sistema e o valor com que começam no formulário manual. */
+const FAIXAS: Record<SistemaId, { min: number; max: number; inicial: number }> = {
+  dnd5e: { min: 3, max: 20, inicial: 10 },
+  coc7: { min: 1, max: 99, inicial: 50 },
+  vtm5: { min: 1, max: 5, inicial: 1 },
+  ordem: { min: 0, max: 5, inicial: 1 },
+  pf2e: { min: -5, max: 10, inicial: 0 },
+  t20: { min: -5, max: 10, inicial: 0 },
+  proprio: { min: 0, max: 20, inicial: 0 },
+};
+export const faixaAtributo = (id: SistemaId) => FAIXAS[id];

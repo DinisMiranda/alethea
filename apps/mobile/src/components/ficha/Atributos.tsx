@@ -3,7 +3,7 @@ import { fonts, radius, spacing } from '@alethea/tokens';
 import { Hexagono } from '@/components/Hexagono';
 import { Rotulo, Text } from '@/components/ui';
 import { notacaoAtributo } from '@/lib/ficha';
-import type { Sistema } from '@/lib/sistemas';
+import { catalogoDe, type Sistema } from '@/lib/sistemas';
 import { useTheme } from '@/theme';
 import { Marcas } from './Recursos';
 
@@ -13,7 +13,10 @@ type Props = { sistema: Sistema; atributos: Record<string, number>; onLancar?: (
 /** Os atributos na notação de cada sistema. Tocar lança um teste só com o atributo. */
 export function AtributosFicha({ sistema, atributos, onLancar }: Props) {
   const entradas = ordenar(sistema, atributos);
-  if (sistema.id === 'vtm5') return <AtributosPontos sistema={sistema} entradas={entradas} onLancar={onLancar} />;
+  // A grelha 3×3 (Físicos, Sociais, Mentais) só serve os 9 atributos do livro; uma mesa que os mudou usa a lista.
+  if (sistema.id === 'vtm5' && sistema.atributos.length === 9 && sistema.atributos.every((a, i) => a.id === catalogoDe('vtm5').atributos[i].id)) {
+    return <AtributosPontos sistema={sistema} entradas={entradas} onLancar={onLancar} />;
+  }
   if (sistema.id === 'coc7') return <AtributosPercentagem entradas={entradas} onLancar={onLancar} />;
   return (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: spacing.s }}>
