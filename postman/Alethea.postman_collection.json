@@ -671,6 +671,205 @@
           ]
         },
         {
+          "name": "Personalizar o sistema (só mestre)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/campaigns/{{campaignId}}/personalizacao",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "campaigns",
+                "{{campaignId}}",
+                "personalizacao"
+              ]
+            },
+            "description": "Camada por cima do catálogo do sistema (formato v1): listas herdadas, ajustadas (itens novos ou alterados e escondidos) ou substituídas. Substitui o documento inteiro. A resolução dos testes não se personaliza e cai.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"v\": 1,\n  \"titulo\": \"Mesa da Rita\",\n  \"notas\": \"Na nossa mesa não há classe Ocultista; acrescentámos Navegação.\",\n  \"pericias\": {\n    \"modo\": \"ajustar\",\n    \"itens\": [\n      {\n        \"nome\": \"Navegação\",\n        \"atributo\": \"INT\",\n        \"descricao\": \"Orientar-se no mar e em mapas.\"\n      }\n    ]\n  },\n  \"opcoes\": {\n    \"classe\": {\n      \"modo\": \"ajustar\",\n      \"esconder\": [\n        \"ocultista\"\n      ]\n    }\n  },\n  \"resolucao\": {\n    \"modo\": \"d100\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Guarda a perícia nova', () => pm.expect(pm.response.json().personalizacao.pericias.itens[0].nome).to.eql('Navegação'));",
+                  "pm.test('A resolução não se personaliza', () => pm.expect(pm.response.json().personalizacao).to.not.have.property('resolucao'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Ver a personalização",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/campaigns/{{campaignId}}/personalizacao",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "campaigns",
+                "{{campaignId}}",
+                "personalizacao"
+              ]
+            },
+            "description": "Todos os membros a leem. Sem personalização, devolve personalizacao: null."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Tem a versão 1', () => pm.expect(pm.response.json().personalizacao.v).to.eql(1));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Personalização inválida (400)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/campaigns/{{campaignId}}/personalizacao",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "campaigns",
+                "{{campaignId}}",
+                "personalizacao"
+              ]
+            },
+            "description": "Chave de recurso em maiúsculas (as chaves são 2 a 14 letras minúsculas): o servidor recusa.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"v\": 1,\n  \"recursos\": {\n    \"modo\": \"ajustar\",\n    \"itens\": [\n      {\n        \"nome\": \"PV\",\n        \"chave\": \"PV\",\n        \"descricao\": \"\"\n      }\n    ]\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Mudar de sistema com personalização (409)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/campaigns/{{campaignId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "campaigns",
+                "{{campaignId}}"
+              ]
+            },
+            "description": "Com o sistema personalizado, o sistema da campanha não muda: repõe primeiro.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"system\": \"D&D 5e\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 409', () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Repor a personalização (só mestre)",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/campaigns/{{campaignId}}/personalizacao",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "campaigns",
+                "{{campaignId}}",
+                "personalizacao"
+              ]
+            },
+            "description": "Volta ao catálogo original do sistema."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 204', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "name": "Entrar com código",
           "request": {
             "method": "POST",
