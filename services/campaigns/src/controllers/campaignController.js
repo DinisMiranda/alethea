@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { parse } from '../lib/errors.js';
+import { personalizacaoBody } from './personalizacao.js';
 
 const id = z.uuid('Identificador inválido.');
 /** Imagens: só http(s) e a arte que vem com a app (alethea://retratos/…); nunca javascript: nem data:. */
@@ -32,6 +33,10 @@ export function createCampaignController(s) {
     create: async (req, res) => res.status(201).json(await s.create(uid(req), parse(campaignBody, req.body), req.user.username)),
     update: async (req, res) => res.json(await s.update(parse(id, req.params.id), uid(req), parse(campaignPatch, req.body))),
     remove: async (req, res) => { await s.remove(parse(id, req.params.id), uid(req)); res.status(204).end(); },
+
+    getPersonalizacao: async (req, res) => res.json(await s.getPersonalizacao(parse(id, req.params.id), uid(req))),
+    setPersonalizacao: async (req, res) => res.json(await s.setPersonalizacao(parse(id, req.params.id), uid(req), parse(personalizacaoBody, req.body))),
+    reporPersonalizacao: async (req, res) => { await s.reporPersonalizacao(parse(id, req.params.id), uid(req)); res.status(204).end(); },
 
     members: async (req, res) => res.json(await s.members(parse(id, req.params.id), uid(req))),
     membership: async (req, res) => res.json(await s.membership(parse(id, req.params.id), parse(id, req.params.userId), uid(req))),

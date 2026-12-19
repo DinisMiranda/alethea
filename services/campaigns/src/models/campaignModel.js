@@ -1,7 +1,8 @@
 import { pool } from '../db.js';
 
 const C = `c.id, c.name, c.system, c.description, c.cover_url AS "coverUrl", c.owner_id AS "ownerId",
-           c.join_code AS "joinCode", c.status, c.house_rules AS "houseRules", c.sessao_zero AS "sessaoZero", c.created_at AS "createdAt"`;
+           c.join_code AS "joinCode", c.status, c.house_rules AS "houseRules", c.sessao_zero AS "sessaoZero", c.created_at AS "createdAt",
+           (c.personalizacao <> '{}'::jsonb) AS "personalizada", c.personalizada_em AS "personalizadaEm"`;
 
 export const campaignModel = {
   async listForUser(userId, role) {
@@ -40,15 +41,30 @@ export const campaignModel = {
       client.release();
     }
   },
+  /** Devolve null se o sistema mudava numa campanha com personalização (a guarda do 409, aqui sem corridas). */
   async update(id, { name, system, description, coverUrl, status, houseRules, sessaoZero }) {
-    await pool.query(
+    const { rowCount } = await pool.query(
       `UPDATE campaigns SET name = COALESCE($2,name), system = COALESCE($3,system), description = COALESCE($4,description),
        cover_url = COALESCE($5,cover_url), status = COALESCE($6,status), house_rules = COALESCE($7::jsonb,house_rules),
-       sessao_zero = COALESCE($8::jsonb,sessao_zero), updated_at = now() WHERE id = $1`,
+       sessao_zero = COALESCE($8::jsonb,sessao_zero), updated_at = now()
+       WHERE id = $1 AND ($3::text IS NULL OR personalizacao = '{}'::jsonb OR lower(btrim(system)) = lower(btrim($3)))`,
       [id, name ?? null, system ?? null, description ?? null, coverUrl ?? null, status ?? null, houseRules ? JSON.stringify(houseRules) : null,
        sessaoZero ? JSON.stringify(sessaoZero) : null],
     );
-    return this.findById(id);
+    return rowCount ? this.findById(id) : null;
+  },
+  /** A personalização do sistema (só por este caminho: a lista e o detalhe trazem apenas `personalizada`). */
+  async getPersonalizacao(id) {
+    const { rows } = await pool.query('SELECT personalizacao, personalizada_em AS "atualizadaEm" FROM campaigns WHERE id = $1', [id]);
+    const r = rows[0];
+    return r ? { personalizacao: Object.keys(r.personalizacao).length ? r.personalizacao : null, atualizadaEm: r.atualizadaEm } : null;
+  },
+  async setPersonalizacao(id, personalizacao) {
+    await pool.query('UPDATE campaigns SET personalizacao = $2::jsonb, personalizada_em = now(), updated_at = now() WHERE id = $1', [id, JSON.stringify(personalizacao)]);
+    return this.getPersonalizacao(id);
+  },
+  async clearPersonalizacao(id) {
+    await pool.query(`UPDATE campaigns SET personalizacao = '{}', personalizada_em = NULL, updated_at = now() WHERE id = $1`, [id]);
   },
   async remove(id) {
     return (await pool.query('DELETE FROM campaigns WHERE id = $1', [id])).rowCount > 0;

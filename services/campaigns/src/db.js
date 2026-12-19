@@ -50,6 +50,8 @@ export async function migrate() {
     );
     ALTER TABLE campaigns ADD COLUMN IF NOT EXISTS house_rules JSONB NOT NULL DEFAULT '[]';
     ALTER TABLE campaigns ADD COLUMN IF NOT EXISTS sessao_zero JSONB NOT NULL DEFAULT '{}';
+    ALTER TABLE campaigns ADD COLUMN IF NOT EXISTS personalizacao JSONB NOT NULL DEFAULT '{}';
+    ALTER TABLE campaigns ADD COLUMN IF NOT EXISTS personalizada_em TIMESTAMPTZ;
     ALTER TABLE campaign_members ADD COLUMN IF NOT EXISTS username VARCHAR(32);
     CREATE INDEX IF NOT EXISTS idx_members_user ON campaign_members(user_id);
     CREATE INDEX IF NOT EXISTS idx_notes_owner ON notes(owner_id);

@@ -3,6 +3,10 @@ import { config } from '../config.js';
 import { conflict, forbidden, HttpError, notFound } from '../lib/errors.js';
 import { callService } from '../lib/http.js';
 import { publish } from '../lib/events.js';
+import { personalizacaoVazia } from '../controllers/personalizacao.js';
+
+/** Nomes de sistema iguais sem contar maiúsculas e espaços ("D&D 5e" e "d&d 5e "). */
+const mesmoSistema = (a, b) => String(a ?? '').trim().toLowerCase() === String(b ?? '').trim().toLowerCase();
 
 const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 export const newJoinCode = () => Array.from(crypto.randomBytes(6), (b) => ALPHABET[b % ALPHABET.length]).join('');
@@ -40,8 +44,33 @@ export function createCampaignService({ campaigns, sessions, notes, events = { p
       throw new HttpError(500, 'Não foi possível gerar um código de entrada.');
     },
     async update(id, userId, data) {
+      const { campaign } = await requireMaster(id, userId);
+      // As fichas e a personalização dependem do sistema: com conteúdo ajustado, mudar de sistema deixava-o sem sentido.
+      if (data.system !== undefined && campaign.personalizada && !mesmoSistema(data.system, campaign.system)) {
+        throw conflict('Repõe a personalização antes de mudar de sistema.');
+      }
+      // A mesma guarda corre no UPDATE: uma personalização gravada entretanto (outro dispositivo) também conta.
+      const atualizada = await campaigns.update(id, data);
+      if (!atualizada) throw conflict('Repõe a personalização antes de mudar de sistema.');
+      return atualizada;
+    },
+
+    /** Personalização do sistema: todos os membros a leem, só o mestre a muda. */
+    async getPersonalizacao(id, userId) {
+      await requireMember(id, userId);
+      return campaigns.getPersonalizacao(id);
+    },
+    async setPersonalizacao(id, userId, personalizacao) {
       await requireMaster(id, userId);
-      return campaigns.update(id, data);
+      if (personalizacaoVazia(personalizacao)) {
+        await campaigns.clearPersonalizacao(id);
+        return { personalizacao: null, atualizadaEm: null };
+      }
+      return campaigns.setPersonalizacao(id, personalizacao);
+    },
+    async reporPersonalizacao(id, userId) {
+      await requireMaster(id, userId);
+      await campaigns.clearPersonalizacao(id);
     },
     async remove(id, userId) {
       await requireMaster(id, userId);

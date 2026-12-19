@@ -10,6 +10,9 @@ export function createRoutes(c) {
   campaigns.get('/:id', c.get);
   campaigns.patch('/:id', c.update);
   campaigns.delete('/:id', c.remove);
+  campaigns.get('/:id/personalizacao', c.getPersonalizacao);
+  campaigns.put('/:id/personalizacao', c.setPersonalizacao);
+  campaigns.delete('/:id/personalizacao', c.reporPersonalizacao);
   campaigns.get('/:id/members', c.members);
   campaigns.get('/:id/members/:userId', c.membership);
   campaigns.delete('/:id/members/:userId', c.removeMember);
