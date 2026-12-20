@@ -1,11 +1,8 @@
 <div align="center">
 
-# Alethea
+<img src="docs/media/banner.jpg" alt="Alethea: uma mesa, infinitas histórias" width="100%">
 
-**Uma mesa. Infinitas histórias.**
-
-App para acompanhar sessões de RPG de mesa sem tirar a atenção da aventura:
-campanhas, fichas de personagem, dados, notas e avisos da mesa, em qualquer sistema de jogo.
+<br><br>
 
 ![Expo](https://img.shields.io/badge/Expo-SDK%2058-000020?logo=expo)
 ![React Native](https://img.shields.io/badge/React%20Native-TypeScript-61DAFB?logo=react)
@@ -14,6 +11,18 @@ campanhas, fichas de personagem, dados, notas e avisos da mesa, em qualquer sist
 ![Docker Swarm](https://img.shields.io/badge/Docker-Swarm-2496ED?logo=docker)
 
 </div>
+
+<p align="center">
+  App para acompanhar sessões de RPG de mesa sem tirar a atenção da aventura:<br>
+  campanhas, fichas de personagem, dados, notas e avisos da mesa, em qualquer sistema de jogo.
+</p>
+
+<p align="center">
+  <a href="#ver-em-ação">Ver em ação</a> ·
+  <a href="#arquitetura">Arquitetura</a> ·
+  <a href="#como-correr">Como correr</a> ·
+  <a href="#equipa">Equipa</a>
+</p>
 
 ---
 
@@ -27,6 +36,25 @@ A Alethea é desenvolvida em duas unidades curriculares da Licenciatura em Tecno
 | **Serviços e Interfaces para a Cloud (SIC)** | Backend em microserviços, API Gateway, Docker Swarm | [`services`](services), [`gateway`](gateway), [`infra`](infra) |
 
 A app consome a API dos microserviços através de um único ponto de entrada (o gateway). Assim, o mesmo backend serve as duas cadeiras.
+
+## Ver em ação
+
+<table>
+  <tr>
+    <td align="center" width="50%"><img src="docs/media/campanhas.gif" alt="Ficha, início e campanhas" width="260"><br><sub><b>À mesa</b> · ficha, início e campanhas (mestre e jogador)</sub></td>
+    <td align="center" width="50%"><img src="docs/media/criar-personagem.gif" alt="Criar personagem passo a passo" width="260"><br><sub><b>Nova personagem</b> · atributos, origem, classe e perícias</sub></td>
+  </tr>
+</table>
+
+<p align="center">
+  <img src="docs/media/ecra-home.jpg" alt="Início" width="18%">
+  <img src="docs/media/ecra-ficha.jpg" alt="Ficha de personagem" width="18%">
+  <img src="docs/media/ecra-classes.jpg" alt="Escolha de classe" width="18%">
+  <img src="docs/media/ecra-notas.jpg" alt="Notas" width="18%">
+  <img src="docs/media/ecra-perfil.jpg" alt="Perfil" width="18%">
+</p>
+
+<p align="center"><a href="docs/media/demo.mp4"><b>▶ Ver o vídeo completo</b></a> (3 min)</p>
 
 ## Arquitetura
 
