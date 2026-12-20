@@ -176,6 +176,8 @@ docker service logs -f alethea_campaigns      # logs de todas as réplicas de um
 
 #### Demonstrações para a defesa
 
+O guião completo da defesa (ordem da demonstração, explicação de cada componente e perguntas prováveis) está em [`docs/defesa.md`](docs/defesa.md).
+
 ```bash
 # Escala: dice de 3 para 6 réplicas e de volta, a mostrar os pedidos repartidos por todas
 ./infra/scripts/demo-escala.sh dice 6
