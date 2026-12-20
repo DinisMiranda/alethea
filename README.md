@@ -76,7 +76,7 @@ A app consome a API dos microserviços através de um único ponto de entrada (o
         └────────── eventos assíncronos (RabbitMQ) ──────────┘
 ```
 
-Mais detalhe em [`docs/ARQUITETURA.md`](docs/ARQUITETURA.md).
+No Docker Swarm cada serviço tem 2 ou mais réplicas, e o PostgreSQL (Patroni), o MongoDB e o RabbitMQ são clusters de 3 nós, sem pontos únicos de falha. Mais detalhe em [`docs/ARQUITETURA.md`](docs/ARQUITETURA.md) e nos [diagramas de sequência](docs/diagramas-sequencia.md).
 
 ## Estrutura do repositório
 
@@ -93,7 +93,7 @@ alethea/
 │   ├── dice/              # Lançamentos, fórmulas, histórico      · Python + PostgreSQL
 │   └── notifications/     # Avisos a partir de eventos            · Node + MongoDB
 ├── gateway/               # Configuração do Nginx (API Gateway)
-├── infra/                 # docker-compose (dev) e stack do Docker Swarm
+├── infra/                 # docker-compose (dev), stack do Swarm, configs (swarm/) e scripts de deploy e demonstração
 ├── postman/               # Coleção Postman
 └── docs/                  # Arquitetura, decisões e diagramas
 ```
@@ -114,7 +114,7 @@ cp infra/.env.example infra/.env
 npm run dev:backend
 ```
 
-O gateway fica em `http://localhost:8080` e o painel do RabbitMQ em `http://localhost:15672`.
+O gateway fica em `http://localhost:8080` e o painel do RabbitMQ em `http://localhost:15672`. Se a porta 8080 estiver ocupada, define `GATEWAY_PORT` em `infra/.env`.
 
 | Serviço | Swagger |
 |---|---|
@@ -124,16 +124,89 @@ O gateway fica em `http://localhost:8080` e o painel do RabbitMQ em `http://loca
 | Dados | http://localhost:8080/api/dice/docs |
 | Notificações | http://localhost:8080/api/notifications/docs |
 
-Para testar todos os pedidos de uma vez, usa a coleção em [`postman/`](postman).
+Para testar todos os pedidos de uma vez, usa a coleção em [`postman/`](postman) no Runner do Postman, ou `npm run test:api` (Newman).
 
-### Docker Swarm
+### Docker Swarm (alta disponibilidade)
+
+É assim que a aplicação corre na demonstração de SIC: tudo replicado, sem pontos únicos de falha.
+
+**Requisitos:**
+- Docker com o Swarm disponível; o Docker Desktop serve.
+- Pelo menos 6 GB de memória para o Docker (Settings › Resources).
 
 ```bash
 ./infra/scripts/deploy-swarm.sh
-docker stack services alethea
 ```
 
-O script inicia o Swarm (se for preciso), constrói as imagens, envia-as para um registo local e faz o deploy de `infra/stack.yml`, com 2 réplicas do gateway e de cada serviço e 3 do serviço de dados.
+O script faz isto sozinho:
+
+1. inicia o Swarm (`docker swarm init`), se ainda não estiver ativo, e um registo local de imagens;
+2. gera as chaves JWT e, na primeira vez, palavras-passe aleatórias em `infra/secrets/swarm.env` (fora do Git), incluindo a da conta usada nas demonstrações;
+3. constrói as 7 imagens: gateway, os 5 serviços e o PostgreSQL com Patroni;
+4. faz o deploy de [`infra/stack.yml`](infra/stack.yml) e espera que todos os serviços fiquem prontos (1 a 3 minutos da primeira vez).
+
+| Endereço | O quê |
+|---|---|
+| http://localhost:8080 | API (gateway) |
+| http://localhost:8080/api/auth/docs (e `campaigns`, `characters`, `dice`, `notifications`) | Swagger de cada serviço |
+| http://localhost:3001 | Logs centralizados no Grafana (`admin` e `GRAFANA_PASSWORD` de `infra/secrets/swarm.env`) |
+| http://localhost:15672 | Painel do RabbitMQ (`alethea` e `RABBITMQ_PASSWORD`) |
+| http://localhost:8404 | Estado do proxy interno: o primário do PostgreSQL e os nós do RabbitMQ (`admin` e `PROXY_STATS_PASSWORD`) |
+
+Se alguma porta estiver ocupada, muda-a antes do deploy, por exemplo `GATEWAY_PORT=8088 RABBITMQ_UI_PORT=15673 ./infra/scripts/deploy-swarm.sh`. O docker-compose de desenvolvimento também usa a 8080 e a 15672, por isso pára-o (`docker compose -f infra/docker-compose.yml down`) ou muda as portas.
+
+**O que corre:**
+
+| Componente | Réplicas |
+|---|---|
+| gateway | 2 |
+| auth, campaigns, characters, notifications | 2 cada |
+| dice | 3 |
+| PostgreSQL (Patroni) + etcd | 3 + 3 |
+| MongoDB (replica set) | 3 |
+| RabbitMQ (filas quorum) | 3 |
+| proxy interno (HAProxy) | 2 |
+| Loki, Grafana e Alloy | 1, 1 e 1 por nó |
+
+```bash
+docker stack services alethea                 # réplicas de cada serviço
+docker service ps alethea_dice                # onde corre cada réplica
+docker service logs -f alethea_campaigns      # logs de todas as réplicas de um serviço
+```
+
+#### Demonstrações para a defesa
+
+```bash
+# Escala: dice de 3 para 6 réplicas e de volta, a mostrar os pedidos repartidos por todas
+./infra/scripts/demo-escala.sh dice 6
+
+# Tolerância a falhas: mata ou desliga um componente enquanto chegam pedidos à API
+./infra/scripts/demo-falha.sh servico     # uma réplica do Campanhas
+./infra/scripts/demo-falha.sh gateway     # uma réplica do gateway
+./infra/scripts/demo-falha.sh postgres    # o primário do PostgreSQL → o Patroni promove uma réplica
+./infra/scripts/demo-falha.sh mongo       # o primário do MongoDB → o replica set elege outro
+./infra/scripts/demo-falha.sh rabbitmq    # um nó do RabbitMQ → as filas quorum continuam
+
+# Todos os pedidos da API (Postman, pela linha de comandos)
+npm run test:api                          # ou API=http://localhost:8088 npm run test:api
+```
+
+Se mudaste a porta do gateway, passa-a também aos scripts: `GATEWAY_PORT=8088 ./infra/scripts/demo-escala.sh`.
+
+Durante as demonstrações, o painel do Grafana mostra os avisos a aparecer e a desaparecer. O campo *X-Request-Id* filtra os logs de um pedido em todos os serviços.
+
+#### Desligar
+
+```bash
+docker stack rm alethea          # pára tudo (os volumes com os dados ficam)
+docker volume prune              # apaga também os dados, se quiseres começar do zero
+docker swarm leave --force       # sai do Swarm
+```
+
+Os detalhes ficam noutros documentos:
+
+- a análise de pontos únicos de falha, os padrões e os requisitos não funcionais estão em [`docs/ARQUITETURA.md`](docs/ARQUITETURA.md);
+- os diagramas de sequência estão em [`docs/diagramas-sequencia.md`](docs/diagramas-sequencia.md).
 
 ### App
 

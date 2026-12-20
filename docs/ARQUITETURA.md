@@ -18,6 +18,22 @@ Este documento explica como o backend da Alethea está organizado e porquê. Ser
    └─────────┴──── RabbitMQ (exchange alethea.events) ──┘
 ```
 
+No Docker Swarm cada caixa acima tem várias réplicas, e as bases de dados e o RabbitMQ são clusters de 3 nós (ver [Alta disponibilidade](#alta-disponibilidade-análise-de-pontos-únicos-de-falha)):
+
+```
+            Clientes ──► porta 8080 em qualquer nó (routing mesh)
+                                 │
+                    gateway ×2 (Nginx, X-Request-Id)
+                                 │
+   auth ×2 · campaigns ×2 · characters ×2 · dice ×3 · notifications ×2
+        │                  │                           │
+   proxy ×2 (HAProxy)      │                           │
+    │           │          │                           │
+ PostgreSQL   RabbitMQ   MongoDB rs0              Loki ◄── Alloy (todos os logs)
+ Patroni ×3   ×3 quorum  ×3                         │
+ etcd ×3                                         Grafana
+```
+
 O cliente só conhece o gateway. Cada serviço tem a sua base de dados e mais nenhum lhe acede diretamente (*database per service*). Quando um serviço precisa de dados de outro, pede-os pela API desse serviço ou recebe-os por evento.
 
 ## Serviços
@@ -93,6 +109,12 @@ Exchange `alethea.events` do tipo *topic*. Cada mensagem tem o formato `{ type, 
 
 As filas são duráveis e cada serviço tem a sua (`campaigns.utilizadores`, `notifications.eventos`, …). Se um serviço estiver em baixo, as mensagens esperam na fila. As notificações têm um índice único `userId + eventId`, por isso receber o mesmo evento duas vezes não cria avisos duplicados.
 
+Garantias e limites (`src/lib/events.js` nos serviços Node, `app/lib/events.py` no Dados):
+
+- **Publicação com confirmação** (*publisher confirms*): um evento que o broker não confirme fica pendente e é reenviado quando a ligação volta. Os pendentes ficam em memória (até 1000); se a réplica morrer antes de religar, perdem-se.
+- **Consumo:** se o handler falhar (por exemplo, o MongoDB a mudar de primário), a mensagem volta à fila **uma vez**; se falhar de novo, é descartada e fica registada nos logs, para uma mensagem estragada não bloquear a fila. Não há *dead letter queue*.
+- No Swarm, **cada serviço tem o seu utilizador no RabbitMQ** e só pode publicar os seus próprios eventos (permissões de tópico: o Auth só `utilizador.*`, o Dados só `dado.*`…). Um serviço comprometido não consegue forjar, por exemplo, um `utilizador.eliminado`.
+
 ## REST e GraphQL
 
 A API é REST em todos os serviços. O serviço de personagens também tem **GraphQL**, porque a ficha é grande e cada ecrã precisa de uma parte diferente:
@@ -108,49 +130,178 @@ Nginx com:
 - routing por prefixo para cada serviço, resolvido pelo DNS do Docker a cada pedido (uma réplica nova entra logo no balanceamento);
 - **rate limiting** de 30 pedidos/s por IP;
 - cabeçalho `X-Request-Id` gerado no gateway e propagado, para seguir um pedido nos logs de todos os serviços;
-- `proxy_next_upstream`: se uma réplica falha, o pedido é repetido noutra;
+- balanceamento pelo VIP do Swarm: o nome de cada serviço resolve para um IP virtual, e o Swarm (IPVS) reparte as ligações pelas réplicas e retira logo as que morrem ou falham o healthcheck;
 - bloqueio de `/internal/*`.
 
-## Logs e documentação
+## Logs e observabilidade
 
-- Logs em **JSON** (pino nos serviços Node, formato igual em Python), com `service`, `requestId` e sem dados sensíveis (passwords e tokens são redigidos).
-- Cada serviço publica **OpenAPI/Swagger** em `/api/<serviço>/docs`.
-- A coleção Postman em [`postman/`](../postman) cobre todos os pedidos, incluindo GraphQL.
+**Estratégia:** cada serviço escreve **um evento JSON por linha** no stdout. O Docker guarda-o, o **Grafana Alloy** (um por nó do Swarm) recolhe os logs de todos os contentores e envia-os para o **Loki**, e o **Grafana** mostra-os num painel já configurado (`Alethea · Logs`).
+
+| Decisão | Porquê |
+|---|---|
+| JSON estruturado (pino nos serviços Node, formato igual em Python) | Pesquisável por campo (`service`, `level`, `requestId`, `status`, `responseTime`) em vez de texto livre |
+| Escrever só no stdout | Os serviços não sabem onde os logs vão parar (12-factor). Mudar de Loki para outra ferramenta não muda o código |
+| `X-Request-Id` gerado no gateway e propagado | Um pedido que passa por gateway → Dados → Personagens → Campanhas encontra-se em todos com o mesmo id (campo *X-Request-Id* do painel) |
+| Etiquetas `service` e `task` (réplica) no Loki | Ver os logs de um serviço inteiro ou só de uma réplica, mesmo depois de o Swarm a ter substituído |
+| Níveis: `info` para pedidos e eventos, `warn` para falhas recuperáveis (broker a religar, base de dados a mudar de primário), `error` para erros inesperados | O gráfico *Avisos e erros* mostra uma falha a acontecer e a recuperar |
+| Sem dados sensíveis | O pino redige `password` e o cabeçalho `Authorization`; os corpos das respostas (onde vai o token) não são registados |
+| `/health` e `/live` fora dos logs | O healthcheck corre a cada 10 s e só faria ruído |
+| Retenção de 7 dias no Loki; rotação de 10 MB × 3 nos ficheiros do Docker | O disco não enche |
+
+Também se usa:
+
+- **Swagger/OpenAPI** em `/api/<serviço>/docs`;
+- a página de estado do HAProxy (porta 8404), que mostra que nó do PostgreSQL é o primário e que nós do RabbitMQ estão vivos;
+- `patronictl list`, `rs.status()` e `rabbitmqctl cluster_status`, usados pelos scripts de demonstração.
 
 ## Deploy e disponibilidade
 
 ### Desenvolvimento
 
-`infra/docker-compose.yml` levanta tudo numa máquina: gateway, os 5 serviços, 3 PostgreSQL, 2 MongoDB e RabbitMQ.
+`infra/docker-compose.yml` levanta tudo numa máquina com uma instância de cada coisa: gateway, os 5 serviços, 3 PostgreSQL, 2 MongoDB e RabbitMQ. É simples e arranca depressa; não pretende ser tolerante a falhas.
 
 ### Docker Swarm
 
-`infra/stack.yml`, com `infra/scripts/deploy-swarm.sh` para construir as imagens e fazer o deploy.
+`./infra/scripts/deploy-swarm.sh` inicia o Swarm (se for preciso) e um registo local de imagens. Também gera as chaves JWT e, na primeira vez, palavras-passe aleatórias (`infra/secrets/swarm.env`, fora do Git). Depois constrói as imagens e faz o deploy de `infra/stack.yml`.
 
-| Serviço | Réplicas |
+| Camada | Componente | Réplicas / nós |
+|---|---|---|
+| Entrada | gateway (Nginx) | 2, publicado no *routing mesh* |
+| Serviços | auth, campaigns, characters, notifications | 2 cada |
+| | dice | 3 (o mais usado durante uma sessão de jogo) |
+| Proxy interno | HAProxy | 2 |
+| Dados | PostgreSQL com Patroni | 3 nós (1 primário + 2 réplicas em streaming) |
+| | etcd (coordenação do Patroni) | 3 nós |
+| | MongoDB | *replica set* `rs0` de 3 nós |
+| Mensagens | RabbitMQ | cluster de 3 nós, filas *quorum* |
+| Logs | Loki · Grafana · Alloy | 1 · 1 · 1 por nó |
+
+### Alta disponibilidade: análise de pontos únicos de falha
+
+O enunciado pede a análise da arquitetura completa: ponto de entrada, serviços e tudo aquilo de que dependem.
+
+| Componente | O que acontece se falhar | Porque não é SPOF |
+|---|---|---|
+| **Ponto de entrada** | O cliente usa sempre a mesma porta | A porta é publicada no *routing mesh*: **qualquer nó** do Swarm a aceita e envia-a para uma réplica viva do gateway. Há 2 réplicas, e o Swarm deixa de lhes enviar tráfego se o healthcheck falhar |
+| **Gateway** | Uma réplica morre | A outra continua. O Swarm cria uma nova (`restart_policy: any`) |
+| **Serviços** | Uma réplica morre | O Swarm retira-a do VIP do serviço e os pedidos seguintes vão para as réplicas vivas. Os serviços não guardam estado em memória: o JWT está no cliente e os dados nas bases de dados. Um pedido que estivesse a ser tratado nessa réplica no momento exato falha (não houve nenhum na demonstração) |
+| **PostgreSQL** | O primário cai | O **Patroni** guarda a liderança no etcd com TTL de 12 s. Se o primário a deixar de renovar, ou a entregar ao parar, uma réplica é promovida. O HAProxy pergunta a cada nó `GET /primary` a cada segundo e passa a enviar ligações para o novo primário. O antigo volta como réplica (`pg_rewind`) |
+| **etcd** | Um nó cai | O etcd precisa de maioria (2 de 3) e continua |
+| **MongoDB** | O primário cai | O *replica set* elege outro em segundos. O driver (mongoose) conhece os 3 nós e segue o primário sozinho |
+| **RabbitMQ** | Um nó cai | As filas são **quorum** (Raft, replicadas nos 3 nós) e continuam com 2 de 3. Os serviços voltam a ligar-se pelo proxy a outro nó: refazem as subscrições e enviam os eventos que ficaram pendentes (`src/lib/events.js`, com testes) |
+| **Proxy interno** | Uma réplica morre | Há 2, atrás do VIP do Swarm |
+| **Serviço chamado por outro** (ex.: Dados → Personagens) | Não responde | `callService` com timeout de 2 s e 1 retry; o pedido falha com `503` e uma mensagem clara em vez de ficar pendurado |
+| **Consumidor de eventos** | Está em baixo | As mensagens esperam na fila durável até ele voltar |
+| **Loki / Grafana** | Caem | Não estão no caminho dos pedidos: a aplicação continua a funcionar. O Swarm volta a arrancá-los; os logs ficam nos ficheiros do Docker até o Alloy os voltar a enviar |
+| **Nó do Swarm** (máquina) | Cai | Com vários nós, o Swarm recria as réplicas dos serviços e do gateway noutro (`placement: spread`). Os nós de dados ficam presos à sua máquina (labels `alethea.dados1..3`), para não arrancarem noutra com o volume vazio: os clusters continuam com 2 de 3 até a máquina voltar |
+
+Para a falha não se transformar numa avaria maior:
+
+- **liveness ≠ readiness:**
+  - o healthcheck do Docker usa `/live`, que só confirma que o processo responde;
+  - o `/health` também verifica a base de dados.
+  
+  Assim, enquanto o PostgreSQL muda de primário, o Swarm não mata réplicas sãs dos serviços.
+- **Ligações que não ficam penduradas:**
+  - keepalive TCP, `tcp_user_timeout` e `statement_timeout` no Python;
+  - `keepAlive` e `query_timeout` no Node;
+  - tempo limite e heartbeats AMQP na ligação ao RabbitMQ.
+  
+  Sem isto, uma réplica ficava com o pool esgotado depois de um failover. Isto foi encontrado nos testes de falha.
+- **Arranque tolerante:** a migração inicial e a ligação ao broker tentam de novo em vez de terminar, para o Swarm não marcar uma atualização como falhada só porque a base de dados está a mudar de primário.
+- **Atualizações sem paragem:** `order: start-first`, uma réplica de cada vez, com **rollback automático** se a nova versão falhar.
+
+**Resultados medidos** com `infra/scripts/demo-falha.sh`, no Swarm de um nó:
+
+| Falha | Pedidos com sucesso / falhados |
 |---|---|
-| gateway | 2 |
-| auth, campaigns, characters, notifications | 2 |
-| dice | 3 (o serviço com mais pedidos durante uma sessão de jogo) |
+| Matar uma réplica do Campanhas | 35 / 0 |
+| Matar uma réplica do gateway | 35 / 0 |
+| Desligar o primário do PostgreSQL (escritas de lançamentos) | 101 / 1 |
+| Desligar o primário do MongoDB (leitura de fichas) | 74 / 0 |
+| Desligar um nó do RabbitMQ (lançamentos que publicam eventos) | 43 / 0 |
 
-Como não há ponto único de falha na camada aplicacional:
+**Limitações assumidas:**
 
-- **várias réplicas** de cada serviço, distribuídas pelo routing mesh do Swarm;
-- **healthchecks** em todas as imagens: uma réplica que deixa de responder é substituída (`restart_policy: any`);
-- **atualizações sem paragem**: `order: start-first`, uma réplica de cada vez, e **rollback automático** se a nova versão falhar;
-- os serviços **não guardam estado em memória** (o estado está nas bases de dados e o token no cliente), por isso escalar é só `docker service scale alethea_dice=5`;
-- os eventos ficam no RabbitMQ enquanto um consumidor está em baixo.
+- **Uma só máquina.** Na demonstração o Swarm tem um nó, por isso a própria máquina é um ponto único de falha. O `stack.yml` está pronto para vários nós (`docker swarm join`): o routing mesh, o `spread` e a replicação das bases de dados é que garantem a tolerância nesse caso.
+- **Clusters partilhados.** As bases de dados ficam num cluster PostgreSQL e num *replica set* MongoDB partilhados, para não ter 15 contentores de bases de dados num portátil. O padrão *database per service* mantém-se ao nível lógico: cada serviço tem a sua base de dados e o seu utilizador, e não tem permissão para ligar às dos outros (`REVOKE CONNECT … FROM PUBLIC`). Richardson descreve esta variante como *database-per-service* com servidor partilhado.
+- **Escritas durante um failover do PostgreSQL.** Uma escrita que apanhe o momento exato da troca de primário pode falhar (foi 1 em 102 no teste). O cliente recebe um erro e pode repetir.
+- **Loki com uma instância.** É observabilidade, não está no caminho crítico.
+- **Palavras-passe do PostgreSQL.** As roles são criadas no primeiro arranque do cluster (`post-bootstrap.sh`); mudar uma password em `swarm.env` depois disso exige um `ALTER ROLE` à mão. As do MongoDB e do RabbitMQ são atualizadas a cada deploy pelos jobs `mongo-init` e `rabbitmq-init`.
+- **Nome do stack.** A recolha de logs (Alloy) assume que o stack se chama `alethea`.
 
-Nas bases de dados, a versão de demonstração usa uma instância por serviço. Em produção, o MongoDB passaria a *replica set* de 3 nós e o PostgreSQL teria uma réplica de leitura com failover; o código não muda, só as connection strings.
+### Segurança do stack
+
+- **Redes separadas.** `edge` (gateway e serviços), `dados` (serviços, proxy, MongoDB, RabbitMQ), `pg` (proxy, PostgreSQL, etcd) e `logs` (Alloy, Loki, Grafana). O gateway não chega a nenhuma base de dados, e os serviços só chegam ao PostgreSQL pelo `proxy:5432`, nunca à API do Patroni nem ao etcd.
+- **Um utilizador por serviço** no PostgreSQL, no MongoDB e no RabbitMQ, cada um só com acesso ao que é seu. No RabbitMQ isto inclui as permissões de tópico: cada serviço só publica os seus eventos.
+- **Segredos.** As chaves JWT, o keyfile do MongoDB e as palavras-passe do root do MongoDB, do Grafana e dos utilizadores do RabbitMQ são Docker secrets (ficheiros em `/run/secrets`, cifrados no Raft do Swarm). Todas as palavras-passe são geradas pelo `deploy-swarm.sh` em `infra/secrets/` (fora do Git), incluindo a da conta usada nas demonstrações.
+- **Painéis com login.** A API do Patroni pede autenticação para tudo o que muda o cluster (os `GET` de saúde, usados pelo HAProxy, continuam abertos). A página de estado do HAProxy, o Grafana e o painel do RabbitMQ pedem login.
+- **Registo de imagens** só em `127.0.0.1:5000`. Com vários nós, deve passar a um registo com TLS e autenticação.
+
+Riscos aceites, por serem um projeto académico num só nó:
+
+- O **Alloy** monta o socket do Docker para ler os logs. O `:ro` não limita a API, por isso quem controlar o Alloy controla o nó. O Alloy não partilha nenhuma rede com os serviços e a sua interface só escuta em `localhost`.
+- Algumas palavras-passe vão em **variáveis de ambiente** (URLs de ligação dos serviços, replicação do Patroni, cookie do RabbitMQ), visíveis com `docker service inspect`. Só quem já é gestor do Swarm as vê.
+- O cabeçalho **`X-Instance`** expõe o id do contentor que respondeu. Existe para a demonstração de escala; em produção seria retirado no gateway.
+
+### Escalabilidade
+
+Os serviços não guardam estado em memória, por isso escalar não exige mudar nada:
+
+```bash
+docker service scale alethea_dice=6     # ou: ./infra/scripts/demo-escala.sh dice 6
+```
+
+O gateway resolve o nome do serviço no DNS do Docker a cada pedido (`resolver 127.0.0.11 valid=10s`), por isso as réplicas novas entram logo na distribuição. Cada resposta traz o cabeçalho `X-Instance` com a réplica que respondeu; a demonstração mostra 30 pedidos repartidos 10/10/10 com 3 réplicas e 5/5/5/5/5/5 com 6.
+
+Os limites de recursos (`cpus: 0.5`, `memory: 256M` por réplica) evitam que uma réplica com problemas afete as outras e tornam previsível quantas réplicas cabem num nó.
+
+## Padrões de microserviços aplicados
+
+| Padrão | Onde | Porquê |
+|---|---|---|
+| **Decompose by business capability** | 5 serviços: contas, campanhas, personagens, dados, notificações | Cada um muda por razões diferentes e tem dados próprios |
+| **Database per service** | Uma base de dados e um utilizador por serviço | Nenhum serviço depende do esquema de outro; MongoDB onde a forma dos dados varia (fichas) |
+| **API Gateway** | Nginx | Um único ponto de entrada: routing, rate limit, `X-Request-Id` e bloqueio de rotas internas |
+| **Access token (JWT)** | Auth assina com RS256; os outros validam com a chave pública | Sem chamada ao Auth em cada pedido: menos latência e menos acoplamento |
+| **Remote procedure invocation (REST síncrono)** | Convites, ser membro, ler a ficha para lançar dados | Quando a resposta é precisa para responder ao utilizador |
+| **Messaging / publish-subscribe** | Exchange *topic* `alethea.events` | Avisos e limpezas não atrasam o pedido original nem falham por o outro serviço estar em baixo |
+| **Event-driven consistency** (em vez de transações distribuídas) | `utilizador.eliminado`, `campanha.eliminada`, `membro.removido` | Cada serviço limpa os seus dados; consistência eventual |
+| **Idempotent consumer** | Notificações com índice único `userId + eventId` | Receber o mesmo evento duas vezes não duplica avisos |
+| **Timeout e retry** | `callService` (2 s, 1 retry) | Uma dependência lenta não prende a réplica |
+| **Health check API** | `/live` (liveness) e `/health` (readiness) | O Swarm sabe quando substituir uma réplica |
+| **Service discovery** (do lado do servidor) | DNS e VIP do Swarm | Os serviços chamam-se pelo nome; as réplicas entram e saem sozinhas |
+| **Log aggregation** e **distributed tracing** simples | Loki + `X-Request-Id` | Seguir um pedido por vários serviços |
+| **Externalized configuration** | Variáveis de ambiente, Docker secrets e configs | A mesma imagem corre em desenvolvimento e no Swarm |
+| **GraphQL como API composition** | `/api/characters/graphql` | Cada cliente pede só a parte da ficha de que precisa |
+
+## Requisitos não funcionais
+
+| Requisito | Meta | Como a arquitetura responde |
+|---|---|---|
+| **Alta disponibilidade** | Sem SPOF; a falha de uma réplica ou de um nó de dados não interrompe o serviço | 2+ réplicas, clusters de 3 nós, proxy interno com 2 réplicas, routing mesh (ver a análise acima) |
+| **Escalabilidade** | Aumentar ou reduzir réplicas sem mudar configuração | Serviços sem estado; `docker service scale`; o gateway resolve o DNS a cada pedido |
+| **Fiabilidade** | Pedidos e eventos sobrevivem à falha de um componente | Filas quorum duráveis, mensagens persistentes com confirmação do broker, eventos pendentes reenviados ao religar, réplicas retiradas do balanceamento ao falhar, rollback automático nas atualizações (limites na secção de eventos) |
+| **Observabilidade** | Perceber o que aconteceu num pedido ou numa falha | Logs JSON centralizados no Loki, `X-Request-Id`, painel com volume e avisos/erros por serviço, healthchecks |
+| **Desempenho** | Resposta média abaixo de 200 ms | Validação local do JWT, GraphQL para pedir só o necessário, índices nas bases de dados (a coleção Postman mediu 73 ms de média no Swarm) |
+| **Segurança** | Só quem deve acede aos dados | JWT RS256, permissões por papel, rotas `/internal` bloqueadas no gateway, um utilizador de BD e de RabbitMQ por serviço, redes separadas no Swarm, palavras-passe geradas e fora do Git, Docker secrets, rate limit (ver "Segurança do stack") |
+| **Manutenção** | Mudar um serviço sem mexer nos outros | Camadas iguais em todos (routes → controllers → services → models), contratos HTTP/JSON e eventos, testes por serviço e CI |
 
 ## Testes
 
 | Serviço | Ferramenta | O que cobre |
 |---|---|---|
 | auth | vitest | Registo, login, emails duplicados, eliminação com evento |
-| campaigns | vitest | Código de entrada, papéis de mestre/jogador, convites, eventos |
-| characters | vitest | Consultas GraphQL da Home e do serviço Dados |
+| campaigns | vitest | Código de entrada, papéis de mestre e jogador, convites, eventos; religação ao RabbitMQ (perda de ligação, eventos pendentes, ligação que não responde) |
+| characters | vitest | Consultas GraphQL da Home e do serviço Dados, eventos de campanha |
 | dice | pytest | Parser (vantagem, desvantagem, limites, expressões inválidas) e lançamentos a partir da ficha |
 | notifications | vitest | Destinatários de cada evento e limpeza ao eliminar a conta |
+| API inteira | Newman (coleção Postman) | 87 pedidos e 96 verificações de ponta a ponta, através do gateway |
+| Tolerância a falhas | `demo-falha.sh`, `demo-escala.sh` | Falha de réplicas, gateway, primário do PostgreSQL e do MongoDB, nó do RabbitMQ; escala |
 
-O CI (`.github/workflows/ci.yml`) corre typecheck, lint, todos os testes, constrói as 6 imagens e valida o compose e o stack em cada push e pull request.
+O CI (`.github/workflows/ci.yml`) faz o seguinte em cada push e pull request:
+
+- corre o typecheck, o lint e todos os testes;
+- constrói as 7 imagens;
+- valida o compose e o stack;
+- levanta o backend com docker compose e corre a coleção Postman inteira.
