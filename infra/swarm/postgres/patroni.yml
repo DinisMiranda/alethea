@@ -1,0 +1,40 @@
+# Configuração comum aos nós. O nome do nó, os endereços e as palavras-passe chegam por
+# variáveis de ambiente PATRONI_* (definidas no stack.yml).
+scope: alethea-pg
+restapi:
+  listen: 0.0.0.0:8008
+etcd3:
+  hosts: etcd-1:2379,etcd-2:2379,etcd-3:2379
+bootstrap:
+  dcs:
+    # Se o primário deixar de renovar a liderança durante 12 s, uma réplica é promovida.
+    ttl: 12
+    loop_wait: 2
+    retry_timeout: 5
+    maximum_lag_on_failover: 1048576
+    postgresql:
+      use_pg_rewind: true
+      parameters:
+        wal_level: replica
+        hot_standby: "on"
+        max_wal_senders: 20
+        max_replication_slots: 10
+        wal_log_hints: "on"
+  initdb:
+    - encoding: UTF8
+    - data-checksums
+  post_bootstrap: /etc/patroni/post-bootstrap.sh
+postgresql:
+  listen: 0.0.0.0:5432
+  data_dir: /var/lib/postgresql/data/patroni
+  pgpass: /tmp/pgpass
+  # Uma réplica nova copia o primário sem esperar pelo próximo checkpoint agendado.
+  basebackup:
+    - checkpoint: fast
+  pg_hba:
+    - local all all trust
+    - host replication replicator 0.0.0.0/0 scram-sha-256
+    - host all all 0.0.0.0/0 scram-sha-256
+tags:
+  nofailover: false
+  noloadbalance: false

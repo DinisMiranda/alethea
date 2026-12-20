@@ -1,0 +1,64 @@
+// Grafana Alloy (um por nó do Swarm): lê os logs de todos os contentores pelo socket do Docker
+// e envia-os para o Loki com o nome do serviço e da réplica como etiquetas.
+discovery.docker "contentores" {
+  host = "unix:///var/run/docker.sock"
+  refresh_interval = "5s"
+}
+
+discovery.relabel "etiquetas" {
+  targets = []
+  rule {
+    source_labels = ["__meta_docker_container_label_com_docker_swarm_service_name"]
+    regex         = "alethea_(.*)"
+    target_label  = "service"
+  }
+  rule {
+    source_labels = ["__meta_docker_container_label_com_docker_swarm_task_name"]
+    target_label  = "task"
+  }
+  rule {
+    source_labels = ["__meta_docker_container_label_com_docker_stack_namespace"]
+    target_label  = "stack"
+  }
+  // Só os contentores do stack (o nó pode correr outros projetos).
+  rule {
+    source_labels = ["__meta_docker_container_label_com_docker_stack_namespace"]
+    regex         = "alethea"
+    action        = "keep"
+  }
+  // Os logs da própria observabilidade (Loki, Grafana, Alloy) não interessam aqui.
+  rule {
+    source_labels = ["service"]
+    regex         = "loki|grafana|alloy"
+    action        = "drop"
+  }
+}
+
+loki.source.docker "logs" {
+  host          = "unix:///var/run/docker.sock"
+  targets       = discovery.docker.contentores.targets
+  relabel_rules = discovery.relabel.etiquetas.rules
+  forward_to    = [loki.process.json.receiver]
+}
+
+// Os serviços escrevem JSON (pino e o equivalente em Python). O nível passa a etiqueta e o
+// requestId a metadado, para se poder seguir um pedido por todos os serviços.
+loki.process "json" {
+  stage.match {
+    selector = "{stack=\"alethea\"}"
+    stage.json {
+      expressions = { level = "level", requestId = "requestId" }
+    }
+    stage.template {
+      source   = "level"
+      template = "{{ if eq .Value \"10\" }}trace{{ else if eq .Value \"20\" }}debug{{ else if eq .Value \"30\" }}info{{ else if eq .Value \"40\" }}warn{{ else if eq .Value \"50\" }}error{{ else if eq .Value \"60\" }}fatal{{ else if eq .Value \"warning\" }}warn{{ else }}{{ .Value }}{{ end }}"
+    }
+    stage.labels { values = { level = "" } }
+    stage.structured_metadata { values = { requestId = "" } }
+  }
+  forward_to = [loki.write.loki.receiver]
+}
+
+loki.write "loki" {
+  endpoint { url = "http://loki:3100/loki/api/v1/push" }
+}

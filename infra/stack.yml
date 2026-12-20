@@ -1,51 +1,100 @@
-# Docker Swarm: docker stack deploy -c infra/stack.yml alethea
-# As imagens são construídas e enviadas para o registo local por scripts/deploy-swarm.sh.
+# Docker Swarm da Alethea, sem pontos únicos de falha.
+#   ./infra/scripts/deploy-swarm.sh        (constrói as imagens, gera as palavras-passe e faz o deploy)
 #
-# Alta disponibilidade
-# - Gateway e serviços com 2+ réplicas: o routing mesh distribui os pedidos e, se uma réplica
-#   falhar, o Swarm deixa de lhe enviar tráfego e cria outra (restart_policy + healthcheck).
-# - Atualizações sem paragem: start-first, uma réplica de cada vez, rollback automático.
-# - Os serviços não guardam estado em memória, por isso escalam com
-#   "docker service scale alethea_dice=5" sem mudar configuração.
-# - Bases de dados: um volume por serviço (database per service). A replicação das bases de
-#   dados (replica set do MongoDB, réplica do PostgreSQL) está descrita no relatório final.
-
+# Ponto de entrada: o gateway Nginx (2 réplicas) publicado no routing mesh do Swarm. Qualquer nó
+# do cluster aceita pedidos na porta do gateway e encaminha-os para uma réplica saudável.
+#
+# Alta disponibilidade (análise completa em docs/ARQUITETURA.md, "Alta disponibilidade"):
+# - Gateway e serviços: 2+ réplicas sem estado. O Swarm só envia tráfego para réplicas cujo
+#   healthcheck passa e recria as que falham (restart_policy).
+# - PostgreSQL: cluster Patroni de 3 nós (1 primário + 2 réplicas em streaming), coordenado por
+#   um etcd de 3 nós. Se o primário falhar, o Patroni promove uma réplica em segundos.
+# - MongoDB: replica set de 3 nós; o driver segue o primário sozinho.
+# - RabbitMQ: cluster de 3 nós com filas quorum (replicadas, aguentam a falha de 1 nó).
+# - Proxy interno HAProxy (2 réplicas): endereço estável para o primário do PostgreSQL e para os
+#   nós vivos do RabbitMQ.
+# - Database per service: cada serviço tem a sua base de dados e o seu utilizador; os clusters
+#   são partilhados para poupar recursos, mas nenhum serviço consegue ler os dados de outro.
+#
+# Redes (cada componente só vê aquilo de que precisa):
+#   edge  gateway e serviços          dados  serviços, proxy, MongoDB, RabbitMQ
+#   pg    proxy, PostgreSQL, etcd     logs   Alloy, Loki, Grafana
+# O gateway não chega às bases de dados, e os serviços só chegam ao PostgreSQL pelo proxy:5432
+# (nunca à API do Patroni nem ao etcd).
+#
+# Escala: os serviços não guardam estado em memória, por isso
+#   docker service scale alethea_dice=6
+# funciona sem mudar configuração (o gateway resolve o nome do serviço a cada pedido).
 
 x-service-deploy: &service-deploy
   replicas: 2
+  placement:
+    preferences: [{ spread: node.id }]
   restart_policy: { condition: any, delay: 3s }
   update_config: { parallelism: 1, delay: 5s, order: start-first, failure_action: rollback }
   rollback_config: { parallelism: 1, order: start-first }
   resources:
     limits: { cpus: "0.50", memory: 256M }
 
+# Nós de dados: 1 tarefa por serviço (cada nó tem o seu volume e o seu nome estável). O nó N de
+# cada cluster fica preso à máquina com a label alethea.dadosN=true, para não arrancar noutra com o
+# volume vazio. Com uma só máquina, o deploy-swarm.sh põe-lhe as 3 labels; com 3 máquinas, uma
+# label em cada (docker node update --label-add alethea.dados1=true <nó>).
+# endpoint_mode dnsrr: o nome resolve diretamente para o contentor, como os clusters precisam.
+x-dados-deploy: &dados-deploy
+  replicas: 1
+  endpoint_mode: dnsrr
+  restart_policy: { condition: any, delay: 5s }
+
 x-node-env: &node-env
   LOG_LEVEL: info
-  RABBITMQ_URL: amqp://alethea:alethea@rabbitmq:5672
   JWT_PUBLIC_KEY_FILE: /run/secrets/jwt_public
+
+x-patroni-env: &patroni-env
+  PATRONI_RESTAPI_LISTEN: 0.0.0.0:8008
+  # Pedidos que mudam o cluster (switchover, config…) exigem autenticação; os GET de saúde não.
+  PATRONI_RESTAPI_USERNAME: patroni
+  PATRONI_RESTAPI_PASSWORD: ${PATRONI_API_PASSWORD:?}
+  PATRONI_POSTGRESQL_LISTEN: 0.0.0.0:5432
+  PATRONI_SUPERUSER_USERNAME: postgres
+  PATRONI_SUPERUSER_PASSWORD: ${POSTGRES_PASSWORD:?}
+  PATRONI_REPLICATION_USERNAME: replicator
+  PATRONI_REPLICATION_PASSWORD: ${REPLICATION_PASSWORD:?}
+  AUTH_DB_PASSWORD: ${AUTH_DB_PASSWORD:?}
+  CAMPAIGNS_DB_PASSWORD: ${CAMPAIGNS_DB_PASSWORD:?}
+  DICE_DB_PASSWORD: ${DICE_DB_PASSWORD:?}
+
+x-rabbit-env: &rabbit-env
+  RABBITMQ_DEFAULT_USER: alethea
+  RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:?}
+  RABBITMQ_SERVER_ADDITIONAL_ERL_ARGS: -setcookie ${RABBITMQ_COOKIE:?}
+  RABBITMQ_CTL_ERL_ARGS: -setcookie ${RABBITMQ_COOKIE:?}
 
 x-logging: &logging
   driver: json-file
-  options: { max-size: "10m", max-file: "3", tag: "{{.Name}}" }
+  options: { max-size: "10m", max-file: "3" }
 
 services:
+  # ---------------------------------------------------------------- ponto de entrada
   gateway:
     image: ${REGISTRY:-127.0.0.1:5000}/alethea-gateway:latest
-    ports: ["8080:8080"]
-    networks: [backend]
+    ports: ["${GATEWAY_PORT:-8080}:8080"]
+    networks: [edge]
     logging: *logging
     deploy:
       <<: *service-deploy
       resources: { limits: { cpus: "0.25", memory: 64M } }
 
+  # ---------------------------------------------------------------- serviços
   auth:
     image: ${REGISTRY:-127.0.0.1:5000}/alethea-auth:latest
     environment:
       <<: *node-env
-      DATABASE_URL: postgres://alethea:alethea@auth-db:5432/auth
+      RABBITMQ_URL: amqp://auth:${RABBITMQ_AUTH_PASSWORD:?}@proxy:5672?heartbeat=10
+      DATABASE_URL: postgres://auth:${AUTH_DB_PASSWORD:?}@proxy:5432/auth
       JWT_PRIVATE_KEY_FILE: /run/secrets/jwt_private
     secrets: [jwt_private, jwt_public]
-    networks: [backend]
+    networks: [edge, dados]
     logging: *logging
     deploy: *service-deploy
 
@@ -53,10 +102,11 @@ services:
     image: ${REGISTRY:-127.0.0.1:5000}/alethea-campaigns:latest
     environment:
       <<: *node-env
-      DATABASE_URL: postgres://alethea:alethea@campaigns-db:5432/campaigns
+      RABBITMQ_URL: amqp://campaigns:${RABBITMQ_CAMPAIGNS_PASSWORD:?}@proxy:5672?heartbeat=10
+      DATABASE_URL: postgres://campaigns:${CAMPAIGNS_DB_PASSWORD:?}@proxy:5432/campaigns
       AUTH_URL: http://auth:3000
     secrets: [jwt_public]
-    networks: [backend]
+    networks: [edge, dados]
     logging: *logging
     deploy: *service-deploy
 
@@ -64,10 +114,11 @@ services:
     image: ${REGISTRY:-127.0.0.1:5000}/alethea-characters:latest
     environment:
       <<: *node-env
-      MONGO_URL: mongodb://characters-db:27017/characters
+      RABBITMQ_URL: amqp://characters:${RABBITMQ_CHARACTERS_PASSWORD:?}@proxy:5672?heartbeat=10
+      MONGO_URL: mongodb://characters:${CHARACTERS_DB_PASSWORD:?}@mongo-1:27017,mongo-2:27017,mongo-3:27017/characters?replicaSet=rs0&authSource=characters
       CAMPAIGNS_URL: http://campaigns:3000
     secrets: [jwt_public]
-    networks: [backend]
+    networks: [edge, dados]
     logging: *logging
     deploy: *service-deploy
 
@@ -75,14 +126,14 @@ services:
     image: ${REGISTRY:-127.0.0.1:5000}/alethea-dice:latest
     environment:
       LOG_LEVEL: INFO
-      DATABASE_URL: postgresql://alethea:alethea@dice-db:5432/dice
-      RABBITMQ_URL: amqp://alethea:alethea@rabbitmq:5672
+      DATABASE_URL: postgresql://dice:${DICE_DB_PASSWORD:?}@proxy:5432/dice
+      RABBITMQ_URL: amqp://dice:${RABBITMQ_DICE_PASSWORD:?}@proxy:5672?heartbeat=10
       JWT_PUBLIC_KEY_FILE: /run/secrets/jwt_public
       CHARACTERS_URL: http://characters:3000
       CAMPAIGNS_URL: http://campaigns:3000
       CORS_ORIGINS: ${CORS_ORIGINS:-*}
     secrets: [jwt_public]
-    networks: [backend]
+    networks: [edge, dados]
     logging: *logging
     deploy:
       <<: *service-deploy
@@ -92,65 +143,374 @@ services:
     image: ${REGISTRY:-127.0.0.1:5000}/alethea-notifications:latest
     environment:
       <<: *node-env
-      MONGO_URL: mongodb://notifications-db:27017/notifications
+      RABBITMQ_URL: amqp://notifications:${RABBITMQ_NOTIFICATIONS_PASSWORD:?}@proxy:5672?heartbeat=10
+      MONGO_URL: mongodb://notifications:${NOTIFICATIONS_DB_PASSWORD:?}@mongo-1:27017,mongo-2:27017,mongo-3:27017/notifications?replicaSet=rs0&authSource=notifications
       CAMPAIGNS_URL: http://campaigns:3000
     secrets: [jwt_public]
-    networks: [backend]
+    networks: [edge, dados]
     logging: *logging
     deploy: *service-deploy
 
-  auth-db:
-    image: postgres:17-alpine
-    environment: { POSTGRES_USER: alethea, POSTGRES_PASSWORD: alethea, POSTGRES_DB: auth }
-    volumes: [auth-data:/var/lib/postgresql/data]
-    networks: [backend]
-    deploy: { replicas: 1, restart_policy: { condition: any } }
+  # ---------------------------------------------------------------- proxy interno
+  proxy:
+    image: haproxy:3.0-alpine
+    configs: [{ source: haproxy_cfg, target: /usr/local/etc/haproxy/haproxy.cfg }]
+    environment:
+      PROXY_STATS_PASSWORD: ${PROXY_STATS_PASSWORD:?}
+    ports:
+      - "${RABBITMQ_UI_PORT:-15672}:15672"
+      - "${PROXY_STATS_PORT:-8404}:8404"
+    networks: [dados, pg]
+    logging: *logging
+    deploy:
+      <<: *service-deploy
+      resources: { limits: { cpus: "0.25", memory: 64M } }
 
-  campaigns-db:
-    image: postgres:17-alpine
-    environment: { POSTGRES_USER: alethea, POSTGRES_PASSWORD: alethea, POSTGRES_DB: campaigns }
-    volumes: [campaigns-data:/var/lib/postgresql/data]
-    networks: [backend]
-    deploy: { replicas: 1, restart_policy: { condition: any } }
+  # ---------------------------------------------------------------- PostgreSQL (Patroni + etcd)
+  etcd-1:
+    image: gcr.io/etcd-development/etcd:v3.5.17
+    command: ["/usr/local/bin/etcd"]
+    environment:
+      ETCD_NAME: etcd-1
+      ETCD_DATA_DIR: /etcd-data
+      ETCD_LISTEN_PEER_URLS: http://0.0.0.0:2380
+      ETCD_LISTEN_CLIENT_URLS: http://0.0.0.0:2379
+      ETCD_INITIAL_ADVERTISE_PEER_URLS: http://etcd-1:2380
+      ETCD_ADVERTISE_CLIENT_URLS: http://etcd-1:2379
+      ETCD_INITIAL_CLUSTER: etcd-1=http://etcd-1:2380,etcd-2=http://etcd-2:2380,etcd-3=http://etcd-3:2380
+      ETCD_INITIAL_CLUSTER_STATE: new
+      ETCD_INITIAL_CLUSTER_TOKEN: alethea-etcd
+    volumes: [etcd-1-data:/etcd-data]
+    networks: [pg]
+    logging: *logging
+    deploy:
+      <<: *dados-deploy
+      placement: { constraints: [node.labels.alethea.dados1 == true] }
 
-  dice-db:
-    image: postgres:17-alpine
-    environment: { POSTGRES_USER: alethea, POSTGRES_PASSWORD: alethea, POSTGRES_DB: dice }
-    volumes: [dice-data:/var/lib/postgresql/data]
-    networks: [backend]
-    deploy: { replicas: 1, restart_policy: { condition: any } }
+  etcd-2:
+    image: gcr.io/etcd-development/etcd:v3.5.17
+    command: ["/usr/local/bin/etcd"]
+    environment:
+      ETCD_NAME: etcd-2
+      ETCD_DATA_DIR: /etcd-data
+      ETCD_LISTEN_PEER_URLS: http://0.0.0.0:2380
+      ETCD_LISTEN_CLIENT_URLS: http://0.0.0.0:2379
+      ETCD_INITIAL_ADVERTISE_PEER_URLS: http://etcd-2:2380
+      ETCD_ADVERTISE_CLIENT_URLS: http://etcd-2:2379
+      ETCD_INITIAL_CLUSTER: etcd-1=http://etcd-1:2380,etcd-2=http://etcd-2:2380,etcd-3=http://etcd-3:2380
+      ETCD_INITIAL_CLUSTER_STATE: new
+      ETCD_INITIAL_CLUSTER_TOKEN: alethea-etcd
+    volumes: [etcd-2-data:/etcd-data]
+    networks: [pg]
+    logging: *logging
+    deploy:
+      <<: *dados-deploy
+      placement: { constraints: [node.labels.alethea.dados2 == true] }
 
-  characters-db:
+  etcd-3:
+    image: gcr.io/etcd-development/etcd:v3.5.17
+    command: ["/usr/local/bin/etcd"]
+    environment:
+      ETCD_NAME: etcd-3
+      ETCD_DATA_DIR: /etcd-data
+      ETCD_LISTEN_PEER_URLS: http://0.0.0.0:2380
+      ETCD_LISTEN_CLIENT_URLS: http://0.0.0.0:2379
+      ETCD_INITIAL_ADVERTISE_PEER_URLS: http://etcd-3:2380
+      ETCD_ADVERTISE_CLIENT_URLS: http://etcd-3:2379
+      ETCD_INITIAL_CLUSTER: etcd-1=http://etcd-1:2380,etcd-2=http://etcd-2:2380,etcd-3=http://etcd-3:2380
+      ETCD_INITIAL_CLUSTER_STATE: new
+      ETCD_INITIAL_CLUSTER_TOKEN: alethea-etcd
+    volumes: [etcd-3-data:/etcd-data]
+    networks: [pg]
+    logging: *logging
+    deploy:
+      <<: *dados-deploy
+      placement: { constraints: [node.labels.alethea.dados3 == true] }
+
+  postgres-1:
+    image: ${REGISTRY:-127.0.0.1:5000}/alethea-postgres:latest
+    hostname: postgres-1
+    init: true              # tini como PID 1: o Patroni recebe o SIGTERM e entrega o papel de primário
+    stop_grace_period: 30s  # tempo para parar o PostgreSQL com calma antes de o Swarm forçar
+    environment:
+      <<: *patroni-env
+      PATRONI_NAME: postgres-1
+      PATRONI_RESTAPI_CONNECT_ADDRESS: postgres-1:8008
+      PATRONI_POSTGRESQL_CONNECT_ADDRESS: postgres-1:5432
+    volumes: [postgres-1-data:/var/lib/postgresql/data]
+    networks: [pg]
+    logging: *logging
+    deploy:
+      <<: *dados-deploy
+      placement: { constraints: [node.labels.alethea.dados1 == true] }
+
+  postgres-2:
+    image: ${REGISTRY:-127.0.0.1:5000}/alethea-postgres:latest
+    hostname: postgres-2
+    init: true              # tini como PID 1: o Patroni recebe o SIGTERM e entrega o papel de primário
+    stop_grace_period: 30s  # tempo para parar o PostgreSQL com calma antes de o Swarm forçar
+    environment:
+      <<: *patroni-env
+      PATRONI_NAME: postgres-2
+      PATRONI_RESTAPI_CONNECT_ADDRESS: postgres-2:8008
+      PATRONI_POSTGRESQL_CONNECT_ADDRESS: postgres-2:5432
+    volumes: [postgres-2-data:/var/lib/postgresql/data]
+    networks: [pg]
+    logging: *logging
+    deploy:
+      <<: *dados-deploy
+      placement: { constraints: [node.labels.alethea.dados2 == true] }
+
+  postgres-3:
+    image: ${REGISTRY:-127.0.0.1:5000}/alethea-postgres:latest
+    hostname: postgres-3
+    init: true              # tini como PID 1: o Patroni recebe o SIGTERM e entrega o papel de primário
+    stop_grace_period: 30s  # tempo para parar o PostgreSQL com calma antes de o Swarm forçar
+    environment:
+      <<: *patroni-env
+      PATRONI_NAME: postgres-3
+      PATRONI_RESTAPI_CONNECT_ADDRESS: postgres-3:8008
+      PATRONI_POSTGRESQL_CONNECT_ADDRESS: postgres-3:5432
+    volumes: [postgres-3-data:/var/lib/postgresql/data]
+    networks: [pg]
+    logging: *logging
+    deploy:
+      <<: *dados-deploy
+      placement: { constraints: [node.labels.alethea.dados3 == true] }
+
+  # ---------------------------------------------------------------- MongoDB (replica set rs0)
+  mongo-1:
     image: mongo:8
-    volumes: [characters-data:/data/db]
-    networks: [backend]
-    deploy: { replicas: 1, restart_policy: { condition: any } }
+    hostname: mongo-1
+    command: ["mongod", "--replSet", "rs0", "--bind_ip_all", "--keyFile", "/run/secrets/mongo_keyfile", "--wiredTigerCacheSizeGB", "0.25"]
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: root
+      MONGO_INITDB_ROOT_PASSWORD_FILE: /run/secrets/mongo_root_password
+    secrets:
+      - { source: mongo_keyfile, uid: "999", gid: "999", mode: 0400 }
+      - mongo_root_password
+    volumes: [mongo-1-data:/data/db]
+    networks: [dados]
+    logging: *logging
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.runCommand({ ping: 1 }).ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+    deploy:
+      <<: *dados-deploy
+      placement: { constraints: [node.labels.alethea.dados1 == true] }
 
-  notifications-db:
+  mongo-2:
     image: mongo:8
-    volumes: [notifications-data:/data/db]
-    networks: [backend]
-    deploy: { replicas: 1, restart_policy: { condition: any } }
+    hostname: mongo-2
+    command: ["mongod", "--replSet", "rs0", "--bind_ip_all", "--keyFile", "/run/secrets/mongo_keyfile", "--wiredTigerCacheSizeGB", "0.25"]
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: root
+      MONGO_INITDB_ROOT_PASSWORD_FILE: /run/secrets/mongo_root_password
+    secrets:
+      - { source: mongo_keyfile, uid: "999", gid: "999", mode: 0400 }
+      - mongo_root_password
+    volumes: [mongo-2-data:/data/db]
+    networks: [dados]
+    logging: *logging
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.runCommand({ ping: 1 }).ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+    deploy:
+      <<: *dados-deploy
+      placement: { constraints: [node.labels.alethea.dados2 == true] }
 
-  rabbitmq:
+  mongo-3:
+    image: mongo:8
+    hostname: mongo-3
+    command: ["mongod", "--replSet", "rs0", "--bind_ip_all", "--keyFile", "/run/secrets/mongo_keyfile", "--wiredTigerCacheSizeGB", "0.25"]
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: root
+      MONGO_INITDB_ROOT_PASSWORD_FILE: /run/secrets/mongo_root_password
+    secrets:
+      - { source: mongo_keyfile, uid: "999", gid: "999", mode: 0400 }
+      - mongo_root_password
+    volumes: [mongo-3-data:/data/db]
+    networks: [dados]
+    logging: *logging
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.runCommand({ ping: 1 }).ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+    deploy:
+      <<: *dados-deploy
+      placement: { constraints: [node.labels.alethea.dados3 == true] }
+
+  mongo-init:
+    image: mongo:8
+    entrypoint: ["/bin/sh", "/init-replica.sh"]
+    secrets: [mongo_root_password]
+    environment:
+      CHARACTERS_DB_PASSWORD: ${CHARACTERS_DB_PASSWORD:?}
+      NOTIFICATIONS_DB_PASSWORD: ${NOTIFICATIONS_DB_PASSWORD:?}
+    configs: [{ source: mongo_init, target: /init-replica.sh }]
+    networks: [dados]
+    logging: *logging
+    deploy:
+      restart_policy: { condition: on-failure, delay: 5s }
+
+  # ---------------------------------------------------------------- RabbitMQ (cluster)
+  rabbitmq-1:
     image: rabbitmq:4-management-alpine
-    environment: { RABBITMQ_DEFAULT_USER: alethea, RABBITMQ_DEFAULT_PASS: alethea }
-    ports: ["15672:15672"]
-    networks: [backend]
+    hostname: rabbitmq-1
+    environment:
+      <<: *rabbit-env
+    configs: [{ source: rabbitmq_conf, target: /etc/rabbitmq/rabbitmq.conf }]
+    volumes: [rabbitmq-1-data:/var/lib/rabbitmq]
+    networks: [dados]
+    logging: *logging
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 15s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    deploy:
+      <<: *dados-deploy
+      placement: { constraints: [node.labels.alethea.dados1 == true] }
+
+  rabbitmq-2:
+    image: rabbitmq:4-management-alpine
+    hostname: rabbitmq-2
+    environment:
+      <<: *rabbit-env
+    configs: [{ source: rabbitmq_conf, target: /etc/rabbitmq/rabbitmq.conf }]
+    volumes: [rabbitmq-2-data:/var/lib/rabbitmq]
+    networks: [dados]
+    logging: *logging
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 15s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    deploy:
+      <<: *dados-deploy
+      placement: { constraints: [node.labels.alethea.dados2 == true] }
+
+  rabbitmq-3:
+    image: rabbitmq:4-management-alpine
+    hostname: rabbitmq-3
+    environment:
+      <<: *rabbit-env
+    configs: [{ source: rabbitmq_conf, target: /etc/rabbitmq/rabbitmq.conf }]
+    volumes: [rabbitmq-3-data:/var/lib/rabbitmq]
+    networks: [dados]
+    logging: *logging
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 15s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    deploy:
+      <<: *dados-deploy
+      placement: { constraints: [node.labels.alethea.dados3 == true] }
+
+  rabbitmq-init:
+    image: curlimages/curl:8.11.1
+    entrypoint: ["/bin/sh", "/init-users.sh"]
+    configs: [{ source: rabbitmq_init, target: /init-users.sh }]
+    secrets: [rabbitmq_admin_password, rabbitmq_auth_password, rabbitmq_campaigns_password, rabbitmq_characters_password, rabbitmq_dice_password, rabbitmq_notifications_password]
+    networks: [dados]
+    logging: *logging
+    deploy:
+      restart_policy: { condition: on-failure, delay: 5s }
+
+  # ---------------------------------------------------------------- logs centralizados
+  loki:
+    image: grafana/loki:3.4.2
+    command: ["-config.file=/etc/loki/loki.yml"]
+    configs: [{ source: loki_yml, target: /etc/loki/loki.yml }]
+    volumes: [loki-data:/loki]
+    networks: [logs]
+    logging: *logging
+    deploy: { replicas: 1, restart_policy: { condition: any } }
+
+  alloy:
+    image: grafana/alloy:v1.7.5
+    command: ["run", "--server.http.listen-addr=127.0.0.1:12345", "--storage.path=/var/lib/alloy/data", "/etc/alloy/config.alloy"]
+    configs: [{ source: alloy_cfg, target: /etc/alloy/config.alloy }]
+    # Risco aceite: o socket do Docker dá acesso à API inteira (o :ro não o limita). O Alloy só o
+    # usa para ler logs, não está em nenhuma rede com os serviços e a sua UI só escuta em localhost.
+    volumes: ["/var/run/docker.sock:/var/run/docker.sock:ro"]
+    networks: [logs]
+    logging: *logging
+    deploy: { mode: global, restart_policy: { condition: any } }
+
+  grafana:
+    image: grafana/grafana:11.5.2
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD__FILE: /run/secrets/grafana_password
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /etc/grafana/dashboards/alethea-logs.json
+    configs:
+      - { source: grafana_datasources, target: /etc/grafana/provisioning/datasources/datasources.yml }
+      - { source: grafana_dashboards, target: /etc/grafana/provisioning/dashboards/dashboards.yml }
+      - { source: grafana_dashboard_logs, target: /etc/grafana/dashboards/alethea-logs.json }
+    secrets: [grafana_password]
+    ports: ["${GRAFANA_PORT:-3001}:3000"]
+    volumes: [grafana-data:/var/lib/grafana]
+    networks: [logs]
+    logging: *logging
     deploy: { replicas: 1, restart_policy: { condition: any } }
 
 networks:
-  backend:
-    driver: overlay
-    attachable: true
+  edge: { driver: overlay }
+  dados: { driver: overlay }
+  pg: { driver: overlay }
+  logs: { driver: overlay }
 
 secrets:
   jwt_private: { file: ./secrets/jwt_private.pem }
   jwt_public: { file: ./secrets/jwt_public.pem }
+  mongo_keyfile: { file: ./secrets/mongo_keyfile }
+  # Gerados pelo deploy-swarm.sh a partir de secrets/swarm.env (o nome leva a versão do conteúdo).
+  mongo_root_password: { name: "mongo_root_password_${V_mongo_root_password:-1}", file: ./secrets/swarm/mongo_root_password }
+  grafana_password: { name: "grafana_password_${V_grafana_password:-1}", file: ./secrets/swarm/grafana_password }
+  rabbitmq_admin_password: { name: "rabbitmq_admin_password_${V_rabbitmq_admin_password:-1}", file: ./secrets/swarm/rabbitmq_admin_password }
+  rabbitmq_auth_password: { name: "rabbitmq_auth_password_${V_rabbitmq_auth_password:-1}", file: ./secrets/swarm/rabbitmq_auth_password }
+  rabbitmq_campaigns_password: { name: "rabbitmq_campaigns_password_${V_rabbitmq_campaigns_password:-1}", file: ./secrets/swarm/rabbitmq_campaigns_password }
+  rabbitmq_characters_password: { name: "rabbitmq_characters_password_${V_rabbitmq_characters_password:-1}", file: ./secrets/swarm/rabbitmq_characters_password }
+  rabbitmq_dice_password: { name: "rabbitmq_dice_password_${V_rabbitmq_dice_password:-1}", file: ./secrets/swarm/rabbitmq_dice_password }
+  rabbitmq_notifications_password: { name: "rabbitmq_notifications_password_${V_rabbitmq_notifications_password:-1}", file: ./secrets/swarm/rabbitmq_notifications_password }
+
+configs:
+  haproxy_cfg: { name: "haproxy_cfg_${V_haproxy_cfg:-1}", file: ./swarm/haproxy/haproxy.cfg }
+  rabbitmq_conf: { name: "rabbitmq_conf_${V_rabbitmq_conf:-1}", file: ./swarm/rabbitmq/rabbitmq.conf }
+  mongo_init: { name: "mongo_init_${V_mongo_init:-1}", file: ./swarm/mongo/init-replica.sh }
+  rabbitmq_init: { name: "rabbitmq_init_${V_rabbitmq_init:-1}", file: ./swarm/rabbitmq/init-users.sh }
+  loki_yml: { name: "loki_yml_${V_loki_yml:-1}", file: ./swarm/logs/loki.yml }
+  alloy_cfg: { name: "alloy_cfg_${V_alloy_cfg:-1}", file: ./swarm/logs/alloy.alloy }
+  grafana_datasources: { name: "grafana_datasources_${V_grafana_datasources:-1}", file: ./swarm/logs/grafana/datasources.yml }
+  grafana_dashboards: { name: "grafana_dashboards_${V_grafana_dashboards:-1}", file: ./swarm/logs/grafana/dashboards.yml }
+  grafana_dashboard_logs: { name: "grafana_dashboard_logs_${V_grafana_dashboard_logs:-1}", file: ./swarm/logs/grafana/dashboards/alethea-logs.json }
 
 volumes:
-  auth-data:
-  campaigns-data:
-  dice-data:
-  characters-data:
-  notifications-data:
+  etcd-1-data:
+  etcd-2-data:
+  etcd-3-data:
+  postgres-1-data:
+  postgres-2-data:
+  postgres-3-data:
+  mongo-1-data:
+  mongo-2-data:
+  mongo-3-data:
+  rabbitmq-1-data:
+  rabbitmq-2-data:
+  rabbitmq-3-data:
+  loki-data:
+  grafana-data:
