@@ -1,3 +1,4 @@
+import { hostname } from 'node:os';
 import express from 'express';
 import helmet from 'helmet';
 import cors from 'cors';
@@ -17,9 +18,18 @@ export async function createApp({ service, health = async () => true }) {
   const app = express();
   app.use(helmet({ contentSecurityPolicy: false, crossOriginEmbedderPolicy: false }));
   app.use(cors());
+  // Identifica a réplica que respondeu (demonstração de escala no Swarm).
+  app.use((req, res, next) => { res.set('X-Instance', hostname()); next(); });
   app.use(express.json({ limit: '500kb' }));
-  app.use(pinoHttp({ logger, customProps: (req) => ({ requestId: req.headers['x-request-id'] }) }));
+  app.use(pinoHttp({
+    logger,
+    customProps: (req) => ({ requestId: req.headers['x-request-id'] }),
+    autoLogging: { ignore: (req) => req.url === '/health' || req.url === '/live' }, // o healthcheck corre a cada 10 s
+  }));
 
+  // Liveness (healthcheck do Docker): o processo responde. Não depende da base de dados, para o
+  // Swarm não matar réplicas sãs enquanto o PostgreSQL ou o MongoDB mudam de primário.
+  app.get('/live', (req, res) => res.json({ status: 'ok' }));
   app.get('/health', async (req, res) => {
     const ok = await health().catch(() => false);
     res.status(ok ? 200 : 503).json({ status: ok ? 'ok' : 'degraded', service: 'characters' });

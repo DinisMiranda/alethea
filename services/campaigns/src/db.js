@@ -2,7 +2,19 @@ import pg from 'pg';
 import { config } from './config.js';
 import { logger } from './lib/logger.js';
 
-export const pool = new pg.Pool({ connectionString: config.databaseUrl, max: 10 });
+// keepAlive e query_timeout: numa troca de primário, uma ligação a um socket morto falha em
+// segundos em vez de ficar presa (e esgotar o pool).
+export const pool = new pg.Pool({
+  connectionString: config.databaseUrl,
+  max: 10,
+  connectionTimeoutMillis: 5000,
+  keepAlive: true,
+  keepAliveInitialDelayMillis: 5000,
+  query_timeout: 10000,
+});
+// Numa troca de primário (Patroni), as ligações paradas no pool caem. Sem este handler o
+// processo terminava; assim o pool descarta-as e o pedido seguinte abre uma ligação nova.
+pool.on('error', (err) => logger.warn({ err: err.message }, 'ligação à base de dados perdida'));
 
 export async function migrate() {
   await pool.query(`

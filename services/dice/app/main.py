@@ -1,4 +1,6 @@
+import asyncio
 import logging
+import socket
 import time
 from contextlib import asynccontextmanager
 
@@ -21,7 +23,16 @@ setup_logging()
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     await pool.open()
-    await migrate()
+    # No Swarm a base de dados pode estar a arrancar ou a mudar de primário: tenta de novo.
+    for tentativa in range(1, 21):
+        try:
+            await migrate()
+            break
+        except Exception as exc:
+            if tentativa == 20:
+                raise
+            log(logging.WARNING, "base de dados indisponível, nova tentativa", tentativa=tentativa, err=str(exc))
+            await asyncio.sleep(3)
     await connect_events()
     app.state.service = DiceService(RollModel(), FormulaModel(), publish)
     log(logging.INFO, "dice pronto")
@@ -66,10 +77,17 @@ app.include_router(router)
 async def access_log(request: Request, call_next):
     start = time.perf_counter()
     response = await call_next(request)
-    if request.url.path != "/health":
+    response.headers["X-Instance"] = socket.gethostname()  # réplica que respondeu (demonstração de escala)
+    if request.url.path not in ("/health", "/live"):
         log(logging.INFO, "pedido", method=request.method, url=request.url.path, status=response.status_code,
             responseTime=round((time.perf_counter() - start) * 1000, 1), requestId=request.headers.get("x-request-id"))
     return response
+
+
+@app.get("/live", include_in_schema=False)
+async def live():
+    """Liveness do healthcheck do Docker: não depende da base de dados."""
+    return {"status": "ok"}
 
 
 @app.get("/health", include_in_schema=False)

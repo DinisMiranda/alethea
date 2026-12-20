@@ -5,7 +5,15 @@ import { logger } from './lib/logger.js';
 import { userModel } from './models/userModel.js';
 import { createApp } from './app.js';
 
-await migrate();
+// No Swarm a base de dados pode ainda estar a arrancar ou a mudar de primário: tenta de novo
+// em vez de terminar (o que faria o Swarm marcar a atualização como falhada).
+for (let tentativa = 1; ; tentativa++) {
+  try { await migrate(); break; } catch (err) {
+    if (tentativa >= 20) throw err;
+    logger.warn({ tentativa, err: err.message }, 'base de dados indisponível, nova tentativa');
+    await new Promise((r) => setTimeout(r, 3000));
+  }
+}
 await connectEvents();
 
 const app = createApp({ users: userModel, health: () => pool.query('SELECT 1').then(() => true) });
