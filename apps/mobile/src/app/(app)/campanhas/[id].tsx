@@ -4,6 +4,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { LogOut, Pencil } from 'lucide-react-native';
 import { spacing } from '@alethea/tokens';
 import { Confirmar } from '@/components/Confirmar';
+import { CombateCartao } from '@/components/combate/CombateCartao';
 import { Atalhos } from '@/components/campanha/Atalhos';
 import { Convite } from '@/components/campanha/ConviteSecao';
 import { DiarioSecao } from '@/components/campanha/DiarioSecao';
@@ -18,6 +19,7 @@ import { api, erroDe } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { estadoFichas, itensSessaoZero, progressoSessaoZero, proximaSessao, quando } from '@/lib/campanha';
 import { useApiMutation, useCampaign, useCampaignCharacters, useNotes, useSessions } from '@/lib/queries';
+import { useSeguirCombate } from '@/lib/useCombate';
 import { ESTADO_CAMPANHA, PAPEL, sistemaDe } from '@/lib/sistemas';
 import { useCatalogoDaCampanha } from '@/lib/useCatalogo';
 import type { CampaignDetail } from '@/lib/types';
@@ -72,6 +74,7 @@ function Convidar({ campanha: c }: { campanha: CampaignDetail }) {
 
 function ProntaAJogar({ campanha: c }: { campanha: CampaignDetail }) {
   const me = useAuth((s) => s.user);
+  useSeguirCombate(c.id);
   const { compacto, classe } = useLayout();
   const largo = classe === 'largo';
   const [aba, setAba] = useState<Aba>('mesa');
@@ -140,6 +143,7 @@ function ProntaAJogar({ campanha: c }: { campanha: CampaignDetail }) {
           {c.description ? <Text variant="corpo/s" tone="secundario">{c.description}</Text> : null}
         </View>
         <Atalhos campaignId={c.id} sistema={conhecido ? sistema.nome : c.system} mestre={mestre} ficha={fichas.data && me ? f.de(me.id) ?? null : undefined} onMesa={() => ir('mesa')} />
+        <CombateCartao campaignId={c.id} mestre={mestre} />
         <Prontidao marcas={marcas} onIr={ir} />
         {largo ? (
           <View style={{ flexDirection: 'row', gap: spacing.xl, alignItems: 'flex-start' }} onLayout={(e) => { colunaY.current = e.nativeEvent.layout.y; }}>

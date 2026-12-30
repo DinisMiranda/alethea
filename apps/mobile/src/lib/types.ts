@@ -58,6 +58,33 @@ export type Character = {
   weapons: Weapon[];
 };
 
+/** Quem está no combate. Dos inimigos, os jogadores recebem `saude` em vez dos PV. */
+export type Combatente = {
+  id: string;
+  characterId: string | null;
+  ownerId: string | null;
+  nome: string;
+  iniciativa: number | null;
+  pvAtual?: number | null;
+  pvMaximo?: number | null;
+  saude: 'ileso' | 'ferido' | 'critico' | 'caido' | null;
+  condicoes: string[];
+  visivel: boolean;
+};
+
+/** Combate de uma campanha, com os combatentes pela ordem dos turnos. `versao` sobe a cada escrita. */
+export type Combate = {
+  id: string;
+  campaignId: string;
+  estado: 'preparar' | 'ativo' | 'terminado';
+  ronda: number;
+  turno: string | null;
+  versao: number;
+  papel: Role;
+  combatentes: Combatente[];
+  createdAt: string;
+};
+
 export type Note = {
   id: string;
   title: string;

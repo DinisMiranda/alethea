@@ -1,5 +1,6 @@
 import { Redirect } from 'expo-router';
 import { Tabs } from 'expo-router/js-tabs';
+import { CombateAoVivo } from '@/components/combate/CombateAoVivo';
 import { MenuDados } from '@/components/MenuDados';
 import { NavBar } from '@/components/NavBar';
 import { LembretesSync } from '@/components/offline/LembretesSync';
@@ -31,6 +32,7 @@ export default function AppLayout() {
         <Tabs.Screen name="perfil" options={{ title: 'Perfil' }} />
       </Tabs>
       <MenuDados />
+      <CombateAoVivo />
       <PreferenciasSync />
       <PrimeiroAcesso />
       <OfflineSync />

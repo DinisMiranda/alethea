@@ -22,9 +22,9 @@ export function Chip({ label, active, onPress }: { label: string; active?: boole
   );
 }
 
-export function ChipRow<T extends string>({ options, value, onChange }: { options: { value: T; label: string }[]; value: T; onChange: (v: T) => void }) {
+export function ChipRow<T extends string>({ options, value, onChange, label }: { options: { value: T; label: string }[]; value: T; onChange: (v: T) => void; label?: string }) {
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: spacing.xs }} style={{ flexGrow: 0 }}>
+    <ScrollView horizontal accessibilityLabel={label} showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: spacing.xs }} style={{ flexGrow: 0 }}>
       {options.map((o) => <Chip key={o.value} label={o.label} active={o.value === value} onPress={() => onChange(o.value)} />)}
     </ScrollView>
   );
