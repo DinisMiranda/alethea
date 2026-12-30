@@ -1,6 +1,6 @@
 # Plano: mesa de combate em tempo real e Vista TV
 
-> Estado: **aprovado pelo Dinis a 30/12/2026** (PR 3). **Feito: passo 1** (serviço e API REST). A seguir: passo 2. Cobre RF16, RF17, RF19 e RNF04 (latência < 1 s).
+> Estado: **aprovado pelo Dinis a 30/12/2026** (PR 3). **Feito: passos 1 e 2** (serviço, API REST e WebSocket; latência p95 de 39 ms). A seguir: passo 3. Cobre RF16, RF17, RF19 e RNF04 (latência < 1 s).
 > A parte A está atribuída ao Dinis no `CLAUDE.md`.
 
 ## O que se constrói

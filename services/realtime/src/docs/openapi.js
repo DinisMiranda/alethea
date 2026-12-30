@@ -18,7 +18,7 @@ export const openapi = {
   openapi: '3.0.3',
   info: {
     title: 'Alethea · Tempo real', version: '0.1.0',
-    description: 'Mesa de combate: iniciativa, turnos, PV e condições. Cada escrita leva a `versao` lida e devolve o combate inteiro. Os PV das personagens ficam guardados na ficha (serviço Personagens).',
+    description: 'Mesa de combate: iniciativa, turnos, PV e condições. Cada escrita leva a `versao` lida e devolve o combate inteiro. Os PV das personagens ficam guardados na ficha (serviço Personagens). Tempo real: WebSocket em `/api/combates/ws`; a primeira mensagem é `{token, campaignId}` e cada mudança chega como `{tipo: "combate", combate}`.',
   },
   components: {
     securitySchemes: { bearer: { type: 'http', scheme: 'bearer', bearerFormat: 'JWT' } },

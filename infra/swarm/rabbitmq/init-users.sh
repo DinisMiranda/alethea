@@ -25,7 +25,7 @@ utilizador() {
 utilizador auth          '^utilizador\\.'
 utilizador campaigns     '^(convite|sessao|campanha|membro)\\.'
 utilizador dice          '^dado\\.'
-utilizador characters    '^$'
+utilizador characters    '^personagem\\.'
 utilizador notifications '^$'
-utilizador realtime      '^$'
+utilizador realtime      '^combate\\.'
 echo "RabbitMQ pronto"

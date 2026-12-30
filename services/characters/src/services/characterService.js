@@ -1,5 +1,6 @@
 import { config } from '../config.js';
 import { forbidden, HttpError, notFound } from '../lib/errors.js';
+import { publish } from '../lib/events.js';
 import { callService } from '../lib/http.js';
 
 const LISTS = ['skills', 'rituals', 'weapons'];
@@ -39,7 +40,7 @@ function vistaPara(c, userId) {
 /** Os recursos vêm do Mongo num Map; em JSON são um objeto. */
 const simples = (recursos) => (recursos instanceof Map ? Object.fromEntries(recursos) : recursos ?? {});
 
-export function createCharacterService({ characters, http = callService }) {
+export function createCharacterService({ characters, http = callService, events = { publish } }) {
   async function owned(id, userId) {
     const c = await characters.findById(id);
     if (!c) throw notFound('Personagem');
@@ -52,6 +53,12 @@ export function createCharacterService({ characters, http = callService }) {
     const r = c.resources instanceof Map ? c.resources.get(key) : Object.hasOwn(c.resources ?? {}, key) ? c.resources[key] : undefined;
     if (!r) throw notFound('Recurso');
     return characters.update(c.id, { [`resources.${key}.atual`]: Math.max(0, Math.min(atual, r.maximo)) });
+  }
+
+  /** A mesa de combate mostra os PV da ficha: quem a tem aberta recebe os novos logo. */
+  function avisarRecurso(c) {
+    if (c?.campaignId) events.publish('personagem.recurso', { campaignId: c.campaignId, characterId: c.id });
+    return c;
   }
 
   /** Chamada síncrona ao serviço Campanhas: só membros podem associar personagens à campanha. */
@@ -84,7 +91,8 @@ export function createCharacterService({ characters, http = callService }) {
     async update(id, userId, data, token) {
       await owned(id, userId);
       if (data.campaignId) await assertMember(data.campaignId, userId, token);
-      return characters.update(id, normalizarFicha(data));
+      const c = await characters.update(id, normalizarFicha(data));
+      return data.resources ? avisarRecurso(c) : c;
     },
     async remove(id, userId) {
       await owned(id, userId);
@@ -108,7 +116,7 @@ export function createCharacterService({ characters, http = callService }) {
     },
     /** Alterar PV/PE/SAN durante a sessão (a barra de recursos da ficha). */
     async setResource(id, userId, key, atual) {
-      return guardarRecurso(await owned(id, userId), key, atual);
+      return avisarRecurso(await guardarRecurso(await owned(id, userId), key, atual));
     },
 
     // Só para a rede interna (mesa de combate): o serviço Tempo real já confirmou o papel de quem pede.

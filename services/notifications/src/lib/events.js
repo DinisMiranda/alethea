@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import amqp from 'amqplib';
 import { config } from '../config.js';
 import { logger } from './logger.js';
@@ -40,8 +41,10 @@ export function createEvents({ url, connect = (u) => amqp.connect(u, { timeout: 
     try { fn(); } catch { /* canal fechado: o broker volta a entregar a mensagem */ }
   }
 
-  async function prepararSubscricao(ch, { queue, patterns, handler }) {
-    await ch.assertQueue(queue, { durable: true });
+  async function prepararSubscricao(ch, { queue: nome, patterns, handler, porReplica }) {
+    // Numa fila por réplica o nome muda a cada ligação: a anterior pode ainda não ter desaparecido.
+    const queue = porReplica ? `${nome}.${crypto.randomUUID()}` : nome;
+    await ch.assertQueue(queue, porReplica ? { exclusive: true, durable: false, autoDelete: true, arguments: { 'x-queue-type': 'classic' } } : { durable: true });
     for (const p of patterns) await ch.bindQueue(queue, EXCHANGE, p);
     await ch.consume(queue, async (msg) => {
       if (!msg) return;
@@ -157,10 +160,13 @@ export function createEvents({ url, connect = (u) => amqp.connect(u, { timeout: 
       if (enviar(channel, routingKey, message)) log.info({ event: routingKey }, 'evento publicado');
     },
 
-    /** Subscreve eventos numa fila durável própria do serviço (refeita a cada religação). */
-    async subscribe(queue, patterns, handler) {
+    /**
+     * Subscreve eventos numa fila durável própria do serviço (refeita a cada religação): cada evento
+     * chega a uma só réplica. Com porReplica, cada réplica tem uma fila temporária e recebe-os todos.
+     */
+    async subscribe(queue, patterns, handler, { porReplica = false } = {}) {
       if (!url) return;
-      const s = { queue, patterns, handler };
+      const s = { queue, patterns, handler, porReplica };
       subscricoes.push(s);
       const ch = channel;
       if (ch) {
@@ -179,4 +185,4 @@ const eventos = createEvents({ url: config.rabbitUrl });
 
 export const connectEvents = () => eventos.connect();
 export const publish = (routingKey, payload) => eventos.publish(routingKey, payload);
-export const subscribe = (queue, patterns, handler) => eventos.subscribe(queue, patterns, handler);
+export const subscribe = (queue, patterns, handler, opcoes) => eventos.subscribe(queue, patterns, handler, opcoes);
