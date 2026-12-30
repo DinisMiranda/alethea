@@ -10,8 +10,8 @@ Fala comigo em português de Portugal, de forma direta.
 
 ## Regras que não se quebram
 
-1. **Commits só em nome do Dinis.** Nada de `Co-Authored-By`, `Generated with`, `Claude-Session` nem qualquer menção a IA nas mensagens de commit, nos PRs ou no código. A identidade do Git é `Dinis Miranda <DinisMiranda@users.noreply.github.com>`.
-2. **Faz commit sempre que terminares uma alteração significativa** e faz push para `main`, a não ser que eu peça uma branch.
+1. **Cada pessoa faz commits com a sua conta do GitHub.** Usa a identidade do Git já configurada no computador (`git config user.name` e `user.email`) e nunca a de outro elemento do grupo. Se não houver nenhuma, pergunta. A do Dinis é `Dinis Miranda <DinisMiranda@users.noreply.github.com>`. Nada de `Co-Authored-By`, `Generated with`, `Claude-Session` nem qualquer menção a IA nas mensagens de commit, nos PRs ou no código.
+2. **Faz commit sempre que terminares uma alteração significativa.** Cada tarefa da divisão do trabalho tem a sua branch e entra em `main` por Pull Request (ver `CONTRIBUTING.md`). Só vão diretas para `main` as correções pequenas e a documentação.
 3. **O Figma é só de leitura.** Nunca cries, mudes ou apagues nada no Figma. Se um texto ou um ecrã precisar de mudar lá, diz-me e eu altero à mão.
 4. **Cores, tipografia, espaços e raios vêm sempre de `@alethea/tokens`.** Nada de hex escritos à mão nos ecrãs.
 5. Não apagues trabalho existente sem perguntar. Antes de mudar algo grande, explica o plano em duas ou três linhas.
@@ -120,21 +120,43 @@ Passa sempre os ecrãs para os componentes que já existem e para os tokens. Nã
 - Backend: os 5 serviços, testes (vitest e pytest), Swagger, gateway, docker-compose, `stack.yml` do Swarm, Postman e CI.
 - App:
   - autenticação;
-  - Home;
-  - Campanhas C1 a C4 (com regras da casa e convites);
-  - Personagens, nova personagem e ficha (lançar perícias, atributos e rituais pelo serviço Dados);
-  - Dados;
-  - Notas N4 a N6;
-  - Perfil P1 e Notificações P4.
+  - Home (Drafts3), em telemóvel, iPad e PC;
+  - Campanhas: criar, editar, regras da casa, convites, código de entrada e personalizar o sistema;
+  - Sessões: agendar e marcar presença (secção "Próxima sessão" da campanha);
+  - Personagens: assistente de criação por sistema e ficha genérica (lançar perícias, atributos e rituais pelo serviço Dados);
+  - Dados: mesa 3D e lançar ao abanar o telemóvel;
+  - Notas;
+  - Perfil: editar, sistemas, definições, tema, avisos e preferências de notificações.
 
-**Por fazer** (por prioridade)
-1. **Tempo real na Mesa:** iniciativa, dano e condições a sincronizar entre telemóveis (RNF04, latência < 1 s). Ainda não existe. Opções: canal WebSocket (por exemplo, um serviço `realtime` ligado aos eventos do RabbitMQ) ou polling como alternativa. Decide comigo antes.
-2. **Mesa de combate** (encontros, combatentes e ordem de iniciativa): falta no backend e na app.
-3. **Sessões na app:** agendar e marcar presença. A API já existe em `/api/campaigns/:id/sessions` e `/api/sessions/:id/attendance`.
-4. **Vista TV** (Expo web, ecrãs T1 a T5) e notificações para o relógio (Expo Notifications).
-5. **Modo offline** (RNF06): ficha e dados sem internet, com fila de sincronização.
-6. Ecrãs que faltam: P2 editar perfil, P3 sistemas, P8 a P12 definições, e detalhe de ritual e de arma.
-7. Testar tudo com o backend a correr (`npm run dev:backend`) e num telemóvel real. Confirmar que o CI passa no GitHub.
+**Prazos de CMU** (confirmar no Moodle)
+- Semana de 11/01/2027: relatório final, poster, vídeo e código.
+- 14 e 15/01/2027: apresentação com demo funcional, que é eliminatória.
+- A defesa de SIC é a 12 e 13/01/2027 e usa este backend: `main` tem de continuar estável.
+
+**Por fazer** (por prioridade; os RF e RNF são os do relatório intermédio de CMU)
+1. **Mesa de combate em tempo real** (RF16, essencial; RF17; RNF04, latência < 1 s): encontros, combatentes, ordem de iniciativa, dano e condições. Falta no backend e na app. Proposta: WebSocket, por exemplo num serviço `realtime` ligado aos eventos do RabbitMQ. O plano tem de ser aprovado antes de se escrever código.
+2. **Recuperar a palavra-passe** (RF02, essencial): o ecrã `(auth)/recuperar.tsx` existe, mas não envia nada. Falta o endpoint no Auth e o envio do email.
+3. **Vista TV** (RF19): Expo web, ecrãs T1 a T5. Depende do tempo real.
+4. **Modo offline** (RNF06): ficha e dados sem internet, com fila de sincronização.
+5. **Lembrete da sessão por notificação** (RF14), com Expo Notifications. Serve também o relógio.
+6. **Diário da campanha** (RF15): recap das sessões, NPCs e locais. Hoje só há notas.
+7. **Confirmar na app:** login com Google (RF01), escolha de sistemas no primeiro acesso (RF03), explicação dos termos (RF20) e detalhe de ritual e de arma.
+8. **Testes:** telemóveis reais (Android e iOS), iPad e PC, e teste SUS com 5 pessoas (RNF08).
+
+Se faltar tempo, passam a trabalho futuro: relógio, NPCs e locais, e resumo automático do combate (RF18).
+
+**Calendário proposto**
+- Até 04/01: ponto 1.
+- Até 07/01: pontos 2 e 3.
+- Até 10/01: ponto 4 (versão básica), testes, relatório, poster e vídeo.
+
+**Divisão do trabalho** (proposta; falta decidir quem fica com B e C)
+
+| Parte | Quem | Tarefas |
+|---|---|---|
+| A | Dinis | Mesa de combate em tempo real |
+| B | Diana ou Emanuel | Recuperar a palavra-passe e modo offline |
+| C | Diana ou Emanuel | Poster e vídeo; vista TV quando o tempo real estiver pronto |
 
 ## Relatórios (fora do repositório)
 
