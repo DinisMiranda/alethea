@@ -8,7 +8,7 @@ NOVAS="${2:-6}"
 case "$SERVICO" in
   dice) ROTA=/api/dice/openapi.json ;; auth) ROTA=/api/auth/openapi.json ;;
   campaigns) ROTA=/api/campaigns/openapi.json ;; characters) ROTA=/api/characters/openapi.json ;;
-  notifications) ROTA=/api/notifications/openapi.json ;; *) echo "Serviço desconhecido: $SERVICO"; exit 1 ;;
+  notifications) ROTA=/api/notifications/openapi.json ;; realtime) ROTA=/api/combates/openapi.json ;; *) echo "Serviço desconhecido: $SERVICO"; exit 1 ;;
 esac
 ANTES=$(docker service inspect "${STACK}_$SERVICO" --format '{{.Spec.Mode.Replicated.Replicas}}')
 

@@ -327,3 +327,31 @@ sequenceDiagram
     P2-->>D: OK
     Note over P1: quando volta, junta-se como réplica (pg_rewind)
 ```
+
+## 9. Mesa de combate: dano numa personagem
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor J as Mestre ou dono da ficha
+    participant GW as Gateway
+    participant R as Tempo real
+    participant C as Campanhas
+    participant P as Personagens
+    participant PG as PostgreSQL (realtime)
+
+    J->>GW: PATCH /api/combates/{id}/combatentes/{cid} {versao: 4, pvAtual: 5}
+    GW->>R: encaminha
+    R->>C: GET /api/campaigns/{id}/members/{userId}
+    C-->>R: 200 {role}
+    R->>PG: BEGIN, SELECT combate FOR UPDATE
+    alt a versão já não é a 4
+        R->>PG: ROLLBACK
+        R-->>J: 409 {details: {versao: 5}}
+    else a versão é a mesma
+        R->>P: PUT /internal/characters/{id}/resources/pv {campaignId, atual: 5}
+        P-->>R: 200 {atual, maximo}
+        R->>PG: UPDATE (versao + 1), COMMIT
+        R-->>J: 200 combate inteiro, filtrado pelo papel
+    end
+```

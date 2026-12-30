@@ -41,7 +41,11 @@ export async function createApp({ service, health = async () => true }) {
   await apollo.start();
   app.use('/api/characters/graphql', requireAuth, expressMiddleware(apollo, { context: async ({ req }) => ({ user: req.user, token: req.token }) }));
 
-  app.use('/api/characters', createRoutes(createCharacterController(service)));
+  const controller = createCharacterController(service);
+  // Endpoints internos (rede overlay): o gateway não os expõe. Usados pelo serviço Tempo real.
+  app.get('/internal/characters', controller.internalResumo);
+  app.put('/internal/characters/:id/resources/:key', controller.internalSetResource);
+  app.use('/api/characters', createRoutes(controller));
   app.use(errorHandler);
   return app;
 }

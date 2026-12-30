@@ -1,13 +1,13 @@
 # Plano: mesa de combate em tempo real e Vista TV
 
-> Estado: **proposta, por aprovar**. Ainda não há código. Cobre RF16, RF17, RF19 e RNF04 (latência < 1 s).
-> A parte A está atribuída ao Dinis no `CLAUDE.md`; este documento serve de ponto de partida para ele aprovar ou mudar.
+> Estado: **aprovado pelo Dinis a 30/12/2026** (PR 3). **Feito: passo 1** (serviço e API REST). A seguir: passo 2. Cobre RF16, RF17, RF19 e RNF04 (latência < 1 s).
+> A parte A está atribuída ao Dinis no `CLAUDE.md`.
 
 ## O que se constrói
 
 O mestre abre um combate numa campanha, junta combatentes, lança a iniciativa e passa os turnos. Dano, cura e condições aparecem logo em todos os aparelhos da mesa e na TV.
 
-## Decisões propostas
+## Decisões técnicas
 
 | Decisão | Porquê |
 |---|---|
@@ -22,20 +22,21 @@ O mestre abre um combate numa campanha, junta combatentes, lança a iniciativa e
 ## Dados
 
 - `combates`: `id`, `campaign_id`, `estado` (`preparar`, `ativo`, `terminado`), `ronda`, `turno`, `versao`, datas. Um combate não terminado por campanha.
-- `combatentes`: `id`, `combate_id`, `character_id` (nulo num inimigo), `nome`, `iniciativa`, `ordem`, `pv_atual`, `pv_maximo`, `condicoes` (JSONB), `visivel`.
+- `combatentes`: `id`, `combate_id`, `character_id` (nulo num inimigo), `nome`, `iniciativa`, `ordem`, `pv_atual`, `pv_maximo`, `condicoes` (JSONB), `visivel`. Também `owner_id` (dono da ficha) e `recurso` (`pv` ou, no Vampiro, `vitalidade`).
 
 ## API
 
 | Método e rota | Quem | Para quê |
 |---|---|---|
 | `POST /api/combates` · `GET /api/combates?campaignId=` | mestre · membros | Criar · ver o que está aberto |
-| `POST /api/combates/:id/combatentes`, `PATCH` e `DELETE …/:cid` | mestre | Juntar, mudar PV e condições, tirar |
+| `POST /api/combates/:id/combatentes`, `DELETE …/:cid` | mestre | Juntar, tirar |
+| `PATCH /api/combates/:id/combatentes/:cid` | mestre; o jogador só no seu e só os PV | Mudar PV e condições |
 | `POST /api/combates/:id/iniciativa` | mestre | Lançar para todos ou escrever valores |
 | `POST /api/combates/:id/turno` | mestre | Passar ou recuar o turno |
 | `POST /api/combates/:id/terminar` | mestre | Fechar |
 | `WS /api/combates/ws` | membros e TV | Receber o estado |
 
-Os jogadores não recebem os PV exatos dos inimigos nem os combatentes escondidos: o servidor filtra por papel antes de enviar.
+Os jogadores não recebem os PV exatos dos inimigos nem os combatentes escondidos: o servidor filtra por papel antes de enviar. Dos inimigos recebem um estado aproximado: `ileso`, `ferido`, `critico` (até um quarto dos PV) ou `caido`.
 
 ## Passos
 
@@ -54,8 +55,8 @@ Cada passo é um PR. A app só depende do passo 2 para ser em tempo real: até l
 - **Memória no Swarm:** mais 2 réplicas de 256 MB no portátil da demonstração.
 - **Pouco tempo.** Se faltar, corta-se por esta ordem: código da TV (fica um link), condições, recuar o turno.
 
-## A decidir
+## Decisões aprovadas
 
-1. Serviço novo ou módulo dentro do Campanhas? O módulo poupa cerca de um dia, mas junta ligações abertas ao serviço que a defesa mais usa.
-2. Os jogadores mexem nos próprios PV durante o combate, ou só o mestre? Proposta: os dois.
-3. Que condições entram na primeira versão? Proposta: nome livre, com sugestões do sistema.
+1. Serviço novo `realtime`, separado do Campanhas.
+2. O mestre e os jogadores podem mexer nos PV durante o combate; cada jogador só nos seus.
+3. Condições com nome livre e sugestões do sistema.

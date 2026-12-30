@@ -26,7 +26,7 @@ fix(dice): recusar d7 com 400
 docs: atualizar arquitetura
 ```
 
-Scopes: `mobile`, `tokens`, `auth`, `campaigns`, `characters`, `dice`, `notifications`, `gateway`, `infra`, `postman`, `docs`, `ci`.
+Scopes: `mobile`, `tokens`, `auth`, `campaigns`, `characters`, `dice`, `notifications`, `realtime`, `gateway`, `infra`, `postman`, `docs`, `ci`.
 Os detalhes estão em `CONTRIBUTING.md`.
 
 ## Estrutura
@@ -39,6 +39,7 @@ services/campaigns/   Node + PostgreSQL · campanhas, membros, código de entrad
 services/characters/  Node + MongoDB · fichas (REST + GraphQL com Apollo)
 services/dice/        Python 3.13 + FastAPI + PostgreSQL · parser de expressões, lançamentos, fórmulas
 services/notifications/ Node + MongoDB · avisos gerados por eventos
+services/realtime/    Node + PostgreSQL · mesa de combate: iniciativa, turnos, PV e condições (`/api/combates`)
 gateway/              Nginx · routing, rate limit, X-Request-Id, bloqueia /internal/
 infra/                docker-compose.yml (dev), stack.yml (Swarm), scripts/
 postman/              Coleção com todos os pedidos (corre no Runner)
@@ -62,7 +63,7 @@ cd services/dice && pytest -q                    # testes do serviço Python
 
 **Verificações automáticas** (`.claude/settings.json` → `.claude/hooks/verificar.sh`): depois de cada edição, o Claude Code verifica a parte do projeto que mudou (eslint e tsc na app, vitest no serviço Node, pytest no Dados); antes de terminar, corre typecheck, lint e todos os testes. Se falhar, tem de corrigir. Precisa de `jq` e, para o Python, de `services/dice/.venv` (`python3.13 -m venv .venv && .venv/bin/pip install -r requirements.txt -r requirements-dev.txt`).
 
-Swagger de cada serviço: `http://localhost:8080/api/<auth|campaigns|characters|dice|notifications>/docs`.
+Swagger de cada serviço: `http://localhost:8080/api/<auth|campaigns|characters|combates|dice|notifications>/docs`.
 GraphQL: `POST /api/characters/graphql`. Painel do RabbitMQ: `http://localhost:15672`.
 
 ## Backend: como está feito
@@ -119,7 +120,7 @@ Passa sempre os ecrãs para os componentes que já existem e para os tokens. Nã
 ## Estado (dezembro 2026)
 
 **Feito**
-- Backend: os 5 serviços, testes (vitest e pytest), Swagger, gateway, docker-compose, `stack.yml` do Swarm, Postman e CI.
+- Backend: os 6 serviços, testes (vitest e pytest), Swagger, gateway, docker-compose, `stack.yml` do Swarm, Postman e CI.
 - App:
   - autenticação e recuperar a palavra-passe (código por email; em dev, Mailpit em `http://localhost:8025`);
   - Primeiro acesso: escolher os sistemas que se joga (RF03); são os primeiros ao criar campanhas e personagens;
@@ -140,7 +141,7 @@ Passa sempre os ecrãs para os componentes que já existem e para os tokens. Nã
 - A defesa de SIC é a 12 e 13/01/2027 e usa este backend: `main` tem de continuar estável.
 
 **Por fazer** (por prioridade; os RF e RNF são os do relatório intermédio de CMU)
-1. **Mesa de combate em tempo real** (RF16, essencial; RF17; RNF04, latência < 1 s): encontros, combatentes, ordem de iniciativa, dano e condições. Falta no backend e na app. Proposta em `docs/plano-combate.md` (serviço `realtime` com WebSocket). O plano tem de ser aprovado antes de se escrever código.
+1. **Mesa de combate em tempo real** (RF16, essencial; RF17; RNF04, latência < 1 s): encontros, combatentes, ordem de iniciativa, dano e condições. Plano aprovado em `docs/plano-combate.md`. Feito: serviço `realtime` com a API REST (passo 1). Falta o WebSocket e a app.
 2. **Vista TV** (RF19): Expo web, ecrãs T1 a T5. Depende do tempo real.
 3. **Login com Google** (RF01): não existe. Precisa das credenciais OAuth da equipa.
 4. **Testes:** telemóveis reais (Android e iOS), iPad e PC, e teste SUS com 5 pessoas (RNF08).

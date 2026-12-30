@@ -122,6 +122,26 @@
     {
       "key": "registoId",
       "value": ""
+    },
+    {
+      "key": "combateId",
+      "value": ""
+    },
+    {
+      "key": "combateVersao",
+      "value": ""
+    },
+    {
+      "key": "versaoAntiga",
+      "value": ""
+    },
+    {
+      "key": "combatenteFichaId",
+      "value": ""
+    },
+    {
+      "key": "combatenteInimigoId",
+      "value": ""
     }
   ],
   "item": [
@@ -3058,6 +3078,558 @@
       ]
     },
     {
+      "name": "Combate",
+      "item": [
+        {
+          "name": "Abrir combate (só mestre)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/combates",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "combates"
+              ]
+            },
+            "description": "Um combate por terminar em cada campanha. Todas as escritas devolvem o combate inteiro com a versão nova.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"campaignId\": \"{{campaignId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', () => pm.response.to.have.status(201));",
+                  "const j = pm.response.json();",
+                  "pm.collectionVariables.set('combateVersao', j.versao);",
+                  "pm.collectionVariables.set('combateId', j.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Abrir outro com um aberto (409)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/combates",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "combates"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"campaignId\": \"{{campaignId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 409', () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Juntar ficha e inimigos",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/combates/{{combateId}}/combatentes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "combates",
+                "{{combateId}}",
+                "combatentes"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"versao\": {{combateVersao}},\n  \"combatentes\": [\n    { \"characterId\": \"{{characterId}}\" },\n    { \"nome\": \"Zumbi de sangue\", \"pvMaximo\": 30 },\n    { \"nome\": \"Sombra\", \"pvMaximo\": 12, \"visivel\": false }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', () => pm.response.to.have.status(201));",
+                  "const j = pm.response.json();",
+                  "pm.collectionVariables.set('combateVersao', j.versao);",
+                  "const de = (nome) => j.combatentes.find((c) => c.nome === nome);",
+                  "pm.test('A ficha entra com os seus PV e os inimigos com os do pedido', () => {",
+                  "  pm.expect(j.combatentes.length).to.eql(3);",
+                  "  pm.expect(j.combatentes.find((c) => c.characterId).pvMaximo).to.be.above(0);",
+                  "  pm.expect(de('Zumbi de sangue').pvAtual).to.eql(30);",
+                  "});",
+                  "pm.collectionVariables.set('combatenteFichaId', j.combatentes.find((c) => c.characterId).id);",
+                  "pm.collectionVariables.set('combatenteInimigoId', de('Zumbi de sangue').id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Lançar a iniciativa",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/combates/{{combateId}}/iniciativa",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "combates",
+                "{{combateId}}",
+                "iniciativa"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"versao\": {{combateVersao}},\n  \"dado\": 20,\n  \"bonus\": { \"{{combatenteFichaId}}\": 5 }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.collectionVariables.set('combateVersao', j.versao);",
+                  "pm.test('Todos com iniciativa, do maior para o menor', () => {",
+                  "  const v = j.combatentes.map((c) => c.iniciativa);",
+                  "  pm.expect(v.every(Number.isInteger)).to.be.true;",
+                  "  pm.expect(v).to.eql([...v].sort((a, b) => b - a));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Escrever valores de iniciativa",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/combates/{{combateId}}/iniciativa",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "combates",
+                "{{combateId}}",
+                "iniciativa"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"versao\": {{combateVersao}},\n  \"valores\": { \"{{combatenteFichaId}}\": 90, \"{{combatenteInimigoId}}\": 50 }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.collectionVariables.set('combateVersao', j.versao);",
+                  "pm.test('A ficha passa a ser a primeira', () => pm.expect(j.combatentes[0].id).to.eql(pm.collectionVariables.get('combatenteFichaId')));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Começar (passar o turno)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/combates/{{combateId}}/turno",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "combates",
+                "{{combateId}}",
+                "turno"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"versao\": {{combateVersao}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('versaoAntiga', pm.collectionVariables.get('combateVersao'));",
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.collectionVariables.set('combateVersao', j.versao);",
+                  "pm.test('Ronda 1, na vez da ficha', () => {",
+                  "  pm.expect(j.estado).to.eql('ativo');",
+                  "  pm.expect(j.ronda).to.eql(1);",
+                  "  pm.expect(j.turno).to.eql(pm.collectionVariables.get('combatenteFichaId'));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Escrever com uma versão antiga (409)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/combates/{{combateId}}/turno",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "combates",
+                "{{combateId}}",
+                "turno"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"versao\": {{versaoAntiga}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 409', () => pm.response.to.have.status(409));",
+                  "pm.test('Diz a versão atual', () => pm.expect(pm.response.json().details.versao).to.eql(Number(pm.collectionVariables.get('combateVersao'))));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Dano numa personagem",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/combates/{{combateId}}/combatentes/{{combatenteFichaId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "combates",
+                "{{combateId}}",
+                "combatentes",
+                "{{combatenteFichaId}}"
+              ]
+            },
+            "description": "Os PV ficam guardados na ficha, no serviço Personagens.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"versao\": {{combateVersao}},\n  \"pvAtual\": 5\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.collectionVariables.set('combateVersao', j.versao);",
+                  "pm.test('5 PV', () => pm.expect(j.combatentes.find((c) => c.characterId).pvAtual).to.eql(5));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "O dano ficou na ficha",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/characters/{{characterId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "characters",
+                "{{characterId}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('5 PV na ficha', () => pm.expect(pm.response.json().resources.pv.atual).to.eql(5));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Dano e condições num inimigo",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/combates/{{combateId}}/combatentes/{{combatenteInimigoId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "combates",
+                "{{combateId}}",
+                "combatentes",
+                "{{combatenteInimigoId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"versao\": {{combateVersao}},\n  \"pvAtual\": 6,\n  \"condicoes\": [\"Agarrado\"]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.collectionVariables.set('combateVersao', j.versao);",
+                  "const z = j.combatentes.find((c) => c.id === pm.collectionVariables.get('combatenteInimigoId'));",
+                  "pm.test('Crítico e agarrado', () => {",
+                  "  pm.expect(z.saude).to.eql('critico');",
+                  "  pm.expect(z.condicoes).to.eql(['Agarrado']);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Recuar no primeiro turno (400)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/combates/{{combateId}}/turno",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "combates",
+                "{{combateId}}",
+                "turno"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"versao\": {{combateVersao}},\n  \"direcao\": \"recuar\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Ver o combate aberto",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/combates?campaignId={{campaignId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "combates"
+              ],
+              "query": [
+                {
+                  "key": "campaignId",
+                  "value": "{{campaignId}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('O mestre vê os 3 combatentes', () => pm.expect(pm.response.json().combate.combatentes.length).to.eql(3));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
       "name": "Permissões",
       "description": "Um segundo utilizador tenta ler dados do primeiro. Sem ser membro da campanha recebe 403; depois de entrar com o código vê a ficha e os lançamentos da mesa, mas nunca os lançamentos privados.",
       "auth": {
@@ -3374,6 +3946,50 @@
           ]
         },
         {
+          "name": "Combate de campanha alheia (403)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/combates?campaignId={{campaignId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "combates"
+              ],
+              "query": [
+                {
+                  "key": "campaignId",
+                  "value": "{{campaignId}}"
+                }
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token2}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 403', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "name": "Entrar na campanha com o código",
           "request": {
             "method": "POST",
@@ -3411,6 +4027,167 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Status 201', () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Combate visto por um jogador",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/combates?campaignId={{campaignId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "combates"
+              ],
+              "query": [
+                {
+                  "key": "campaignId",
+                  "value": "{{campaignId}}"
+                }
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token2}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const c = pm.response.json().combate;",
+                  "pm.test('Sem escondidos nem PV exatos dos inimigos', () => {",
+                  "  pm.expect(c.papel).to.eql('jogador');",
+                  "  pm.expect(c.combatentes.map((p) => p.nome)).to.not.include('Sombra');",
+                  "  const z = c.combatentes.find((p) => p.nome === 'Zumbi de sangue');",
+                  "  pm.expect(z).to.not.have.property('pvAtual');",
+                  "  pm.expect(z.saude).to.eql('critico');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Jogador não passa o turno (403)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/combates/{{combateId}}/turno",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "combates",
+                "{{combateId}}",
+                "turno"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token2}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"versao\": {{combateVersao}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 403', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Jogador não muda os PV de outra ficha (403)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/combates/{{combateId}}/combatentes/{{combatenteFichaId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "combates",
+                "{{combateId}}",
+                "combatentes",
+                "{{combatenteFichaId}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token2}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"versao\": {{combateVersao}},\n  \"pvAtual\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 403', () => pm.response.to.have.status(403));"
                 ]
               }
             }
@@ -3540,6 +4317,125 @@
     {
       "name": "Limpeza",
       "item": [
+        {
+          "name": "Tirar um inimigo do combate",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/combates/{{combateId}}/combatentes/{{combatenteInimigoId}}?versao={{combateVersao}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "combates",
+                "{{combateId}}",
+                "combatentes",
+                "{{combatenteInimigoId}}"
+              ],
+              "query": [
+                {
+                  "key": "versao",
+                  "value": "{{combateVersao}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.collectionVariables.set('combateVersao', j.versao);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Terminar o combate",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/combates/{{combateId}}/terminar",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "combates",
+                "{{combateId}}",
+                "terminar"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"versao\": {{combateVersao}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Terminado', () => pm.expect(pm.response.json().estado).to.eql('terminado'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sem combate aberto",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/combates?campaignId={{campaignId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "combates"
+              ],
+              "query": [
+                {
+                  "key": "campaignId",
+                  "value": "{{campaignId}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('null', () => pm.expect(pm.response.json().combate).to.eql(null));"
+                ]
+              }
+            }
+          ]
+        },
         {
           "name": "Apagar ficha Vampiro de teste",
           "request": {

@@ -20,7 +20,7 @@ docs(sic): diagrama de sequência do lançamento de dados
 chore(infra): réplicas do gateway no stack
 ```
 
-Âmbitos: `mobile`, `tokens`, `auth`, `campaigns`, `characters`, `dice`, `notifications`, `gateway`, `infra`, `docs`.
+Âmbitos: `mobile`, `tokens`, `auth`, `campaigns`, `characters`, `dice`, `notifications`, `realtime`, `gateway`, `infra`, `docs`.
 
 ## Antes de abrir um Pull Request
 

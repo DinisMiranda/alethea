@@ -67,13 +67,13 @@ A app consome a API dos microserviços através de um único ponto de entrada (o
                     ┌──────▼───────┐
                     │ API Gateway  │  Nginx · ×2 réplicas
                     └──────┬───────┘
-   ┌──────────┬────────────┼─────────────┬──────────────┐
-┌──▼───┐ ┌────▼─────┐ ┌────▼──────┐ ┌────▼───┐ ┌────────▼─────┐
-│ Auth │ │Campanhas │ │Personagens│ │ Dados  │ │ Notificações │
-│ Node │ │  Node    │ │Node+GraphQL│ │ Python │ │    Node      │
-└──┬───┘ └────┬─────┘ └────┬──────┘ └───┬────┘ └──────┬───────┘
- Postgres  Postgres     MongoDB      Postgres       MongoDB
-        └────────── eventos assíncronos (RabbitMQ) ──────────┘
+   ┌──────────┬────────────┼─────────────┬──────────────┬──────────────┐
+┌──▼───┐ ┌────▼─────┐ ┌────▼──────┐ ┌────▼───┐ ┌────────▼─────┐ ┌──────▼─────┐
+│ Auth │ │Campanhas │ │Personagens│ │ Dados  │ │ Notificações │ │ Tempo real │
+│ Node │ │  Node    │ │Node+GraphQL│ │ Python │ │    Node      │ │    Node    │
+└──┬───┘ └────┬─────┘ └────┬──────┘ └───┬────┘ └──────┬───────┘ └──────┬─────┘
+ Postgres  Postgres     MongoDB      Postgres       MongoDB         Postgres
+        └───────────────── eventos assíncronos (RabbitMQ) ─────────────┘
 ```
 
 No Docker Swarm cada serviço tem 2 ou mais réplicas, e o PostgreSQL (Patroni), o MongoDB e o RabbitMQ são clusters de 3 nós, sem pontos únicos de falha. Mais detalhe em [`docs/ARQUITETURA.md`](docs/ARQUITETURA.md) e nos [diagramas de sequência](docs/diagramas-sequencia.md).
@@ -91,7 +91,8 @@ alethea/
 │   ├── campaigns/         # Campanhas, membros, sessões, notas    · Node + PostgreSQL
 │   ├── characters/        # Personagens e fichas (REST + GraphQL) · Node + MongoDB
 │   ├── dice/              # Lançamentos, fórmulas, histórico      · Python + PostgreSQL
-│   └── notifications/     # Avisos a partir de eventos            · Node + MongoDB
+│   ├── notifications/     # Avisos a partir de eventos            · Node + MongoDB
+│   └── realtime/          # Mesa de combate                       · Node + PostgreSQL
 ├── gateway/               # Configuração do Nginx (API Gateway)
 ├── infra/                 # docker-compose (dev), stack do Swarm, configs (swarm/) e scripts de deploy e demonstração
 ├── postman/               # Coleção Postman
@@ -123,6 +124,7 @@ O gateway fica em `http://localhost:8080` e o painel do RabbitMQ em `http://loca
 | Personagens | http://localhost:8080/api/characters/docs (GraphQL em `/api/characters/graphql`) |
 | Dados | http://localhost:8080/api/dice/docs |
 | Notificações | http://localhost:8080/api/notifications/docs |
+| Tempo real (combate) | http://localhost:8080/api/combates/docs |
 
 Para testar todos os pedidos de uma vez, usa a coleção em [`postman/`](postman) no Runner do Postman, ou `npm run test:api` (Newman).
 
@@ -142,13 +144,13 @@ O script faz isto sozinho:
 
 1. inicia o Swarm (`docker swarm init`), se ainda não estiver ativo, e um registo local de imagens;
 2. gera as chaves JWT e, na primeira vez, palavras-passe aleatórias em `infra/secrets/swarm.env` (fora do Git), incluindo a da conta usada nas demonstrações;
-3. constrói as 7 imagens: gateway, os 5 serviços e o PostgreSQL com Patroni;
+3. constrói as 8 imagens: gateway, os 6 serviços e o PostgreSQL com Patroni;
 4. faz o deploy de [`infra/stack.yml`](infra/stack.yml) e espera que todos os serviços fiquem prontos (1 a 3 minutos da primeira vez).
 
 | Endereço | O quê |
 |---|---|
 | http://localhost:8080 | API (gateway) |
-| http://localhost:8080/api/auth/docs (e `campaigns`, `characters`, `dice`, `notifications`) | Swagger de cada serviço |
+| http://localhost:8080/api/auth/docs (e `campaigns`, `characters`, `combates`, `dice`, `notifications`) | Swagger de cada serviço |
 | http://localhost:3001 | Logs centralizados no Grafana (`admin` e `GRAFANA_PASSWORD` de `infra/secrets/swarm.env`) |
 | http://localhost:15672 | Painel do RabbitMQ (`alethea` e `RABBITMQ_PASSWORD`) |
 | http://localhost:8404 | Estado do proxy interno: o primário do PostgreSQL e os nós do RabbitMQ (`admin` e `PROXY_STATS_PASSWORD`) |
@@ -160,7 +162,7 @@ Se alguma porta estiver ocupada, muda-a antes do deploy, por exemplo `GATEWAY_PO
 | Componente | Réplicas |
 |---|---|
 | gateway | 2 |
-| auth, campaigns, characters, notifications | 2 cada |
+| auth, campaigns, characters, notifications, realtime | 2 cada |
 | dice | 3 |
 | PostgreSQL (Patroni) + etcd | 3 + 3 |
 | MongoDB (replica set) | 3 |

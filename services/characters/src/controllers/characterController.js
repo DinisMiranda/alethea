@@ -43,6 +43,10 @@ const items = {
   weapons: z.object({ nome: z.string().min(1).max(80), dano: curto, critico: curto, alcance: curto, tipo: curto }),
 };
 
+const fichaId = z.string().regex(/^[a-f0-9]{24}$/, 'Identificador inválido.');
+const idsInternos = z.string().transform((t) => t.split(',')).pipe(z.array(fichaId).min(1).max(50));
+const recursoInterno = z.object({ campaignId: z.uuid(), atual: z.number().int() });
+
 /** Exportados para os testes de validação. */
 export const schemas = items;
 export const characterBody = body;
@@ -62,5 +66,11 @@ export function createCharacterController(s) {
     },
     removeItem: async (req, res) => { await s.removeItem(req.params.id, uid(req), req.params.list, req.params.itemId); res.status(204).end(); },
     setResource: async (req, res) => res.json(await s.setResource(req.params.id, uid(req), parse(recursoChave, req.params.key), parse(z.object({ atual: z.number().int() }), req.body).atual)),
+
+    internalResumo: async (req, res) => res.json(await s.internalResumo(parse(idsInternos, req.query.ids))),
+    internalSetResource: async (req, res) => {
+      const { campaignId, atual } = parse(recursoInterno, req.body);
+      res.json(await s.internalSetResource(parse(fichaId, req.params.id), campaignId, parse(recursoChave, req.params.key), atual));
+    },
   };
 }
