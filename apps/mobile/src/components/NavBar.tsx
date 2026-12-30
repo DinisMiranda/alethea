@@ -10,6 +10,7 @@ import { useLayout } from '@/lib/useLayout';
 import { useTheme } from '@/theme';
 import { D20Icon } from './D20Icon';
 import { LogoSymbol, Text } from './ui';
+import { estado } from '@/lib/estadoAcessivel';
 
 export { D20Icon } from './D20Icon';
 
@@ -24,7 +25,7 @@ const ITEMS: Record<string, { label: string; Icon: LucideIcon }> = {
 function Item({ label, Icon, active, onPress, role = 'tab', aviso = 0 }: { label: string; Icon: LucideIcon; active: boolean; onPress: () => void; role?: 'tab' | 'button'; aviso?: number }) {
   const { colors } = useTheme();
   return (
-    <Pressable accessibilityRole={role} accessibilityLabel={aviso ? `${label}, ${aviso} ${aviso === 1 ? 'aviso' : 'avisos'} por ler` : label} accessibilityState={role === 'tab' ? { selected: active } : undefined} onPress={onPress}
+    <Pressable accessibilityRole={role} accessibilityLabel={aviso ? `${label}, ${aviso} ${aviso === 1 ? 'aviso' : 'avisos'} por ler` : label} {...estado(role === 'tab' ? { selected: active } : undefined)} onPress={onPress}
       style={({ pressed }) => ({ width: 72, alignItems: 'center', gap: spacing.xxs, opacity: pressed ? 0.8 : 1 })}>
       <View style={{ width: 44, height: 44, borderRadius: radius.pill, backgroundColor: colors.superficie.marca, alignItems: 'center', justifyContent: 'center', borderWidth: active ? 2 : 0, borderColor: colors.texto.principal }}>
         <Icon size={20} color={colors.icone.sobreMarca} strokeWidth={1.8} />
@@ -46,7 +47,6 @@ function BotaoInicio({ active, onPress }: { active: boolean; onPress: () => void
   const tocar = active ? abrirDados : onPress;
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={active ? 'Lançar dados' : 'Início'} accessibilityHint={active ? undefined : 'Mantém premido para abrir os dados'}
-      accessibilityState={{ selected: active }}
       accessibilityActions={[{ name: 'activate', label: active ? 'Lançar dados' : 'Início' }, { name: 'longpress', label: 'Abrir os dados' }]}
       onAccessibilityAction={(e) => (e.nativeEvent.actionName === 'longpress' ? abrirDados() : tocar())}
       onPress={tocar} onLongPress={abrirDados} delayLongPress={350}

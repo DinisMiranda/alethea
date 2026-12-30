@@ -18,6 +18,7 @@ import { useCatalogoDaCampanha } from '@/lib/useCatalogo';
 import type { Character } from '@/lib/types';
 import { useLayout } from '@/lib/useLayout';
 import { useTheme } from '@/theme';
+import { estado } from '@/lib/estadoAcessivel';
 
 /** Assistente de criação (Ordem, D&D e Vampiro). Recebe ?sistema=id e, opcionalmente, ?campanha=uuid. */
 export default function Assistente() {
@@ -164,7 +165,7 @@ function Fluxo({ inicial, userId, sistema }: { inicial: Rascunho; userId: string
                 const feito = n < i;
                 const pode = alcance === -1 || n <= alcance;
                 return (
-                  <Pressable key={p.id} accessibilityRole="button" accessibilityState={{ selected: n === i, disabled: !pode }} disabled={!pode} onPress={() => irPara(n)}
+                  <Pressable key={p.id} accessibilityRole="button" {...estado({ disabled: !pode })} disabled={!pode} onPress={() => irPara(n)}
                     accessibilityLabel={`${p.titulo}${n === i ? ', atual' : feito ? ', feito' : ''}`}
                     style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: spacing.s, opacity: pode ? 1 : 0.45 }}>
                     <View style={{ width: 22, height: 22, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5,

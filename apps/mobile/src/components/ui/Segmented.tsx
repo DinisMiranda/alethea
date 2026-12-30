@@ -2,6 +2,7 @@ import { Pressable, View } from 'react-native';
 import { fonts, radius, spacing } from '@alethea/tokens';
 import { useTheme } from '@/theme';
 import { Text } from './Text';
+import { estado } from '@/lib/estadoAcessivel';
 
 type Option<T extends string> = { value: T; label: string };
 
@@ -27,7 +28,7 @@ export function Segmented<T extends string>({ options, value, onChange, variant 
           const active = o.value === value;
           return (
             <Pressable key={o.value} accessibilityRole={papel === 'tabs' ? 'tab' : 'radio'}
-              accessibilityState={papel === 'tabs' ? { selected: active } : { checked: active }} onPress={() => onChange(o.value)}
+              {...estado(papel === 'tabs' ? { selected: active } : { checked: active })} onPress={() => onChange(o.value)}
               style={({ pressed }) => ({
                 flex: 1, minHeight: 44, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', paddingHorizontal: spacing.xs,
                 backgroundColor: active ? colors.superficie.marca : 'transparent', opacity: pressed ? 0.8 : 1,
@@ -44,7 +45,7 @@ export function Segmented<T extends string>({ options, value, onChange, variant 
       {options.map((o) => {
         const active = o.value === value;
         return (
-          <Pressable key={o.value} accessibilityRole="tab" accessibilityState={{ selected: active }} onPress={() => onChange(o.value)}
+          <Pressable key={o.value} accessibilityRole="tab" {...estado({ selected: active })} onPress={() => onChange(o.value)}
             style={({ pressed }) => ({
               flex: 1, minHeight: 44, borderRadius: radius.s, alignItems: 'center', justifyContent: 'center',
               backgroundColor: active ? colors.superficie.marca : colors.superficie.campo, opacity: pressed ? 0.8 : 1,

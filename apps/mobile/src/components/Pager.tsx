@@ -5,6 +5,7 @@ import { fonts, spacing } from '@alethea/tokens';
 import { indiceDe } from '@/lib/rolagem';
 import { useTheme } from '@/theme';
 import { IconButton, Text } from './ui';
+import { estado } from '@/lib/estadoAcessivel';
 
 type Pagina = { chave: string; titulo: string; conteudo: ReactNode };
 const web = Platform.OS === 'web';
@@ -53,7 +54,7 @@ export function Pager({ paginas, inicial = 0, onMudar }: { paginas: Pagina[]; in
           {paginas.map((p, i) => {
             const ativa = i === atual;
             return (
-              <Pressable key={p.chave} accessibilityRole="tab" accessibilityState={{ selected: ativa }} onPress={() => ir(i)}
+              <Pressable key={p.chave} accessibilityRole="tab" {...estado({ selected: ativa })} onPress={() => ir(i)}
                 style={{ flex: 1, minHeight: 44, alignItems: 'center', justifyContent: 'center', borderBottomWidth: 2, borderBottomColor: ativa ? colors.borda.marca : 'transparent' }}>
                 <Text variant="corpo/m" tone={ativa ? 'marca' : 'secundario'} style={{ fontFamily: fonts.textoSemiBold }}>{p.titulo}</Text>
               </Pressable>

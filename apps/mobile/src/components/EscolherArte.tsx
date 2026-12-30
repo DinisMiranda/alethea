@@ -4,6 +4,7 @@ import { refArte, type TipoArte } from '@/lib/arte';
 import { CATALOGO } from '@/lib/arteCatalogo';
 import { useTheme } from '@/theme';
 import { Button, Sheet } from './ui';
+import { estado } from '@/lib/estadoAcessivel';
 
 /**
  * Escolher uma imagem da biblioteca da app (não há upload): retratos para personagens e perfil,
@@ -28,7 +29,7 @@ export function EscolherArte({ tipo, visible, valor, onEscolher, onClose }: {
           const ref = refArte(tipo, item.id);
           const ativo = ref === valor;
           return (
-            <Pressable key={item.id} accessibilityRole="radio" accessibilityLabel={item.descricao || item.id} accessibilityState={{ checked: ativo }}
+            <Pressable key={item.id} accessibilityRole="radio" accessibilityLabel={item.descricao || item.id} {...estado({ checked: ativo })}
               onPress={() => { onEscolher(ref); onClose(); }}
               style={({ pressed }) => ({ borderRadius: radius.s, borderWidth: 2, borderColor: ativo ? colors.borda.marca : 'transparent', padding: 2, opacity: pressed ? 0.8 : 1 })}>
               <Image source={item.fonte} accessibilityIgnoresInvertColors style={{ width: largura, height: altura, borderRadius: radius.s - 2 }} resizeMode="cover" />

@@ -2,6 +2,7 @@ import { ActivityIndicator, Pressable, View, type PressableProps } from 'react-n
 import { fonts, radius, spacing } from '@alethea/tokens';
 import { useTheme } from '@/theme';
 import { Text } from './Text';
+import { estado } from '@/lib/estadoAcessivel';
 
 type Variant = 'primario' | 'contorno' | 'perigo' | 'suave';
 
@@ -27,7 +28,7 @@ export function Button({ label, variant = 'primario', size = 'l', loading, disab
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityState={{ disabled: !!isDisabled, busy: !!loading }}
+      {...estado({ disabled: !!isDisabled, busy: !!loading })}
       disabled={isDisabled}
       style={(state) => {
         const base = typeof style === 'function' ? style(state) : style;

@@ -5,6 +5,7 @@ import { fonts, spacing } from '@alethea/tokens';
 import { Rotulo, Text } from '@/components/ui';
 import type { Referencia } from '@/lib/sistemas';
 import { useTheme } from '@/theme';
+import { estado } from '@/lib/estadoAcessivel';
 
 /** Título de secção da página da campanha: nome gótico, contagem à direita e filete dourado (a "rubrica"). */
 export function Secao({ titulo, contagem, acao, children, onLayout }: PropsWithChildren<{ titulo: string; contagem?: string; acao?: { label: string; accessibilityLabel?: string; onPress: () => void }; onLayout?: (y: number) => void }>) {
@@ -49,7 +50,7 @@ export function TabelaReferencia({ referencia, fechavel = false, aberta: inicial
   return (
     <View>
       <Pressable disabled={!fechavel} onPress={() => setAberta((a) => !a)} accessibilityRole={fechavel ? 'button' : 'header'}
-        accessibilityState={fechavel ? { expanded: aberta } : undefined}
+        {...estado(fechavel ? { expanded: aberta } : undefined)}
         style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
         <Rotulo accessibilityRole="text">{referencia.titulo}</Rotulo>
         {fechavel ? <Seta size={18} color={colors.icone.marca} /> : null}

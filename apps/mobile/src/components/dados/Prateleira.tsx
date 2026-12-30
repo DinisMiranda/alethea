@@ -4,6 +4,7 @@ import { LADOS } from '@/lib/dados/expressao';
 import { useTheme } from '@/theme';
 import { Text } from '../ui';
 import { GlifoDado } from './GlifoDado';
+import { estado } from '@/lib/estadoAcessivel';
 
 /**
  * Prateleira dos dados: tocar junta um dado à mão; toque longo (ou botão direito, na web) tira um.
@@ -19,7 +20,7 @@ export function Prateleira({ contar, onJuntar, bloqueada }: { contar: (lados: nu
           <Pressable key={l} disabled={bloqueada} onPress={() => onJuntar(l, 1)} onLongPress={() => n && onJuntar(l, -1)} delayLongPress={500}
             // Na web, o botão direito tira um dado.
             {...({ onContextMenu: (e: { preventDefault: () => void }) => { e.preventDefault(); if (n) onJuntar(l, -1); } } as object)}
-            accessibilityRole="button" accessibilityState={{ disabled: !!bloqueada }}
+            accessibilityRole="button" {...estado({ disabled: !!bloqueada })}
             accessibilityLabel={`Juntar um d${l}${n ? `, ${n} na mão` : ''}`}
             accessibilityHint={n ? 'Toque longo tira um' : undefined}
             accessibilityActions={n ? [{ name: 'decrement', label: `Tirar um d${l}` }] : undefined}

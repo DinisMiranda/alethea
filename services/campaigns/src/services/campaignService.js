@@ -200,6 +200,9 @@ export function createCampaignService({ campaigns, sessions, notes, diario, even
     },
 
     /** Consistência eventual: quando o Auth elimina uma conta, apagamos os dados dessa pessoa. */
-    onUserDeleted: (userId) => campaigns.removeUserEverywhere(userId),
+    /** As campanhas do mestre vão com a conta: quem guarda dados delas (fichas, combates) tem de saber. */
+    async onUserDeleted(userId) {
+      for (const campaignId of await campaigns.removeUserEverywhere(userId)) events.publish('campanha.eliminada', { campaignId });
+    },
   };
 }

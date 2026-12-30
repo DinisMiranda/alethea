@@ -3,6 +3,7 @@ import { Pressable, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { duration } from '@alethea/tokens';
 import { useTheme } from '@/theme';
+import { estado } from '@/lib/estadoAcessivel';
 
 const LARGURA = 46;
 const ALTURA = 26;
@@ -38,7 +39,7 @@ export function Interruptor({ value, onChange, label, disabled, decorativo }: Pr
     return <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden pointerEvents="none" style={{ opacity: disabled ? 0.5 : 1 }}>{trilho}</View>;
   }
   return (
-    <Pressable accessibilityRole="switch" accessibilityLabel={label} accessibilityState={{ checked: value, disabled: !!disabled }}
+    <Pressable accessibilityRole="switch" accessibilityLabel={label} {...estado({ checked: value, disabled: !!disabled })}
       disabled={disabled} onPress={() => onChange?.(!value)} hitSlop={9}
       style={{ opacity: disabled ? 0.5 : 1, minHeight: 44, justifyContent: 'center' }}>
       {trilho}
