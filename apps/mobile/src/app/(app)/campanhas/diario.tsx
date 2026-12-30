@@ -3,6 +3,7 @@ import { ActivityIndicator, ScrollView, View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 import { Trash2 } from 'lucide-react-native';
 import { fonts, spacing } from '@alethea/tokens';
+import { Confirmar } from '@/components/Confirmar';
 import { Cartao } from '@/components/Ficha';
 import { Button, Header, Interruptor, ListRow, Rotulo, Screen, Segmented, Sheet, Text, TextField } from '@/components/ui';
 import { erroDe } from '@/lib/api';
@@ -128,11 +129,8 @@ function RegistoSheet({ campaignId, tipo, registo, mestre, onClose }: { campaign
   }
   if (confirmar && registo) {
     return (
-      <Sheet visible posicao="fundo" Icon={Trash2} title={`Apagar ${registo.nome}?`} texto="Sai do diário de toda a mesa. Não dá para voltar atrás." onClose={() => setConfirmar(false)}>
-        {apagar.error ? <Text variant="corpo/s" tone="perigo" align="center">{erroDe(apagar.error)}</Text> : null}
-        <Button label="Apagar" variant="perigo" size="m" loading={apagar.isPending} onPress={() => apagar.mutate(registo.id, { onSuccess: onClose })} />
-        <Button label="Cancelar" variant="suave" size="m" onPress={() => setConfirmar(false)} />
-      </Sheet>
+      <Confirmar Icon={Trash2} titulo={`Apagar ${registo.nome}?`} texto="Sai do diário de toda a mesa. Não dá para voltar atrás." acao="Apagar"
+        aCorrer={apagar.isPending} erro={erroDe(apagar.error)} onClose={() => setConfirmar(false)} onConfirmar={() => apagar.mutate(registo.id, { onSuccess: onClose })} />
     );
   }
   return (

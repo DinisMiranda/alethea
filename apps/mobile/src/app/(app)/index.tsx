@@ -9,10 +9,12 @@ import { ArcCard } from '@/components/ArcCard';
 import { BordasDesvanecidas } from '@/components/BordasDesvanecidas';
 import { CampanhaArco } from '@/components/CampanhaArco';
 import { Carrossel } from '@/components/Carrossel';
+import { EntrarComCodigo } from '@/components/EntrarComCodigo';
 import { NotaSessaoCard } from '@/components/NotaSessaoCard';
-import { Divisor, LogoHorizontal, Screen, Text } from '@/components/ui';
-import { grelhaHome, HOME, notasPorCampanha } from '@/lib/home';
-import { useCampaigns, useCharacters, useNotes } from '@/lib/queries';
+import { ProximaSessaoCard } from '@/components/ProximaSessaoCard';
+import { Button, Divisor, LogoHorizontal, Screen, Text } from '@/components/ui';
+import { grelhaHome, HOME, notasPorCampanha, proximaDaMesa } from '@/lib/home';
+import { useCampaigns, useCharacters, useNotes, useSessionsDe } from '@/lib/queries';
 import { useLayout } from '@/lib/useLayout';
 import { useTheme } from '@/theme';
 
@@ -28,6 +30,10 @@ const Titulo = ({ children }: { children: string }) => (
 );
 
 const Vazio = ({ children }: { children: string }) => <Text variant="corpo/s" tone="secundario" align="center">{children}</Text>;
+
+const Falhou = ({ texto, onTentar }: { texto: string; onTentar: () => void }) => (
+  <View style={{ alignItems: 'center' }}><Vazio>{texto}</Vazio><Ligacao label="Tentar outra vez" onPress={onTentar} /></View>
+);
 
 /** Link em maiúsculas por baixo das campanhas e das personagens. */
 function Ligacao({ label, onPress }: { label: string; onPress: () => void }) {
@@ -71,6 +77,8 @@ export default function Inicio() {
   const personagens = useCharacters();
   const notas = useNotes();
   const ultimas = notasPorCampanha(notas.data);
+  const proxima = proximaDaMesa(campanhas.data, useSessionsDe((campanhas.data ?? []).map((c) => c.id)));
+  const [codigo, setCodigo] = useState(false);
   // A campanha ao centro guarda-se pelo id: se a lista mudar (entrar ou sair de uma), não salta para outra.
   const [ativaId, setAtivaId] = useState<string | null>(null);
   const ativa = Math.max(0, campanhas.data?.findIndex((c) => c.id === ativaId) ?? 0);
@@ -133,14 +141,20 @@ export default function Inicio() {
       {campanhas.isLoading ? <ActivityIndicator color={colors.icone.marca} /> : campanhas.data?.length ? (
         emGrelha ? grelhaCampanhas : carrosselCampanhas
       ) : (
-        <Vazio>{campanhas.isError && !campanhas.data ? 'Não foi possível carregar as campanhas.' : 'Ainda não estás em nenhuma campanha.'}</Vazio>
+        campanhas.isError && !campanhas.data ? <Falhou texto="Não foi possível carregar as campanhas." onTentar={() => campanhas.refetch()} /> : (
+          <View style={{ gap: spacing.xs, width: '100%', maxWidth: LARGURA.texto, alignSelf: 'center' }}>
+            <Vazio>O mestre deu-te um código? Entra na mesa. Se vais ser tu a contar a história, cria a campanha.</Vazio>
+            <Button label="Entrar com código" size="m" onPress={() => setCodigo(true)} />
+            <Button label="Criar campanha" variant="contorno" size="m" onPress={() => router.push('/campanhas/criar')} />
+          </View>
+        )
       )}
-      {!compacto && (
-        <Ligacoes largura={Math.max(320, larguraGrelha)}>
+      {campanhas.data?.length ? (
+        <Ligacoes largura={compacto ? undefined : Math.max(320, larguraGrelha)}>
           <Ligacao label="Nova campanha" onPress={() => router.push('/campanhas/criar')} />
           <Ligacao label="Ver todas" onPress={() => router.navigate('/campanhas')} />
         </Ligacoes>
-      )}
+      ) : null}
     </View>
   );
 
@@ -151,7 +165,7 @@ export default function Inicio() {
     <View style={{ gap: spacing.xs }}>
       <Titulo>Personagens</Titulo>
       {personagens.isLoading ? <ActivityIndicator color={colors.icone.marca} /> : personagens.isError && !personagens.data ? (
-        <Vazio>Não foi possível carregar as personagens.</Vazio>
+        <Falhou texto="Não foi possível carregar as personagens." onTentar={() => personagens.refetch()} />
       ) : !personagens.data?.length ? (
         <Vazio>Ainda não tens personagens.</Vazio>
       ) : compacto ? (
@@ -165,7 +179,7 @@ export default function Inicio() {
               showsHorizontalScrollIndicator={false}
               contentContainerStyle={{ gap: spacing.l, paddingHorizontal: spacing.l }}
               renderItem={({ item }) => (
-                <ArcCard title={item.name} imageUrl={item.avatarUrl} width={110} star showName={false} onPress={() => abrirPersonagem(item.id)} />
+                <ArcCard title={item.name} imageUrl={item.avatarUrl} width={110} star nameVariant="corpo/l" onPress={() => abrirPersonagem(item.id)} />
               )}
             />
             <BordasDesvanecidas largura={spacing.l} />
@@ -174,13 +188,13 @@ export default function Inicio() {
       ) : (
         <View accessibilityRole="list" accessibilityLabel="As tuas personagens" style={{ flexDirection: 'row', gap: spacing.l, alignSelf: 'center' }}>
           {personagens.data.slice(0, np).map((item) => (
-            <ArcCard key={item.id} title={item.name} imageUrl={item.avatarUrl} width={HOME.personagem} star showName={false} onPress={() => abrirPersonagem(item.id)} />
+            <ArcCard key={item.id} title={item.name} imageUrl={item.avatarUrl} width={HOME.personagem} star nameVariant="corpo/l" onPress={() => abrirPersonagem(item.id)} />
           ))}
         </View>
       )}
       <Ligacoes largura={compacto ? undefined : Math.max(320, larguraFila)}>
         <Ligacao label="Nova personagem" onPress={() => router.push('/personagens/nova')} />
-        <Ligacao label="Ver todos" onPress={() => router.navigate('/personagens')} />
+        <Ligacao label="Ver todas" onPress={() => router.navigate('/personagens')} />
       </Ligacoes>
     </View>
   );
@@ -194,6 +208,7 @@ export default function Inicio() {
 
       {compacto ? (
         <View style={{ gap: spacing.xs, marginTop: spacing.l }}>
+          {proxima ? <View style={{ marginBottom: spacing.s }}><ProximaSessaoCard proxima={proxima} /></View> : null}
           {blocoCampanhas}
           <View style={{ alignItems: 'center', marginTop: spacing.xs }}><Divisor /></View>
           {blocoPersonagens}
@@ -201,11 +216,13 @@ export default function Inicio() {
       ) : (
         // iPad e PC: o corpo centra-se na vertical quando sobra altura (sem metade do ecrã vazia).
         <View style={{ flex: 1, justifyContent: 'center', gap: spacing.xl, paddingTop: spacing.xl, paddingBottom: spacing.xxl }}>
+          {proxima ? <View style={{ width: '100%', maxWidth: LARGURA.texto, alignSelf: 'center' }}><ProximaSessaoCard proxima={proxima} /></View> : null}
           {blocoCampanhas}
           <View style={{ alignItems: 'center' }}><Divisor /></View>
           {blocoPersonagens}
         </View>
       )}
+      <EntrarComCodigo visible={codigo} onClose={() => setCodigo(false)} />
     </Screen>
   );
 }

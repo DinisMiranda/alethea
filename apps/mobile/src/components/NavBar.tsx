@@ -36,16 +36,20 @@ function Item({ label, Icon, active, onPress, role = 'tab', aviso = 0 }: { label
   );
 }
 
-/** Botão azul do centro: toque = Início; toque longo = Menu dos Dados (Drafts3). */
+/**
+ * Botão azul do centro: toque = Início; toque longo = Menu dos Dados (Drafts3).
+ * Já no Início, o toque abre também os dados: o toque longo sozinho não se descobre.
+ */
 function BotaoInicio({ active, onPress }: { active: boolean; onPress: () => void }) {
   const { colors } = useTheme();
   const abrirDados = useMesa((s) => s.abrirDados);
+  const tocar = active ? abrirDados : onPress;
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel="Início" accessibilityHint="Mantém premido para abrir os dados"
+    <Pressable accessibilityRole="button" accessibilityLabel={active ? 'Lançar dados' : 'Início'} accessibilityHint={active ? undefined : 'Mantém premido para abrir os dados'}
       accessibilityState={{ selected: active }}
-      accessibilityActions={[{ name: 'activate', label: 'Início' }, { name: 'longpress', label: 'Abrir os dados' }]}
-      onAccessibilityAction={(e) => (e.nativeEvent.actionName === 'longpress' ? abrirDados() : onPress())}
-      onPress={onPress} onLongPress={abrirDados} delayLongPress={350}
+      accessibilityActions={[{ name: 'activate', label: active ? 'Lançar dados' : 'Início' }, { name: 'longpress', label: 'Abrir os dados' }]}
+      onAccessibilityAction={(e) => (e.nativeEvent.actionName === 'longpress' ? abrirDados() : tocar())}
+      onPress={tocar} onLongPress={abrirDados} delayLongPress={350}
       style={({ pressed }) => ({
         width: 70, height: 70, borderRadius: radius.pill, backgroundColor: colors.superficie.destaque, alignItems: 'center', justifyContent: 'center',
         borderWidth: active ? 2 : 0, borderColor: colors.texto.principal, opacity: pressed ? 0.85 : 1,

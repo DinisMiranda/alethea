@@ -5,7 +5,7 @@ import Animated, { FadeIn, ZoomIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { fonts, duration, radius, spacing } from '@alethea/tokens';
 import { posicoesArco } from '@/lib/arco';
-import { useMesa } from '@/lib/mesa';
+import { useMesa, type ContextoTeste } from '@/lib/mesa';
 import { planoDoTeste } from '@/lib/dados/mao';
 import type { RollBody } from '@/lib/types';
 import { useLayout } from '@/lib/useLayout';
@@ -38,9 +38,9 @@ export function MenuDados() {
 
   /** Os dados do menu caem na mesa do ecrã Dados (é lá que se veem rolar e que fica o resultado). */
   const lancarDado = (lados: number) => { fecharDados(); lancarExpressao(`1d${lados}`); router.navigate('/dados'); };
-  const testar = (nome: string, body: RollBody) => {
+  const testar = ({ nome, resumo, plano }: ContextoTeste['pericias'][number], body: RollBody) => {
     fecharDados();
-    testarNaMesa({ titulo: `Teste · ${contextoTeste?.nome ?? ''} · ${nome}`, resumo: nome, body, plano: planoDoTeste('d20', {}) });
+    testarNaMesa({ titulo: `Teste · ${contextoTeste?.nome ?? ''} · ${nome}`, resumo: resumo ?? nome, body, plano: plano ?? planoDoTeste('d20', {}), fichaId: contextoTeste?.characterId });
     router.navigate('/dados');
   };
 
@@ -62,7 +62,7 @@ export function MenuDados() {
               <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: spacing.xs, paddingHorizontal: spacing.l }}>
                 {contextoTeste.pericias.filter((p) => p.atributo).map((p) => (
                   <Pressable key={p.nome} accessibilityRole="button" accessibilityLabel={`Testar ${p.nome}`}
-                    onPress={() => testar(p.nome, { characterId: contextoTeste.characterId, skill: p.nome, attribute: p.atributo, campaignId: contextoTeste.campaignId, label: p.nome })}
+                    onPress={() => testar(p, { characterId: contextoTeste.characterId, skill: p.nome, attribute: p.atributo, campaignId: contextoTeste.campaignId, label: p.nome })}
                     style={({ pressed }) => ({ minHeight: 44, justifyContent: 'center', paddingHorizontal: spacing.m, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.borda.marca, backgroundColor: colors.superficie.fundo, opacity: pressed ? 0.7 : 1 })}>
                     <Text variant="corpo/s" style={{ fontFamily: fonts.textoSemiBold }}>{p.nome}</Text>
                   </Pressable>

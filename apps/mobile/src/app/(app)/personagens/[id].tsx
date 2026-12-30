@@ -1,9 +1,10 @@
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { ActivityIndicator, ScrollView, View } from 'react-native';
-import { router, useLocalSearchParams } from 'expo-router';
-import { CircleHelp } from 'lucide-react-native';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { CircleHelp, Trash2 } from 'lucide-react-native';
 import { fonts, spacing } from '@alethea/tokens';
 import { ArcCard } from '@/components/ArcCard';
+import { Confirmar } from '@/components/Confirmar';
 import { Cartao } from '@/components/Ficha';
 import { AtributosFicha } from '@/components/ficha/Atributos';
 import { ArmaSheet, RitualSheet } from '@/components/ficha/Detalhes';
@@ -14,8 +15,8 @@ import { Button, Chip, ChipRow, Header, IconButton, ListRow, Screen, Sheet, Text
 import { api, erroDe } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { bonito } from '@/lib/dados/expressao';
-import { planoDaExpressao } from '@/lib/dados/mao';
-import { recursosDaFicha, type RecursoFicha } from '@/lib/ficha';
+import { planoDaExpressao, planoDoTeste } from '@/lib/dados/mao';
+import { descreverTeste, recursosDaFicha, type RecursoFicha } from '@/lib/ficha';
 import { useMesa } from '@/lib/mesa';
 import { keys, useApiMutation, useCharacter, useGuardarRecurso } from '@/lib/queries';
 import { type Sistema } from '@/lib/sistemas';
@@ -69,10 +70,27 @@ function FichaCompleta({ c }: { c: Character }) {
   const [ritual, setRitual] = useState<Ritual | null>(null);
   const [arma, setArma] = useState<Weapon | null>(null);
   const [termos, setTermos] = useState(false);
+  const [confirmar, setConfirmar] = useState(false);
 
   const testarNaMesa = useMesa((m) => m.testarNaMesa);
   const atualizar = useGuardarRecurso(c.id);
   const apagar = useApiMutation(() => api(`/characters/${c.id}`, { method: 'DELETE' }), [keys.characters]);
+
+  // Com a ficha aberta, o menu dos dados oferece as perícias dela, já com a mão certa para o sistema.
+  const definirContexto = useMesa((m) => m.definirContexto);
+  const limparContexto = useMesa((m) => m.limparContexto);
+  useFocusEffect(useCallback(() => {
+    if (!minha) return;
+    const fome = c.resources?.fome?.atual ?? 0;
+    definirContexto({
+      characterId: c.id, nome: c.name, campaignId: c.campaignId,
+      pericias: c.skills.map(({ nome, atributo, bonus }) => {
+        const valor = c.attributes?.[atributo ?? ''] ?? 0;
+        return { nome, atributo, plano: planoDoTeste(sistema.resolucao.modo, { valor, bonus, fome }), resumo: descreverTeste(sistema.id, valor, bonus, { fome, pericia: true }) };
+      }),
+    });
+    return () => limparContexto(c.id);
+  }, [c, minha, sistema, definirContexto, limparContexto]));
 
   /** Todos os lançamentos da ficha caem na mesa dos Dados, com uma faixa a dizer de onde vêm. */
   const lancar = (body: RollBody, mao?: MaoDoTeste) => {
@@ -82,6 +100,7 @@ function FichaCompleta({ c }: { c: Character }) {
       resumo: mao?.resumo ?? bonito(expressao),
       plano: mao?.plano ?? planoDaExpressao(expressao) ?? [],
       body: { campaignId: c.campaignId, ...body },
+      fichaId: c.id,
     });
     setTeste(null);
     setRitual(null);
@@ -162,8 +181,7 @@ function FichaCompleta({ c }: { c: Character }) {
         {extras}
 
         {minha ? (
-          <Button label="Apagar personagem" variant="perigo" size="m" loading={apagar.isPending}
-            onPress={() => apagar.mutate(undefined, { onSuccess: () => router.replace('/personagens') })} />
+          <ListRow title="Apagar personagem" titleTone="perigo" onPress={() => setConfirmar(true)} />
         ) : null}
       </ScrollView>
 
@@ -183,6 +201,11 @@ function FichaCompleta({ c }: { c: Character }) {
       {arma ? (
         <ArmaSheet arma={arma} onClose={() => setArma(null)}
           onLancar={minha ? (expression) => lancar({ expression, label: `${arma.nome} · dano`, characterId: c.id }) : undefined} />
+      ) : null}
+      {confirmar ? (
+        <Confirmar Icon={Trash2} titulo={`Apagar ${c.name}?`} texto="A ficha, as perícias e a história perdem-se. Não dá para voltar atrás." acao="Apagar personagem"
+          aCorrer={apagar.isPending} erro={erroDe(apagar.error)} onClose={() => { setConfirmar(false); apagar.reset(); }}
+          onConfirmar={() => apagar.mutate(undefined, { onSuccess: () => router.replace('/personagens') })} />
       ) : null}
       {termos ? <TermosSheet sistema={sistema} onClose={() => setTermos(false)} /> : null}
 

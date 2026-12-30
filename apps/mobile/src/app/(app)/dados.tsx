@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AccessibilityInfo, Platform, Pressable, ScrollView, View } from 'react-native';
-import { Bookmark, History, Minus, Plus, X } from 'lucide-react-native';
+import { router } from 'expo-router';
+import { Bookmark, ChevronLeft, History, Minus, Plus, X } from 'lucide-react-native';
 import Svg, { Path } from 'react-native-svg';
 import { fonts, radius, spacing } from '@alethea/tokens';
 import { Mesa2D } from '@/components/dados/Mesa2D';
@@ -190,6 +191,13 @@ export default function Dados() {
       {testeMesa ? (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.xs, paddingLeft: spacing.m, backgroundColor: colors.mesa.placa, borderBottomWidth: 1, borderBottomColor: colors.mesa.orla }}>
           <Text variant="corpo/s" tone="marca" style={{ flex: 1, fontFamily: fonts.textoSemiBold }} numberOfLines={2}>{testeMesa.titulo}</Text>
+          {testeMesa.fichaId ? (
+            <Pressable onPress={() => { const id = testeMesa.fichaId!; sair(); router.navigate(`/personagens/${id}`); }} disabled={ocupado} accessibilityRole="button" accessibilityLabel="Voltar à ficha"
+              style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 2, opacity: ocupado ? 0.35 : 1 }}>
+              <ChevronLeft size={16} color={colors.icone.marca} />
+              <Text variant="corpo/s" tone="marca" style={{ fontFamily: fonts.textoSemiBold, textDecorationLine: 'underline' }}>Ficha</Text>
+            </Pressable>
+          ) : null}
           <Pressable onPress={sair} disabled={ocupado} accessibilityRole="button" accessibilityLabel="Sair do teste da ficha"
             style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center', opacity: ocupado ? 0.35 : 1 }}>
             <X size={18} color={colors.icone.secundario} />

@@ -8,8 +8,10 @@ import type { Campaign } from '@/lib/types';
 import { Button, Sheet, Text, TextField } from './ui';
 
 /** C1 · Modal · Entrar com código: o jogador escreve os 6 caracteres que o mestre partilhou. */
-export function EntrarComCodigo({ visible, onClose }: { visible: boolean; onClose: () => void }) {
-  const [code, setCode] = useState('');
+export function EntrarComCodigo({ visible, codigo = '', onClose }: { visible: boolean; /** Já escrito, vindo do link ou do aviso do convite. */ codigo?: string; onClose: () => void }) {
+  const [code, setCode] = useState(codigo);
+  const [ultimo, setUltimo] = useState(codigo);
+  if (codigo !== ultimo) { setUltimo(codigo); if (codigo) setCode(codigo); }
   const join = useApiMutation((c: string) => api<Campaign>('/campaigns/join', { method: 'POST', json: { code: c } }), [['campaigns']]);
   const limpo = code.replace(/[^a-zA-Z0-9]/g, '').toUpperCase();
 
@@ -18,7 +20,7 @@ export function EntrarComCodigo({ visible, onClose }: { visible: boolean; onClos
     onSuccess: (c) => { fechar(); router.push(`/campanhas/${c.id}`); },
   });
 
-  const erro = erroDe(join.error, { 404: 'Não encontrámos nenhuma campanha com esse código.' });
+  const erro = erroDe(join.error, { 404: 'Não encontrámos nenhuma campanha com esse código.', 409: 'Já fazes parte desta campanha.' });
 
   return (
     <Sheet visible={visible} title="Entrar numa campanha" onClose={fechar}>

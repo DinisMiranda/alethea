@@ -6,11 +6,12 @@ export type ContextoTeste = {
   characterId: string;
   nome: string;
   campaignId?: string;
-  pericias: { nome: string; atributo?: string }[];
+  /** resumo e plano: a mão certa para o sistema da ficha, mostrada antes do resultado. */
+  pericias: { nome: string; atributo?: string; resumo?: string; plano?: DadoDef[] }[];
 };
 
 /** Um teste da ficha (ou um ritual, uma arma) que cai na mesa dos Dados com uma faixa de contexto. */
-export type TesteMesa = { titulo: string; resumo: string; body: RollBody; plano: DadoDef[] };
+export type TesteMesa = { titulo: string; resumo: string; body: RollBody; plano: DadoDef[]; /** De onde veio, para voltar lá com um toque. */ fichaId?: string };
 /** Pedido para a mesa lançar logo ao abrir (menu rápido, ficha). `id` distingue pedidos iguais seguidos. */
 export type LancarAoAbrir = { id: number; expressao?: string };
 

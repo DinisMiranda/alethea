@@ -1,5 +1,6 @@
 import { spacing } from '@alethea/tokens';
-import type { Note } from './types';
+import { proximaSessao } from './campanha';
+import type { Campaign, Note, Session } from './types';
 
 /**
  * A nota de cada campanha para o cartão por baixo do arco na Home: a de sessão mais recente; se a campanha
@@ -17,6 +18,19 @@ export function notasPorCampanha(notas: Note[] | undefined): Map<string, Note> {
     m.set(n.campaignId, atual ? melhor(atual, n) : n);
   }
   return m;
+}
+
+export type ProximaDaMesa = { campanha: Campaign; sessao: Session };
+
+/** A sessão mais próxima entre todas as campanhas por terminar. `sessoes` vem pela mesma ordem de `campanhas`. */
+export function proximaDaMesa(campanhas: Campaign[] | undefined, sessoes: Session[][] | null, agora = new Date()): ProximaDaMesa | undefined {
+  if (!campanhas || !sessoes) return undefined;
+  return campanhas
+    .flatMap((campanha, i) => {
+      const sessao = campanha.status === 'terminada' ? undefined : proximaSessao(sessoes[i] ?? [], agora);
+      return sessao ? [{ campanha, sessao }] : [];
+    })
+    .sort((a, b) => a.sessao.scheduledAt.localeCompare(b.sessao.scheduledAt))[0];
 }
 
 /** Número de avisos por ler (para o ponto no sino). */
