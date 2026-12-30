@@ -36,12 +36,22 @@ function vistaPara(c, userId) {
   return o;
 }
 
+/** Os recursos vêm do Mongo num Map; em JSON são um objeto. */
+const simples = (recursos) => (recursos instanceof Map ? Object.fromEntries(recursos) : recursos ?? {});
+
 export function createCharacterService({ characters, http = callService }) {
   async function owned(id, userId) {
     const c = await characters.findById(id);
     if (!c) throw notFound('Personagem');
     if (c.ownerId !== userId) throw forbidden('Esta personagem não é tua.');
     return c;
+  }
+
+  async function guardarRecurso(c, key, atual) {
+    if (!/^[a-z]{2,14}$/.test(key)) throw notFound('Recurso');
+    const r = c.resources instanceof Map ? c.resources.get(key) : Object.hasOwn(c.resources ?? {}, key) ? c.resources[key] : undefined;
+    if (!r) throw notFound('Recurso');
+    return characters.update(c.id, { [`resources.${key}.atual`]: Math.max(0, Math.min(atual, r.maximo)) });
   }
 
   /** Chamada síncrona ao serviço Campanhas: só membros podem associar personagens à campanha. */
@@ -98,11 +108,21 @@ export function createCharacterService({ characters, http = callService }) {
     },
     /** Alterar PV/PE/SAN durante a sessão (a barra de recursos da ficha). */
     async setResource(id, userId, key, atual) {
-      const c = await owned(id, userId);
-      if (!/^[a-z]{2,14}$/.test(key)) throw notFound('Recurso');
-      const r = c.resources instanceof Map ? c.resources.get(key) : Object.hasOwn(c.resources ?? {}, key) ? c.resources[key] : undefined;
-      if (!r) throw notFound('Recurso');
-      return characters.update(id, { [`resources.${key}.atual`]: Math.max(0, Math.min(atual, r.maximo)) });
+      return guardarRecurso(await owned(id, userId), key, atual);
+    },
+
+    // Só para a rede interna (mesa de combate): o serviço Tempo real já confirmou o papel de quem pede.
+    /** Dono, campanha e recursos de várias fichas. As que não existem ficam de fora. */
+    async internalResumo(ids) {
+      const lidas = await characters.list({ _id: { $in: ids } });
+      return lidas.map((c) => ({ id: c.id, name: c.name, ownerId: c.ownerId, campaignId: c.campaignId ?? null, resources: simples(c.resources) }));
+    },
+    /** Só mexe na ficha se ela ainda estiver nessa campanha. */
+    async internalSetResource(id, campaignId, key, atual) {
+      const c = await characters.findById(id);
+      if (!c || c.campaignId !== campaignId) throw notFound('Personagem');
+      const { atual: novo, maximo } = simples((await guardarRecurso(c, key, atual)).resources)[key];
+      return { atual: novo, maximo };
     },
     onUserDeleted: (userId) => characters.removeByOwner(userId),
     /** A campanha foi eliminada: as fichas dela ficam soltas (o dono continua a tê-las). */
