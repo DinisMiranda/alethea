@@ -32,7 +32,7 @@ export default function Campanhas() {
         <Rotulo>{titulo}</Rotulo>
         <View style={{ marginTop: spacing.xs }}>
           {isLoading ? <ActivityIndicator color={colors.icone.marca} style={{ marginVertical: spacing.l }} /> : null}
-          {isError ? (
+          {isError && !data ? (
             <View style={{ gap: spacing.s, marginVertical: spacing.m }}>
               <Text variant="corpo/s" tone="secundario">Não foi possível carregar as campanhas.</Text>
               <Button label="Tentar outra vez" variant="contorno" size="m" onPress={() => refetch()} />

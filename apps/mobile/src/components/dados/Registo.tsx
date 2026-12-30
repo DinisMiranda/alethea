@@ -23,21 +23,22 @@ export function Registo({ onEscolher, bloqueado }: { onEscolher: (expressao: str
         options={[{ value: 'historico', label: 'Histórico' }, { value: 'formulas', label: 'Fórmulas' }]} />
       <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: spacing.l }}>
         {aba === 'historico' ? (
-          historico.isError ? vazio('Não foi possível carregar o histórico.')
+          historico.isError && !historico.data ? vazio('Não foi possível carregar o histórico.')
             : !historico.data?.length ? vazio(historico.isLoading ? 'A carregar…' : 'Ainda não lançaste nenhum dado.')
               : historico.data.map((r) => (
                 <Pressable key={r.id} disabled={bloqueado} onPress={() => onEscolher(r.expression)}
-                  accessibilityRole="button" accessibilityLabel={`${r.label ?? bonito(r.expression)}: ${r.total}. ${haQuanto(r.createdAt)}. Pôr na mão outra vez`}
+                  accessibilityRole="button" accessibilityLabel={`${r.label ?? bonito(r.expression)}: ${r.total}. ${r.local ? 'Lançado sem ligação, só tu vês. ' : ''}${haQuanto(r.createdAt)}. Pôr na mão outra vez`}
                   style={({ pressed }) => ({ minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: spacing.s, paddingVertical: spacing.xs, borderBottomWidth: 1, borderBottomColor: colors.borda.subtil, opacity: pressed ? 0.6 : 1 })}>
                   <Text variant="titulo/m" tone="marca" align="center" style={{ minWidth: 44 }}>{r.total}</Text>
                   <View style={{ flex: 1, minWidth: 0 }}>
                     <Text variant="corpo/m" numberOfLines={1}>{r.label ?? bonito(r.expression)}</Text>
                     <Text variant="corpo/xs" tone="secundario" numberOfLines={1}>{r.label ? `${bonito(r.expression)} · ` : ''}{detalheTexto(r)}</Text>
+                    {r.local ? <Text variant="corpo/xs" tone="aviso">Sem ligação: só tu vês</Text> : null}
                   </View>
                   <Text variant="corpo/xs" tone="secundario">{haQuanto(r.createdAt)}</Text>
                 </Pressable>
               ))
-        ) : formulas.isError ? vazio('Não foi possível carregar as fórmulas.')
+        ) : formulas.isError && !formulas.data ? vazio('Não foi possível carregar as fórmulas.')
           : !formulas.data?.length ? vazio(formulas.isLoading ? 'A carregar…' : 'Guarda um lançamento com o marcador ao lado de Lançar.')
             : formulas.data.map((f) => (
               <View key={f.id} style={{ gap: spacing.xs, paddingVertical: spacing.s, borderBottomWidth: 1, borderBottomColor: colors.borda.subtil }}>

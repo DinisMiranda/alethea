@@ -45,7 +45,7 @@ export default function Personagens() {
       ) : null}
 
       {isLoading ? <ActivityIndicator color={colors.icone.marca} style={{ marginTop: spacing.xl }} /> : null}
-      {isError ? (
+      {isError && !data ? (
         <View style={{ marginTop: spacing.xl, gap: spacing.s }}>
           <Text tone="secundario">Não foi possível carregar as personagens.</Text>
           <Button label="Tentar outra vez" variant="contorno" size="m" onPress={() => refetch()} />

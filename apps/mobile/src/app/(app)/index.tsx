@@ -133,7 +133,7 @@ export default function Inicio() {
       {campanhas.isLoading ? <ActivityIndicator color={colors.icone.marca} /> : campanhas.data?.length ? (
         emGrelha ? grelhaCampanhas : carrosselCampanhas
       ) : (
-        <Vazio>{campanhas.isError ? 'Não foi possível carregar as campanhas.' : 'Ainda não estás em nenhuma campanha.'}</Vazio>
+        <Vazio>{campanhas.isError && !campanhas.data ? 'Não foi possível carregar as campanhas.' : 'Ainda não estás em nenhuma campanha.'}</Vazio>
       )}
       {!compacto && (
         <Ligacoes largura={Math.max(320, larguraGrelha)}>
@@ -150,7 +150,7 @@ export default function Inicio() {
   const blocoPersonagens = (
     <View style={{ gap: spacing.xs }}>
       <Titulo>Personagens</Titulo>
-      {personagens.isLoading ? <ActivityIndicator color={colors.icone.marca} /> : personagens.isError ? (
+      {personagens.isLoading ? <ActivityIndicator color={colors.icone.marca} /> : personagens.isError && !personagens.data ? (
         <Vazio>Não foi possível carregar as personagens.</Vazio>
       ) : !personagens.data?.length ? (
         <Vazio>Ainda não tens personagens.</Vazio>

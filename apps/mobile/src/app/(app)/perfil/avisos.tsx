@@ -32,7 +32,7 @@ export default function Avisos() {
     <Screen>
       <Header title="Avisos" back />
       {isLoading ? <ActivityIndicator color={colors.icone.marca} /> : null}
-      {isError ? <Text tone="secundario">Não foi possível carregar as notificações.</Text> : null}
+      {isError && !data ? <Text tone="secundario">Não foi possível carregar as notificações.</Text> : null}
       <FlatList
         data={data ?? []}
         keyExtractor={(n) => n.id}

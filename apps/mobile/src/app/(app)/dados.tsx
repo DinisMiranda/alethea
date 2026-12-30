@@ -28,7 +28,7 @@ const SEM_REDE = 'Sem ligação ao serviço Dados.';
 function anuncio(roll: Roll) {
   const r = roll.detail.resultado, g = textoGrau(r?.grau);
   const total = r?.modo === 'pool' ? `${roll.total} ${roll.total === 1 ? 'sucesso' : 'sucessos'}` : `Saiu ${roll.total}`;
-  return `${total}${g ? `, ${g.texto}` : ''}. ${detalheTexto(roll)}.`;
+  return `${total}${g ? `, ${g.texto}` : ''}. ${detalheTexto(roll)}.${roll.local ? ' Lançado sem ligação: só tu vês.' : ''}`;
 }
 
 /**

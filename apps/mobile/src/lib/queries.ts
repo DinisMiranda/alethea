@@ -1,5 +1,12 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { api } from './api';
+import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
+import { api, ApiError, expirou, provarLigacao, semLigacao } from './api';
+import { useAuth } from './auth';
+import { ErroLancamento, lancarLocal } from './dados/local';
+import { emLinha } from './ligacao';
+import { aplicarPendentes, juntarLancamentos, mesmoRecurso } from './offline/fila';
+import { enviarRecurso, guardarFicha, sincronizar } from './offline/sincronizar';
+import { useOffline } from './offline/store';
+import { queryClient } from './queryClient';
 import type { Campaign, CampaignDetail, Character, Formula, HouseRule, Note, Notification, PersonalizacaoResposta, Preferences, Presenca, Profile, Roll, RollBody, Role, SessaoZero, Session } from './types';
 
 /** Hooks de dados. As chaves agrupam por serviço para invalidar tudo de uma vez depois de uma alteração. */
@@ -24,14 +31,56 @@ export const useCampaigns = (role?: Role) =>
 export const useCampaign = (id: string) =>
   useQuery({ queryKey: keys.campaign(id), queryFn: () => api<CampaignDetail>(`/campaigns/${id}`), enabled: !!id });
 
-export const useCharacters = () => useQuery({ queryKey: keys.characters, queryFn: () => api<Character[]>('/characters') });
+/** As fichas mostram sempre as alterações por enviar por cima do que veio do servidor. */
+export const useCharacters = () => {
+  const pendentes = useOffline((s) => s.pendentes);
+  return useQuery({ queryKey: keys.characters, queryFn: () => api<Character[]>('/characters'), select: (l) => l.map((c) => aplicarPendentes(c, pendentes)) });
+};
 
-export const useCharacter = (id: string) =>
-  useQuery({ queryKey: keys.character(id), queryFn: () => api<Character>(`/characters/${id}`), enabled: !!id });
+export const useCharacter = (id: string) => {
+  const pendentes = useOffline((s) => s.pendentes);
+  return useQuery({
+    queryKey: keys.character(id), queryFn: () => api<Character>(`/characters/${id}`), enabled: !!id,
+    select: (c) => aplicarPendentes(c, pendentes),
+    // A lista já traz as minhas fichas completas: assim abrem sem ligação mesmo que nunca as tenha aberto.
+    initialData: () => queryClient.getQueryData<Character[]>(keys.characters)?.find((c) => c.id === id),
+    initialDataUpdatedAt: () => queryClient.getQueryState(keys.characters)?.dataUpdatedAt,
+  });
+};
+
+/** Mudar um recurso da ficha. Sem ligação fica no aparelho e segue quando ela voltar. */
+export function useGuardarRecurso(characterId: string) {
+  return useMutation({
+    mutationFn: async ({ chave, atual }: { chave: string; atual: number }) => {
+      const p = { characterId, chave, atual };
+      const { pendentes, acrescentar } = useOffline.getState();
+      // Com uma alteração deste recurso por enviar, esta vai para a fila também, para não ser ultrapassada.
+      if (!emLinha() || pendentes.some((x) => mesmoRecurso(x, p))) {
+        acrescentar(p);
+        void sincronizar();
+        return;
+      }
+      try {
+        guardarFicha(await enviarRecurso(characterId, chave, atual));
+        void queryClient.invalidateQueries({ queryKey: keys.characters });
+      } catch (e) {
+        if (!semLigacao(e)) throw e;
+        acrescentar(p);
+      }
+    },
+  });
+}
 
 /** Sessões de uma campanha (para ligar notas e, mais tarde, agendar e marcar presenças). */
 export const useSessions = (campaignId?: string | null) =>
   useQuery({ queryKey: keys.sessions(campaignId ?? ''), queryFn: () => api<Session[]>(`/campaigns/${campaignId}/sessions`), enabled: !!campaignId });
+
+/** Sessões de várias campanhas, pela mesma ordem; null enquanto faltar alguma. */
+export const useSessionsDe = (ids: string[]) =>
+  useQueries({
+    queries: ids.map((id) => ({ queryKey: keys.sessions(id), queryFn: () => api<Session[]>(`/campaigns/${id}/sessions`) })),
+    combine: (r) => (r.every((q) => q.data) ? r.map((q) => q.data!) : null),
+  });
 
 /** Fichas de todos os membros de uma campanha (as dos outros vêm sem a história privada). */
 export const useCampaignCharacters = (campaignId: string) =>
@@ -70,7 +119,19 @@ export const useAgendarSessao = (campaignId: string) =>
 
 export const useNotes = () => useQuery({ queryKey: keys.notes, queryFn: () => api<Note[]>('/notes') });
 
-export const useRolls = () => useQuery({ queryKey: keys.rolls, queryFn: () => api<Roll[]>('/dice/rolls?limit=20') });
+export const useNote = (id: string) =>
+  useQuery({
+    queryKey: [...keys.notes, id], queryFn: () => api<Note>(`/notes/${id}`),
+    initialData: () => queryClient.getQueryData<Note[]>(keys.notes)?.find((n) => n.id === id),
+    initialDataUpdatedAt: () => queryClient.getQueryState(keys.notes)?.dataUpdatedAt,
+  });
+
+/** Os últimos lançamentos: os do servidor e os que fiz sem ligação. */
+export const useRolls = () => {
+  const locais = useOffline((s) => s.lancamentos);
+  const q = useQuery({ queryKey: keys.rolls, queryFn: () => api<Roll[]>('/dice/rolls?limit=20') });
+  return { data: juntarLancamentos(q.data, locais), isError: q.isError, isLoading: q.isLoading };
+};
 
 export const useProfile = () => useQuery({ queryKey: keys.me, queryFn: () => api<Profile>('/users/me') });
 
@@ -81,13 +142,43 @@ export const useGuardarPerfil = () =>
 export const useNotifications = () =>
   useQuery({ queryKey: keys.notifications, queryFn: () => api<Notification[]>('/notifications'), refetchInterval: 30_000 });
 
-/** Lançar dados no serviço Dados (livre, fórmula ou a partir da ficha). */
 export const useFormulas = () => useQuery({ queryKey: keys.formulas, queryFn: () => api<Formula[]>('/dice/formulas') });
 
 export const useGuardarFormula = () =>
   useApiMutation((b: { name: string; versions: Record<string, string> }) => api<Formula>('/dice/formulas', { method: 'POST', json: b }), [keys.formulas]);
 
-export const useRolar = () => useApiMutation((body: RollBody) => api<Roll>('/dice/rolls', { method: 'POST', json: body }), [keys.rolls]);
+/** Lançamento no aparelho, com a ficha tal como se vê agora. Só quem lança o vê. */
+function rolarLocal(body: RollBody): Roll {
+  const { pendentes, juntarLancamento } = useOffline.getState();
+  const id = body.characterId;
+  const ficha = id
+    ? queryClient.getQueryData<Character>(keys.character(id)) ?? queryClient.getQueryData<Character[]>(keys.characters)?.find((c) => c.id === id)
+    : undefined;
+  try {
+    const r = lancarLocal(body, { ficha: ficha && aplicarPendentes(ficha, pendentes), username: useAuth.getState().user?.username ?? '' });
+    juntarLancamento(r);
+    return r;
+  } catch (e) {
+    throw e instanceof ErroLancamento ? new ApiError(400, e.message) : e;
+  }
+}
+
+/** Lançar dados no serviço Dados (livre, fórmula ou a partir da ficha); sem ligação, no aparelho. */
+export const useRolar = () =>
+  useMutation({
+    mutationFn: async (body: RollBody) => {
+      if (!emLinha() && !(await provarLigacao(1500))) return rolarLocal(body);
+      try {
+        const r = await api<Roll>('/dice/rolls', { method: 'POST', json: body, limite: 6000 });
+        void queryClient.invalidateQueries({ queryKey: keys.rolls });
+        return r;
+      } catch (e) {
+        // Se o tempo acabou, o servidor pode já ter lançado: mostrar outro resultado seria enganar a mesa.
+        if (!semLigacao(e) || expirou(e)) throw e;
+        return rolarLocal(body);
+      }
+    },
+  });
 
 /** Mutação que, no fim, invalida as listas do serviço afetado. */
 export function useApiMutation<TVars, TData = unknown>(fn: (v: TVars) => Promise<TData>, invalidate: readonly (readonly unknown[])[]) {
