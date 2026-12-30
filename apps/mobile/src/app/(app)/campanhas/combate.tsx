@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { ActivityIndicator, ScrollView, View } from 'react-native';
 import { router, useIsFocused, useLocalSearchParams } from 'expo-router';
 import { useKeepAwake } from 'expo-keep-awake';
-import { Dices, Flag, Undo2 } from 'lucide-react-native';
+import { Dices, Flag, Tv, Undo2 } from 'lucide-react-native';
 import { fonts, radius, spacing } from '@alethea/tokens';
 import { CombatenteSheet } from '@/components/combate/CombatenteSheet';
 import { ListaCombatentes } from '@/components/combate/Combatentes';
@@ -31,7 +31,9 @@ export default function CombateEcra() {
 
   return (
     <Screen largura="texto">
-      <Header title={c?.estado === 'ativo' ? `Ronda ${c.ronda}` : 'Combate'} back />
+      <Header title={c?.estado === 'ativo' ? `Ronda ${c.ronda}` : 'Combate'} back right={mestre ? (
+        <IconButton Icon={Tv} label="Ligar à TV" onPress={() => router.push({ pathname: '/campanhas/tv', params: { id } })} />
+      ) : undefined} />
       {!campanha.data || c === undefined ? (
         campanha.isError || combate.isError ? (
           <View style={{ gap: spacing.s }}>

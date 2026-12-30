@@ -12,9 +12,9 @@ class Falso {
 }
 
 function ligar() {
-  const aoReceber = vi.fn(), aoMudarEstado = vi.fn(), aoParar = vi.fn();
-  const desligar = ligarCombate({ apiUrl: 'https://alethea.test', token: 't', campaignId: 'k1', aoReceber, aoMudarEstado, aoParar, criar: (u) => new Falso(u) as unknown as WebSocket });
-  return { aoReceber, aoMudarEstado, aoParar, desligar };
+  const aoReceber = vi.fn(), aoLancar = vi.fn(), aoMudarEstado = vi.fn(), aoParar = vi.fn();
+  const desligar = ligarCombate({ apiUrl: 'https://alethea.test', apresentacao: { token: 't', campaignId: 'k1' }, aoReceber, aoLancar, aoMudarEstado, aoParar, criar: (u) => new Falso(u) as unknown as WebSocket });
+  return { aoLancar, aoReceber, aoMudarEstado, aoParar, desligar };
 }
 
 describe('ligação ao combate', () => {
@@ -38,6 +38,14 @@ describe('ligação ao combate', () => {
     ws.onmessage?.({ data: '{"tipo":"combate","combate":null}' });
     expect(l.aoMudarEstado).toHaveBeenLastCalledWith(true);
     expect(l.aoReceber).toHaveBeenCalledWith(null);
+  });
+
+  it('entrega os lançamentos à parte do combate', () => {
+    const l = ligar();
+    const dado = { quem: 'ana', label: null, expression: '1d20', total: 9, grau: null };
+    Falso.abertos[0].onmessage?.({ data: JSON.stringify({ tipo: 'dado', dado }) });
+    expect(l.aoLancar).toHaveBeenCalledWith(dado);
+    expect(l.aoReceber).not.toHaveBeenCalled();
   });
 
   it('volta a ligar quando cai', () => {

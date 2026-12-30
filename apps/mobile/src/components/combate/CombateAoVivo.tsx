@@ -38,7 +38,7 @@ export function CombateAoVivo() {
   useEffect(() => {
     if (!token || !campanha || !emLinha || !aberta) return;
     return ligarCombate({
-      apiUrl: API_URL, token, campaignId: campanha,
+      apiUrl: API_URL, apresentacao: { token, campaignId: campanha },
       aoReceber: (c) => receberCombate(campanha, c),
       aoMudarEstado: (ligado) => { if (useAoVivo.getState().campanha === campanha) useAoVivo.setState({ ligado }); },
       aoParar: () => {

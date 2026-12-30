@@ -80,10 +80,18 @@ export type Combate = {
   ronda: number;
   turno: string | null;
   versao: number;
-  papel: Role;
+  /** De quem o recebe; a TV vê como um jogador sem personagem. */
+  papel: Role | 'tv';
   combatentes: Combatente[];
   createdAt: string;
 };
+
+/** O que o mestre deixa aparecer na TV. */
+export type OpcoesTv = { iniciativa: boolean; dados: boolean; vidaInimigos: boolean };
+export type MesaTv = { nome: string; sistema: string; membros: { nome: string; papel: Role }[] };
+export type Tv = { id: string; campaignId: string; mesa: MesaTv; opcoes: OpcoesTv; expiraEm: string; ligadaEm: string };
+/** Um lançamento da mesa, tal como chega à TV. */
+export type DadoTv = { quem: string; label: string | null; expression: string; total: number; grau: string | null };
 
 export type Note = {
   id: string;

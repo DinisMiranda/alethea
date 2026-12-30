@@ -8,9 +8,10 @@ import { logger } from './lib/logger.js';
 import { errorHandler } from './lib/errors.js';
 import { createRoutes } from './routes/index.js';
 import { createCombateController } from './controllers/combateController.js';
+import { createTvController } from './controllers/tvController.js';
 import { openapi } from './docs/openapi.js';
 
-export function createApp({ service, health = async () => true }) {
+export function createApp({ service, tvs, health = async () => true }) {
   const app = express();
   app.use(helmet({ contentSecurityPolicy: false }));
   app.use(cors());
@@ -33,7 +34,7 @@ export function createApp({ service, health = async () => true }) {
   app.use('/api/combates/docs', swaggerUi.serve, swaggerUi.setup(openapi));
   app.get('/api/combates/openapi.json', (req, res) => res.json(openapi));
 
-  app.use('/api/combates', createRoutes(createCombateController(service)));
+  app.use('/api/combates', createRoutes(createCombateController(service), createTvController(tvs)));
 
   app.use(errorHandler);
   return app;

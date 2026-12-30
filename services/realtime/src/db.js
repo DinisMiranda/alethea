@@ -49,6 +49,19 @@ export async function migrate() {
       UNIQUE (combate_id, character_id)
     );
     CREATE INDEX IF NOT EXISTS idx_combatentes_dono ON combatentes(owner_id);
+    -- Uma TV à espera tem código; depois de aprovada tem campanha.
+    CREATE TABLE IF NOT EXISTS tvs (
+      id          UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+      codigo      CHAR(4)     UNIQUE,
+      token_hash  CHAR(64)    NOT NULL UNIQUE,
+      campaign_id UUID,
+      mestre_id   UUID,
+      mesa        JSONB,
+      opcoes      JSONB,
+      expira_em   TIMESTAMPTZ NOT NULL,
+      ligada_em   TIMESTAMPTZ
+    );
+    CREATE INDEX IF NOT EXISTS idx_tvs_campanha ON tvs(campaign_id);
   `);
   logger.info('migração concluída');
 }

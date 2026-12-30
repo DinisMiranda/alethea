@@ -141,8 +141,8 @@ Passa sempre os ecrãs para os componentes que já existem e para os tokens. Nã
 - A defesa de SIC é a 12 e 13/01/2027 e usa este backend: `main` tem de continuar estável.
 
 **Por fazer** (por prioridade; os RF e RNF são os do relatório intermédio de CMU)
-1. **Mesa de combate em tempo real** (RF16, essencial; RF17; RNF04, latência < 1 s): encontros, combatentes, ordem de iniciativa, dano e condições. Plano aprovado em `docs/plano-combate.md`. Feito: serviço `realtime` com a API REST e o WebSocket, e a app do mestre e dos jogadores (passos 1 a 4). Falta a TV.
-2. **Vista TV** (RF19): Expo web, ecrãs T1 a T5. Depende do tempo real.
+1. **Mesa de combate em tempo real** (RF16, essencial; RF17; RNF04, latência < 1 s): encontros, combatentes, ordem de iniciativa, dano e condições. Plano aprovado em `docs/plano-combate.md`. Feito: serviço `realtime` com a API REST e o WebSocket, e a app do mestre e dos jogadores (passos 1 a 4).
+2. **Vista TV** (RF19): feita em `/tv` (Expo web), T1 a T4. O T5 pede XP e momentos da sessão, que o modelo não tem.
 3. **Login com Google** (RF01): não existe. Precisa das credenciais OAuth da equipa.
 4. **Testes:** telemóveis reais (Android e iOS), iPad e PC, e teste SUS com 5 pessoas (RNF08).
 
