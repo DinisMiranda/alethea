@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { ActivityIndicator, ScrollView, View } from 'react-native';
-import { useIsFocused, useLocalSearchParams } from 'expo-router';
+import { router, useIsFocused, useLocalSearchParams } from 'expo-router';
 import { useKeepAwake } from 'expo-keep-awake';
 import { Dices, Flag, Undo2 } from 'lucide-react-native';
 import { fonts, radius, spacing } from '@alethea/tokens';
@@ -11,7 +11,8 @@ import { Confirmar } from '@/components/Confirmar';
 import { Button, Header, IconButton, Rotulo, Screen, Text } from '@/components/ui';
 import { erroDe } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
-import { aJogar, aSeguir, fichasForaDoCombate, pedidoIniciativa, regraIniciativa } from '@/lib/combate';
+import { aSeguir, fichasForaDoCombate, pedidoIniciativa, regraIniciativa, resumoCombate } from '@/lib/combate';
+import { useMesa } from '@/lib/mesa';
 import { useCampaign, useCampaignCharacters } from '@/lib/queries';
 import type { Combate } from '@/lib/types';
 import { useAbrirCombate, useCombate, useMudarCombate, useSeguirCombate } from '@/lib/useCombate';
@@ -99,7 +100,7 @@ function Mesa({ c, nome, sistema: nomeSistema, mestre }: { c: Combate; nome: str
       {focado ? <EcraLigado /> : null}
       <ScrollView contentContainerStyle={{ gap: spacing.m, paddingBottom: spacing.xl }}>
         <Rotulo accessibilityRole="text">{nome}</Rotulo>
-        {ativo ? <Vez c={c} /> : (
+        {ativo ? <Vez c={c} eu={eu} /> : (
           <Text variant="corpo/s" tone="secundario">
             {mestre ? `Junta quem entra no combate e lança a iniciativa (${regraIniciativa(sistema.id)}). Toca num combatente para o mudar.` : 'O mestre está a preparar o combate.'}
           </Text>
@@ -131,6 +132,8 @@ function Mesa({ c, nome, sistema: nomeSistema, mestre }: { c: Combate; nome: str
         </View>
       ) : null}
 
+      {!mestre ? <AMaoDoJogador ficha={c.combatentes.find((p) => p.ownerId === eu)?.characterId ?? null} /> : null}
+
       {aberto ? <CombatenteSheet key={aberto.id} campaignId={c.campaignId} p={aberto} sistema={sistema} mestre={mestre} onClose={() => setAbertoId(null)} /> : null}
       {inimigo ? <InimigoSheet combate={c} sistema={sistema.id} onClose={() => setInimigo(false)} /> : null}
       {aTerminar ? (
@@ -142,14 +145,24 @@ function Mesa({ c, nome, sistema: nomeSistema, mestre }: { c: Combate; nome: str
   );
 }
 
+/** O que um jogador usa na sua vez, sem sair do combate por muito tempo: a ficha e os dados. */
+function AMaoDoJogador({ ficha }: { ficha: string | null }) {
+  const abrirDados = useMesa((s) => s.abrirDados);
+  return (
+    <View style={{ flexDirection: 'row', gap: spacing.s, paddingVertical: spacing.s }}>
+      {ficha ? <Button label="A minha ficha" variant="contorno" size="m" style={{ flex: 1 }} onPress={() => router.push(`/personagens/${ficha}`)} /> : null}
+      <Button label="Lançar dados" size="m" style={{ flex: 1 }} onPress={abrirDados} />
+    </View>
+  );
+}
+
 /** Faixa dourada de quem está a jogar, como na TV. */
-function Vez({ c }: { c: Combate }) {
+function Vez({ c, eu }: { c: Combate; eu?: string }) {
   const { colors } = useTheme();
-  const vez = aJogar(c);
   const seguinte = aSeguir(c);
   return (
     <View accessible accessibilityLiveRegion="polite" style={{ gap: 2, padding: spacing.m, borderRadius: radius.m, backgroundColor: colors.superficie.marca }}>
-      <Text variant="nome/m" tone="sobreMarca">{vez ? `A vez de ${vez.nome}` : 'O mestre está a jogar'}</Text>
+      <Text variant="nome/m" tone="sobreMarca">{resumoCombate(c, eu).texto}</Text>
       {seguinte ? <Text variant="corpo/s" tone="sobreMarca" style={{ fontFamily: fonts.textoSemiBold }}>{`A seguir: ${seguinte.nome}`}</Text> : null}
     </View>
   );

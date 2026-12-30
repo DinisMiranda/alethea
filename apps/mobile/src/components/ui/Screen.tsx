@@ -2,6 +2,7 @@ import type { PropsWithChildren } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { spacing } from '@alethea/tokens';
+import { FaixaCombate } from '@/components/combate/FaixaCombate';
 import { BarraLigacao } from '@/components/offline/BarraLigacao';
 import { useTheme } from '@/theme';
 import { LARGURA } from '@/lib/layout';
@@ -32,6 +33,7 @@ export function Screen({ children, scroll = false, divisor = true, largura = 'li
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.superficie.fundo }} edges={['top', 'left', 'right']}>
       <BarraLigacao />
+      <FaixaCombate />
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         {scroll ? <ScrollView contentContainerStyle={{ flexGrow: 1 }} keyboardShouldPersistTaps="handled">{content}</ScrollView> : content}
       </KeyboardAvoidingView>

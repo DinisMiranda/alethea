@@ -22,13 +22,12 @@ export function receberCombate(campaignId: string, novo: Combate | null) {
 }
 
 /**
- * O combate aberto da campanha, ou null. As mudanças chegam pelo WebSocket; o pedido periódico cobre as falhas:
- * de 5 em 5 segundos sem ligação ao vivo, de 30 em 30 com ela (uma ligação morta pode demorar a dar sinal).
+ * O combate aberto da campanha, ou null. Quem o mantém em dia é o CombateAoVivo (WebSocket e, para cobrir falhas,
+ * um pedido de tempos a tempos): `intervalo` é só para ele, senão cada ecrã montado fazia os seus pedidos.
  */
-export function useCombate(campaignId: string) {
-  const ligado = useAoVivo((s) => s.ligado && s.campanha === campaignId);
+export function useCombate(campaignId: string, intervalo?: number) {
   return useQuery({
-    queryKey: chave(campaignId), enabled: !!campaignId, refetchInterval: ligado ? 30_000 : 5_000,
+    queryKey: chave(campaignId), enabled: !!campaignId, refetchInterval: intervalo ?? false,
     queryFn: async () => {
       const novo = await ler(campaignId);
       return maisRecente(queryClient.getQueryData<Combate | null>(chave(campaignId)), novo);
