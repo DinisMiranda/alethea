@@ -66,6 +66,7 @@ export function Placa({ estado, roll, mao, dica, erro, foraDaMesa, onTentar, red
               </View>
             ))}
           </View>
+          {roll.local ? <Text variant="corpo/xs" tone="aviso">Lançado sem ligação: só tu vês.</Text> : null}
           {foraDaMesa ? <Text variant="corpo/xs" tone="secundario">+{foraDaMesa} dados só no resultado</Text> : null}
         </View>
       </Animated.View>

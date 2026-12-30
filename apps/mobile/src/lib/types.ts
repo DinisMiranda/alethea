@@ -89,6 +89,8 @@ export type Roll = {
     resultado?: { modo: 'd20' | 'd100' | 'pool' | 'ordem'; grau?: string; alvo?: number; natural?: number; sucessos?: number; fome?: number[] };
   };
   createdAt: string;
+  /** Lançado no aparelho, sem ligação: só quem lançou o vê. */
+  local?: boolean;
 };
 
 /** Fórmula guardada no serviço Dados: um nome e uma expressão por versão ("Normal", "Discente"…). */

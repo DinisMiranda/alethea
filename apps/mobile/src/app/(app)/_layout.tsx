@@ -2,6 +2,8 @@ import { Redirect } from 'expo-router';
 import { Tabs } from 'expo-router/js-tabs';
 import { MenuDados } from '@/components/MenuDados';
 import { NavBar } from '@/components/NavBar';
+import { LembretesSync } from '@/components/offline/LembretesSync';
+import { OfflineSync } from '@/components/offline/OfflineSync';
 import { PreferenciasSync } from '@/components/PreferenciasSync';
 import { useAuth } from '@/lib/auth';
 import { useLayout } from '@/lib/useLayout';
@@ -29,6 +31,8 @@ export default function AppLayout() {
       </Tabs>
       <MenuDados />
       <PreferenciasSync />
+      <OfflineSync />
+      <LembretesSync />
     </>
   );
 }

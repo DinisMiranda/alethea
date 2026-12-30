@@ -14,7 +14,7 @@ import { bonito } from '@/lib/dados/expressao';
 import { planoDaExpressao } from '@/lib/dados/mao';
 import { recursosDaFicha, type RecursoFicha } from '@/lib/ficha';
 import { useMesa } from '@/lib/mesa';
-import { keys, useApiMutation, useCharacter } from '@/lib/queries';
+import { keys, useApiMutation, useCharacter, useGuardarRecurso } from '@/lib/queries';
 import { type Sistema } from '@/lib/sistemas';
 import { useCatalogoDaCampanha } from '@/lib/useCatalogo';
 import { itemId, type Character, type RollBody } from '@/lib/types';
@@ -66,7 +66,7 @@ function FichaCompleta({ c }: { c: Character }) {
   const [novaPericia, setNovaPericia] = useState(false);
 
   const testarNaMesa = useMesa((m) => m.testarNaMesa);
-  const atualizar = useApiMutation((v: { k: string; atual: number }) => api<Character>(`/characters/${c.id}/resources/${v.k}`, { method: 'PUT', json: { atual: v.atual } }), [keys.character(c.id)]);
+  const atualizar = useGuardarRecurso(c.id);
   const apagar = useApiMutation(() => api(`/characters/${c.id}`, { method: 'DELETE' }), [keys.characters]);
 
   /** Todos os lançamentos da ficha caem na mesa dos Dados, com uma faixa a dizer de onde vêm. */
@@ -175,7 +175,7 @@ function FichaCompleta({ c }: { c: Character }) {
 
       {recurso ? (
         <RecursoSheet r={recurso} aGuardar={atualizar.isPending} erro={erroDe(atualizar.error)} onClose={() => { setRecurso(null); atualizar.reset(); }}
-          onGuardar={(atual) => atualizar.mutate({ k: recurso.chave, atual }, { onSuccess: () => setRecurso(null) })} />
+          onGuardar={(atual) => atualizar.mutate({ chave: recurso.chave, atual }, { onSuccess: () => setRecurso(null) })} />
       ) : null}
 
       {novaPericia ? <NovaPericia c={c} sistema={sistema} onClose={() => setNovaPericia(false)} /> : null}

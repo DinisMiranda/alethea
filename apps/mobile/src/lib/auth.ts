@@ -1,7 +1,9 @@
 import { Platform } from 'react-native';
 import { create } from 'zustand';
 import { api, setTokenProvider, setUnauthorizedHandler } from './api';
-import { queryClient } from './queryClient';
+import { definirLembretes } from './notificacoesLocais';
+import { abrirCache, apagarCache } from './offline/cache';
+import { useOffline } from './offline/store';
 import { storage as local } from './storage';
 
 export type User = { id: string; username: string; email: string };
@@ -25,10 +27,14 @@ type AuthState = {
   logout: () => Promise<void>;
 };
 
+/** Abre o que está guardado no aparelho para esta conta, antes de mostrar a app. */
+const abrirGuardado = (userId: string) => Promise.all([abrirCache(userId), useOffline.getState().abrir(userId)]);
+
 export const useAuth = create<AuthState>((set) => {
   /** Guarda a sessão devolvida pelo Auth (login ou registo). */
   const entrar = async (res: AuthResponse) => {
     await storage.set(JSON.stringify({ user: res.user, token: res.accessToken }));
+    await abrirGuardado(res.user.id);
     set({ user: res.user, token: res.accessToken });
   };
   return {
@@ -43,6 +49,7 @@ export const useAuth = create<AuthState>((set) => {
       if (raw) {
         try {
           const { user, token } = JSON.parse(raw) as { user: User; token: string };
+          await abrirGuardado(user.id);
           set({ user, token });
         } catch {
           await storage.clear(); // sessão guardada corrompida: começa sem sessão
@@ -55,7 +62,9 @@ export const useAuth = create<AuthState>((set) => {
     logout: async () => {
       await storage.clear();
       set({ user: null, token: null });
-      queryClient.clear();
+      apagarCache();
+      useOffline.getState().fechar();
+      void definirLembretes([]);
     },
   };
 });
