@@ -167,6 +167,12 @@ async function main() {
     token: demo, body: { title: 'Sessão 3 · Sob a vila', scheduledAt: emDias(10) },
   });
   await api('PUT', `/sessions/${s1.id}/attendance`, { token: demo, body: { status: 'presente' } });
+  await api('PATCH', `/sessions/${s1.id}`, {
+    token: demo, body: { resumo: 'O grupo chegou a Santo Berço ao cair da noite. A capela está fechada há semanas e ninguém na vila quer dizer porquê. Ficou por descobrir quem deixou o símbolo na porta.' },
+  });
+  await api('POST', `/campaigns/${veu.id}/diario`, { token: demo, body: { tipo: 'npc', nome: 'Padre Anselmo', descricao: 'Guarda a chave da capela e evita falar dela.' } });
+  await api('POST', `/campaigns/${veu.id}/diario`, { token: demo, body: { tipo: 'npc', nome: 'A mulher do véu', descricao: 'Aparece no sonho de quem dorme na estalagem.', visivel: false } });
+  await api('POST', `/campaigns/${veu.id}/diario`, { token: demo, body: { tipo: 'local', nome: 'Capela de Santo Berço', descricao: 'Fechada por fora, com um símbolo riscado na porta.' } });
   const c1 = await api('POST', `/campaigns/${costa.id}/sessions`, {
     token: mestre, body: { title: 'Sessão 4 · Abordagem ao Albatroz', scheduledAt: emDias(5, 20) },
   });

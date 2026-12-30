@@ -12,7 +12,7 @@ const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 export const newJoinCode = () => Array.from(crypto.randomBytes(6), (b) => ALPHABET[b % ALPHABET.length]).join('');
 
 /** Regras de negócio das campanhas, membros, sessões e notas. */
-export function createCampaignService({ campaigns, sessions, notes, events = { publish }, http = callService }) {
+export function createCampaignService({ campaigns, sessions, notes, diario, events = { publish }, http = callService }) {
   async function requireMember(campaignId, userId) {
     const campaign = await campaigns.findById(campaignId);
     if (!campaign) throw notFound('Campanha');
@@ -147,6 +147,26 @@ export function createCampaignService({ campaigns, sessions, notes, events = { p
       await requireMember(session.campaignId, userId);
       await sessions.setAttendance(sessionId, userId, status);
       return { sessionId, userId, status };
+    },
+
+    /** Diário: NPCs e locais. Só o mestre escreve; os jogadores só recebem o que ele já revelou. */
+    async listDiario(id, userId) {
+      const { role } = await requireMember(id, userId);
+      return diario.list(id, role !== 'mestre');
+    },
+    async createRegisto(id, userId, data) {
+      await requireMaster(id, userId);
+      return diario.create(id, data);
+    },
+    async updateRegisto(id, registoId, userId, data) {
+      await requireMaster(id, userId);
+      const registo = await diario.update(id, registoId, data);
+      if (!registo) throw notFound('Registo');
+      return registo;
+    },
+    async removeRegisto(id, registoId, userId) {
+      await requireMaster(id, userId);
+      if (!(await diario.remove(id, registoId))) throw notFound('Registo');
     },
 
     listNotes: (userId, campaignId) => notes.list(userId, campaignId),

@@ -69,6 +69,18 @@ export async function migrate() {
     CREATE INDEX IF NOT EXISTS idx_notes_owner ON notes(owner_id);
     ALTER TABLE notes ADD COLUMN IF NOT EXISTS session_id UUID REFERENCES sessions(id) ON DELETE SET NULL;
     CREATE INDEX IF NOT EXISTS idx_notes_session ON notes(session_id);
+    ALTER TABLE sessions ADD COLUMN IF NOT EXISTS resumo TEXT NOT NULL DEFAULT '';
+    CREATE TABLE IF NOT EXISTS diario (
+      id          UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+      campaign_id UUID NOT NULL REFERENCES campaigns(id) ON DELETE CASCADE,
+      tipo        VARCHAR(8) NOT NULL CHECK (tipo IN ('npc', 'local')),
+      nome        VARCHAR(80) NOT NULL,
+      descricao   TEXT NOT NULL DEFAULT '',
+      visivel     BOOLEAN NOT NULL DEFAULT true,
+      created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+      updated_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+    );
+    CREATE INDEX IF NOT EXISTS idx_diario_campaign ON diario(campaign_id);
   `);
   logger.info('migração concluída');
 }

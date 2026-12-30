@@ -24,6 +24,15 @@ const sessaoZero = z.object({
 // No PATCH, coverUrl: null tira a capa.
 export const campaignPatch = campaignBody.partial().extend({ coverUrl: imagemUrl.nullable().optional(), status: z.enum(['ativa', 'pausada', 'terminada']).optional(), sessaoZero: sessaoZero.optional() });
 const sessionBody = z.object({ title: z.string().trim().min(2).max(80), scheduledAt: z.iso.datetime({ offset: true }) });
+/** No PATCH, resumo é o recap da sessão, que toda a mesa lê ('' apaga-o). */
+export const sessionPatch = sessionBody.partial().extend({ resumo: z.string().trim().max(5000).optional() });
+export const registoBody = z.object({
+  tipo: z.enum(['npc', 'local']),
+  nome: z.string().trim().min(1).max(80),
+  descricao: z.string().trim().max(2000).optional(),
+  visivel: z.boolean().optional(),
+});
+export const registoPatch = registoBody.omit({ tipo: true }).partial();
 const noteBody = z.object({ title: z.string().trim().min(1).max(120), body: z.string().max(20000).optional(), campaignId: id.optional(), sessionId: id.nullable().optional() });
 
 export function createCampaignController(s) {
@@ -47,9 +56,14 @@ export function createCampaignController(s) {
 
     listSessions: async (req, res) => res.json(await s.listSessions(parse(id, req.params.id), uid(req))),
     createSession: async (req, res) => res.status(201).json(await s.createSession(parse(id, req.params.id), uid(req), parse(sessionBody, req.body))),
-    updateSession: async (req, res) => res.json(await s.updateSession(parse(id, req.params.sessionId), uid(req), parse(sessionBody.partial(), req.body))),
+    updateSession: async (req, res) => res.json(await s.updateSession(parse(id, req.params.sessionId), uid(req), parse(sessionPatch, req.body))),
     removeSession: async (req, res) => { await s.removeSession(parse(id, req.params.sessionId), uid(req)); res.status(204).end(); },
     setAttendance: async (req, res) => res.json(await s.setAttendance(parse(id, req.params.sessionId), uid(req), parse(z.object({ status: z.enum(['presente', 'ausente']) }), req.body).status)),
+
+    listDiario: async (req, res) => res.json(await s.listDiario(parse(id, req.params.id), uid(req))),
+    createRegisto: async (req, res) => res.status(201).json(await s.createRegisto(parse(id, req.params.id), uid(req), parse(registoBody, req.body))),
+    updateRegisto: async (req, res) => res.json(await s.updateRegisto(parse(id, req.params.id), parse(id, req.params.registoId), uid(req), parse(registoPatch, req.body))),
+    removeRegisto: async (req, res) => { await s.removeRegisto(parse(id, req.params.id), parse(id, req.params.registoId), uid(req)); res.status(204).end(); },
 
     listNotes: async (req, res) => res.json(await s.listNotes(uid(req), req.query.campaignId ? parse(id, req.query.campaignId) : undefined)),
     getNote: async (req, res) => res.json(await s.getNote(parse(id, req.params.noteId), uid(req))),

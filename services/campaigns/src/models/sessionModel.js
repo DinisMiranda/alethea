@@ -1,6 +1,6 @@
 import { pool } from '../db.js';
 
-const S = 'id, campaign_id AS "campaignId", title, scheduled_at AS "scheduledAt", created_at AS "createdAt"';
+const S = 'id, campaign_id AS "campaignId", title, resumo, scheduled_at AS "scheduledAt", created_at AS "createdAt"';
 
 export const sessionModel = {
   async list(campaignId) {
@@ -21,10 +21,10 @@ export const sessionModel = {
     const { rows } = await pool.query(`INSERT INTO sessions (campaign_id, title, scheduled_at) VALUES ($1,$2,$3) RETURNING ${S}`, [campaignId, title, scheduledAt]);
     return rows[0];
   },
-  async update(id, { title, scheduledAt }) {
+  async update(id, { title, scheduledAt, resumo }) {
     const { rows } = await pool.query(
-      `UPDATE sessions SET title = COALESCE($2,title), scheduled_at = COALESCE($3,scheduled_at) WHERE id = $1 RETURNING ${S}`,
-      [id, title ?? null, scheduledAt ?? null],
+      `UPDATE sessions SET title = COALESCE($2,title), scheduled_at = COALESCE($3,scheduled_at), resumo = COALESCE($4,resumo) WHERE id = $1 RETURNING ${S}`,
+      [id, title ?? null, scheduledAt ?? null, resumo ?? null],
     );
     return rows[0] ?? null;
   },

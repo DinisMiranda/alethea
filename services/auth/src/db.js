@@ -26,7 +26,7 @@ export async function migrate() {
       email         VARCHAR(254) NOT NULL UNIQUE,
       password_hash TEXT         NOT NULL,
       display_name  VARCHAR(64),
-      preferences   JSONB        NOT NULL DEFAULT '{"idioma":"pt-PT","tema":"escuro","sistemas":[]}',
+      preferences   JSONB        NOT NULL DEFAULT '{"idioma":"pt-PT","tema":"escuro"}',
       created_at    TIMESTAMPTZ  NOT NULL DEFAULT now(),
       updated_at    TIMESTAMPTZ  NOT NULL DEFAULT now()
     );
@@ -37,6 +37,8 @@ export async function migrate() {
       attempts   INT         NOT NULL DEFAULT 0,
       created_at TIMESTAMPTZ NOT NULL DEFAULT now()
     );
+    -- Sem "sistemas" por omissão: é assim que a app sabe que a conta ainda não escolheu (primeiro acesso).
+    ALTER TABLE users ALTER COLUMN preferences SET DEFAULT '{"idioma":"pt-PT","tema":"escuro"}';
   `);
   logger.info('migração concluída');
 }

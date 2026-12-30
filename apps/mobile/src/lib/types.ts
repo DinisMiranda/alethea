@@ -75,7 +75,12 @@ export type Presenca = 'presente' | 'ausente';
 export type Session = {
   id: string; campaignId: string; title: string; scheduledAt: string; createdAt?: string;
   attendance?: { userId: string; status: Presenca }[];
+  /** O que aconteceu, escrito pelo mestre para toda a mesa. */
+  resumo?: string;
 };
+
+/** Diário da campanha: personagem do mestre ou lugar. Os jogadores só recebem os visíveis. */
+export type Registo = { id: string; campaignId: string; tipo: 'npc' | 'local'; nome: string; descricao: string; visivel: boolean };
 
 export type Roll = {
   id: string;
