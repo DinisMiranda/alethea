@@ -94,7 +94,7 @@ Alternativa (não implementada) se for preciso começar a animação antes da re
 | reduzir movimento | sem física: os dados aparecem logo pousados em fila com o valor para cima | resultado logo | igual |
 | sem WebGL | silhuetas 2D com o valor (`.plano2d`) | igual | igual |
 
-Sem rede **não há resultado**: quem decide é o servidor. Quando existir o modo offline (RNF06), o lançamento local deve aparecer marcado "Lançado sem rede · por sincronizar" (decisão em aberto, secção 11).
+Sem ligação, o lançamento faz-se no aparelho e a placa e o registo dizem "Lançado sem ligação: só tu vês." Nunca é enviado para o servidor nem conta para a mesa. Se o pedido passar do tempo limite, não há resultado local: o servidor pode já ter lançado.
 
 ## 8. Acessibilidade
 
@@ -176,7 +176,7 @@ Motion: usar `duration.base` (250) para a entrada da placa e o regresso à mão 
 
 ## 11. Decisões em aberto (Dinis)
 
-1. **Sem rede**: até haver modo offline, recusar o lançamento (como no protótipo) ou lançar localmente e marcar "por sincronizar"? Isto mexe na confiança dos lançamentos numa campanha.
+1. **Sem rede**: implementado como em `design-sistemas.md` (lança no aparelho, só quem lança vê, não se sincroniza). Falta o grupo confirmar.
 2. **Lançamentos dos outros** (tempo real na Mesa, prioridade 1): mostrar os dados dos outros jogadores a cair na minha mesa (como o D&D Beyond) ou só no registo? Proponho só no registo por omissão, com interruptor.
 3. **d10 normal com "10" ou "0"** na face. O protótipo usa 1–10 (mais claro para quem começa; os dados reais usam 0).
 4. **Som** de dados a bater (não incluído). Precisava de `expo-audio` e de amostras com licença livre.

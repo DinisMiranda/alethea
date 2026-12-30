@@ -88,6 +88,8 @@ GraphQL: `POST /api/characters/graphql`. Painel do RabbitMQ: `http://localhost:1
   - `src/lib/api.ts`: fetch para `${API_URL}/api…` com o Bearer token.
   - `src/lib/queries.ts`: hooks do React Query e `useApiMutation`, que invalida as chaves no fim.
   - `src/lib/types.ts`: formas das respostas.
+  - `src/lib/ligacao.ts`: se o servidor responde (muda com o resultado de cada pedido).
+  - As regras dos lançamentos existem em dois sítios: `services/dice/app/services` e `src/lib/dados/local.ts`. Muda as duas.
   - `src/lib/auth.ts`: zustand, sessão no SecureStore.
 - **Tema:** `useTheme()` devolve `{ name, colors, setTheme }`; escuro por omissão.
 - **Fontes:** Grenze Gotisch (títulos), Afacad Flux (texto), Cinzel Decorative (logótipo).
@@ -126,6 +128,8 @@ Passa sempre os ecrãs para os componentes que já existem e para os tokens. Nã
   - Personagens: assistente de criação por sistema e ficha genérica (lançar perícias, atributos e rituais pelo serviço Dados);
   - Dados: mesa 3D e lançar ao abanar o telemóvel;
   - Notas;
+  - Offline (RNF06): os dados já vistos ficam no aparelho; os recursos da ficha mudam sem ligação e seguem por uma fila (`src/lib/offline`); os lançamentos sem ligação fazem-se no aparelho e só quem lança os vê (`src/lib/dados/local.ts`);
+  - Lembrete da sessão (RF14): notificações locais 1 hora ou 1 dia antes (`src/lib/lembretes.ts`); falta testar em telemóveis reais;
   - Perfil: editar, sistemas, definições, tema, avisos e preferências de notificações.
 
 **Prazos de CMU** (confirmar no Moodle)
@@ -136,18 +140,16 @@ Passa sempre os ecrãs para os componentes que já existem e para os tokens. Nã
 **Por fazer** (por prioridade; os RF e RNF são os do relatório intermédio de CMU)
 1. **Mesa de combate em tempo real** (RF16, essencial; RF17; RNF04, latência < 1 s): encontros, combatentes, ordem de iniciativa, dano e condições. Falta no backend e na app. Proposta: WebSocket, por exemplo num serviço `realtime` ligado aos eventos do RabbitMQ. O plano tem de ser aprovado antes de se escrever código.
 2. **Vista TV** (RF19): Expo web, ecrãs T1 a T5. Depende do tempo real.
-3. **Modo offline** (RNF06): ficha e dados sem internet, com fila de sincronização.
-4. **Lembrete da sessão por notificação** (RF14), com Expo Notifications. Serve também o relógio.
-5. **Diário da campanha** (RF15): recap das sessões, NPCs e locais. Hoje só há notas.
-6. **Confirmar na app:** login com Google (RF01), escolha de sistemas no primeiro acesso (RF03), explicação dos termos (RF20) e detalhe de ritual e de arma.
-7. **Testes:** telemóveis reais (Android e iOS), iPad e PC, e teste SUS com 5 pessoas (RNF08).
+3. **Diário da campanha** (RF15): recap das sessões, NPCs e locais. Hoje só há notas.
+4. **Confirmar na app:** login com Google (RF01), escolha de sistemas no primeiro acesso (RF03), explicação dos termos (RF20) e detalhe de ritual e de arma.
+5. **Testes:** telemóveis reais (Android e iOS), iPad e PC, e teste SUS com 5 pessoas (RNF08).
 
 Se faltar tempo, passam a trabalho futuro: relógio, NPCs e locais, e resumo automático do combate (RF18).
 
 **Calendário proposto**
 - Até 04/01: ponto 1.
 - Até 07/01: ponto 2.
-- Até 10/01: ponto 3 (versão básica), testes, relatório, poster e vídeo.
+- Até 10/01: testes, relatório, poster e vídeo.
 
 **Divisão do trabalho** (proposta; falta decidir quem fica com B e C)
 
