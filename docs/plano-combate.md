@@ -1,6 +1,6 @@
 # Plano: mesa de combate em tempo real e Vista TV
 
-> Estado: **aprovado pelo Dinis a 30/12/2026** (PR 3). **Feito: passos 1 a 4** (serviço, API REST, WebSocket com latência p95 de 39 ms e a app do mestre e dos jogadores). A seguir: passo 5. Cobre RF16, RF17, RF19 e RNF04 (latência < 1 s).
+> Estado: **aprovado pelo Dinis a 30/12/2026** (PR 3). **Feito: passos 1 a 5** (serviço, API REST, WebSocket com latência p95 de 39 ms, a app do mestre e dos jogadores, e a Vista TV). Cobre RF16, RF17, RF19 e RNF04 (latência < 1 s).
 > A parte A está atribuída ao Dinis no `CLAUDE.md`.
 
 ## O que se constrói
@@ -34,6 +34,8 @@ O mestre abre um combate numa campanha, junta combatentes, lança a iniciativa e
 | `POST /api/combates/:id/iniciativa` | mestre | Lançar para todos ou escrever valores |
 | `POST /api/combates/:id/turno` | mestre | Passar ou recuar o turno |
 | `POST /api/combates/:id/terminar` | mestre | Fechar |
+| `POST /api/combates/tvs` · `GET …/tvs/estado` | a TV, sem sessão | Pedir um código · saber se já foi aprovada |
+| `POST …/tvs/ligar` · `GET`, `PATCH`, `DELETE …/tvs` | mestre | Aprovar a TV · ver, mudar o que mostra, desligar |
 | `WS /api/combates/ws` | membros e TV | Receber o estado |
 
 Os jogadores não recebem os PV exatos dos inimigos nem os combatentes escondidos: o servidor filtra por papel antes de enviar. Dos inimigos recebem um estado aproximado: `ileso`, `ferido`, `critico` (até um quarto dos PV) ou `caido`.
@@ -45,6 +47,8 @@ Os jogadores não recebem os PV exatos dos inimigos nem os combatentes escondido
 3. **App, mestre:** preparar o combate, passar o turno, aplicar dano e condições.
 4. **App, jogadores:** ordem, de quem é a vez e a própria ficha. Aviso "É a tua vez".
 5. **Vista TV** (Expo web, `/tv`, T1 a T5): mostra um código, o mestre aprova-o na app e a TV recebe um token só de leitura para essa campanha.
+
+Do Figma ficaram de fora, por não haver dados para eles: o mapa do T3 (no lugar dele está quem joga, em grande), o T5 (XP e momentos da sessão; no fim do combate a TV volta ao ecrã de espera) e a leitura do código por QR.
 
 Cada passo é um PR. A app só depende do passo 2 para ser em tempo real: até lá usa o `GET`.
 

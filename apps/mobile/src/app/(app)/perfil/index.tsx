@@ -74,7 +74,8 @@ export default function Perfil() {
             onPress={() => router.push('/perfil/sistemas')} />
           <ListRow title="Avisos" chevron meta={naoLidos ? `${naoLidos} por ler` : undefined} onPress={() => router.push('/perfil/avisos')} />
           <ListRow title="Notificações" chevron onPress={() => router.push('/perfil/notificacoes')} />
-          <ListRow title="Ligar extensão" subtitle="Relógio e TV" emBreve />
+          <ListRow title="Ligar à TV" subtitle="O combate e os dados num ecrã grande" chevron onPress={() => router.push('/campanhas/tv')} />
+          <ListRow title="Ligar o relógio" emBreve />
           <ListRow title="Definições" chevron onPress={() => router.push('/perfil/definicoes')} />
         </View>
       </ScrollView>

@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import type { Combate } from './types';
+import type { Combate, DadoTv } from './types';
 
 /**
  * Ligação WebSocket ao serviço Tempo real. Só recebe: quem muda o combate fala com a API REST.
@@ -14,9 +14,11 @@ export const esperaReligar = (tentativa: number, acaso = Math.random()) => Math.
 
 type Opcoes = {
   apiUrl: string;
-  token: string;
-  campaignId: string;
+  /** Primeira mensagem: quem é a pessoa e a campanha, ou o token da TV. */
+  apresentacao: { token: string; campaignId: string } | { tv: string };
   aoReceber: (c: Combate | null) => void;
+  /** Lançamentos da mesa (só chegam à TV). */
+  aoLancar?: (d: DadoTv) => void;
   aoMudarEstado: (ligado: boolean) => void;
   /** O servidor recusou a ligação de vez. */
   aoParar: (codigo: number) => void;
@@ -24,7 +26,7 @@ type Opcoes = {
 };
 
 /** Liga e volta a ligar sozinha quando cai. Devolve a função que a termina. */
-export function ligarCombate({ apiUrl, token, campaignId, aoReceber, aoMudarEstado, aoParar, criar = (u) => new WebSocket(u) }: Opcoes): () => void {
+export function ligarCombate({ apiUrl, apresentacao, aoReceber, aoLancar, aoMudarEstado, aoParar, criar = (u) => new WebSocket(u) }: Opcoes): () => void {
   const url = `${apiUrl.replace(/^http/, 'ws')}/api/combates/ws`;
   let ws: WebSocket | null = null;
   let espera: ReturnType<typeof setTimeout> | undefined;
@@ -34,11 +36,12 @@ export function ligarCombate({ apiUrl, token, campaignId, aoReceber, aoMudarEsta
   const abrir = () => {
     const atual = criar(url);
     ws = atual;
-    atual.onopen = () => atual.send(JSON.stringify({ token, campaignId }));
+    atual.onopen = () => atual.send(JSON.stringify(apresentacao));
     atual.onmessage = (e) => {
       if (terminada) return;
-      let m: { tipo?: string; combate?: Combate | null };
+      let m: { tipo?: string; combate?: Combate | null; dado?: DadoTv };
       try { m = JSON.parse(String(e.data)); } catch { return; }
+      if (m.tipo === 'dado' && m.dado) aoLancar?.(m.dado);
       if (m.tipo !== 'combate') return;
       tentativa = 0;
       aoMudarEstado(true);

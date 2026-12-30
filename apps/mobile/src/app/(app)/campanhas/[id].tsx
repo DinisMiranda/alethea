@@ -118,6 +118,7 @@ function ProntaAJogar({ campanha: c }: { campanha: CampaignDetail }) {
       <Secao titulo="Convite"><Convite campanha={c} mestre={mestre} /></Secao>
       <DiarioSecao campaignId={c.id} sessoes={sessoes.data ?? []} mestre={mestre} />
       <NotasSecao campaignId={c.id} nome={c.name} notas={notas.data ?? []} />
+      {mestre ? <ListRow title="Ligar à TV" subtitle="O combate e os dados num ecrã grande" chevron onPress={() => router.push({ pathname: '/campanhas/tv', params: { id: c.id } })} /> : null}
       {!mestre ? (
         <ListRow title="Sair da campanha" titleTone="perigo" onPress={() => setASair(true)} />
       ) : null}

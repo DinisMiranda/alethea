@@ -7,7 +7,7 @@ import { aplicarPendentes, juntarLancamentos, mesmoRecurso } from './offline/fil
 import { enviarRecurso, guardarFicha, sincronizar } from './offline/sincronizar';
 import { useOffline } from './offline/store';
 import { queryClient } from './queryClient';
-import type { Campaign, CampaignDetail, Character, Formula, HouseRule, Note, Notification, PersonalizacaoResposta, Preferences, Presenca, Profile, Registo, Roll, RollBody, Role, SessaoZero, Session } from './types';
+import type { Campaign, CampaignDetail, Character, Formula, HouseRule, Note, Notification, OpcoesTv, PersonalizacaoResposta, Preferences, Presenca, Profile, Registo, Roll, RollBody, Role, SessaoZero, Session, Tv } from './types';
 
 /** Hooks de dados. As chaves agrupam por serviço para invalidar tudo de uma vez depois de uma alteração. */
 export const keys = {
@@ -20,6 +20,7 @@ export const keys = {
   notes: ['notes'] as const,
   sessions: (campaignId: string) => ['campaigns', 'sessions', campaignId] as const,
   diario: (campaignId: string) => ['campaigns', 'diario', campaignId] as const,
+  tvs: (campaignId: string) => ['tvs', campaignId] as const,
   rolls: ['rolls'] as const,
   formulas: ['formulas'] as const,
   me: ['me'] as const,
@@ -135,6 +136,20 @@ export const useGuardarRegisto = (campaignId: string) =>
 
 export const useApagarRegisto = (campaignId: string) =>
   useApiMutation((id: string) => api(`/campaigns/${campaignId}/diario/${id}`, { method: 'DELETE' }), [keys.diario(campaignId)]);
+
+/** TVs ligadas à mesa (só o mestre). */
+export const useTvs = (campaignId: string | null) =>
+  useQuery({ queryKey: keys.tvs(campaignId ?? ''), queryFn: () => api<Tv[]>(`/combates/tvs?campaignId=${campaignId}`), enabled: !!campaignId });
+
+/** Aprovar a TV que mostra este código. */
+export const useLigarTv = (campaignId: string) =>
+  useApiMutation((b: { codigo: string; opcoes: OpcoesTv }) => api<Tv>('/combates/tvs/ligar', { method: 'POST', json: { ...b, campaignId } }), [keys.tvs(campaignId)]);
+
+export const useMudarTv = (campaignId: string) =>
+  useApiMutation(({ id, opcoes }: { id: string; opcoes: Partial<OpcoesTv> }) => api<Tv>(`/combates/tvs/${id}`, { method: 'PATCH', json: { opcoes } }), [keys.tvs(campaignId)]);
+
+export const useDesligarTv = (campaignId: string) =>
+  useApiMutation((id: string) => api(`/combates/tvs/${id}`, { method: 'DELETE' }), [keys.tvs(campaignId)]);
 
 export const useNotes = () => useQuery({ queryKey: keys.notes, queryFn: () => api<Note[]>('/notes') });
 

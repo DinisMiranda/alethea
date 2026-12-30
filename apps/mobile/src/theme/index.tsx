@@ -70,6 +70,15 @@ export function AletheaThemeProvider({ children }: PropsWithChildren) {
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
 }
 
+/** Uma parte da app com aspeto próprio (a TV é sempre escura e já cresce sozinha), sem mexer nas preferências de ninguém. */
+export function TemaEscuroFixo({ children }: PropsWithChildren) {
+  const { reduzirMovimento } = useTheme();
+  const value = useMemo<ThemeContextValue>(() => ({
+    name: 'escuro', colors: themes.escuro, aparencia: PADRAO, reduzirMovimento, setAparencia: () => {}, setTheme: () => {},
+  }), [reduzirMovimento]);
+  return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
+}
+
 export function useTheme() {
   const ctx = useContext(ThemeContext);
   if (!ctx) throw new Error('useTheme tem de estar dentro de <AletheaThemeProvider>');
