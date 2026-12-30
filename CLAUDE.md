@@ -71,7 +71,7 @@ GraphQL: `POST /api/characters/graphql`. Painel do RabbitMQ: `http://localhost:1
 - **Camadas em todos os serviços:** `routes → controllers (validação zod/pydantic) → services (regras, sem HTTP) → models (BD)`. As dependências entram por parâmetro (`createXService({ ... })`) para os testes não precisarem de BD.
 - **Autenticação:** o Auth assina JWT RS256 (issuer `alethea-auth`). Os outros serviços validam localmente com a chave pública (`JWT_PUBLIC_KEY_FILE`, Docker secret).
 - **Chamadas síncronas:** `src/lib/http.js` → `callService(url, { token, timeoutMs: 2000, retries: 1 })`. Se o outro serviço não responder, devolve 503.
-- **Eventos:** exchange `alethea.events` (topic) no RabbitMQ, mensagens `{ type, at, payload }`. Eventos atuais: `utilizador.registado`, `utilizador.eliminado`, `convite.criado`, `sessao.agendada`, `dado.lancado`, `campanha.eliminada`, `membro.removido`, `combate.atualizado`, `personagem.recurso`.
+- **Eventos:** exchange `alethea.events` (topic) no RabbitMQ, mensagens `{ type, at, payload }`. Eventos atuais: `utilizador.registado`, `utilizador.eliminado`, `convite.criado`, `sessao.agendada`, `dado.lancado`, `campanha.eliminada`, `membro.removido`, `combate.atualizado`, `combate.tv`, `personagem.recurso`.
 - **Logs:** JSON com pino (o serviço Python imita o formato). Nunca registar passwords nem tokens.
 - **Novo endpoint:** acrescenta-o também ao `docs/openapi.js` (ou às anotações do FastAPI), à coleção Postman (`postman/`) e a um teste.
 
@@ -94,7 +94,7 @@ GraphQL: `POST /api/characters/graphql`. Painel do RabbitMQ: `http://localhost:1
   - `src/lib/auth.ts`: zustand, sessão no SecureStore.
 - **Tema:** `useTheme()` devolve `{ name, colors, setTheme }`; escuro por omissão.
 - **Fontes:** Grenze Gotisch (títulos), Afacad Flux (texto), Cinzel Decorative (logótipo).
-- **Acessibilidade:** `accessibilityRole` e `accessibilityLabel` nos botões e área de toque de 44 ou mais.
+- **Acessibilidade:** `accessibilityRole` e `accessibilityLabel` nos botões e área de toque de 44 ou mais. O estado (ligado, selecionado, aberto) vai com `{...estado({ … })}` de `src/lib/estadoAcessivel.ts`: a web ignora `accessibilityState`.
 
 ## Figma (só leitura)
 

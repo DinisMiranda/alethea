@@ -89,9 +89,11 @@ export const campaignModel = {
   async removeMember(campaignId, userId) {
     return (await pool.query('DELETE FROM campaign_members WHERE campaign_id = $1 AND user_id = $2', [campaignId, userId])).rowCount > 0;
   },
+  /** Devolve os ids das campanhas que eram dele e desapareceram. */
   async removeUserEverywhere(userId) {
-    await pool.query('DELETE FROM campaigns WHERE owner_id = $1', [userId]);
+    const { rows } = await pool.query('DELETE FROM campaigns WHERE owner_id = $1 RETURNING id', [userId]);
     await pool.query('DELETE FROM campaign_members WHERE user_id = $1', [userId]);
     await pool.query('DELETE FROM notes WHERE owner_id = $1', [userId]);
+    return rows.map((r) => r.id);
   },
 };

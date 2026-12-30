@@ -4,6 +4,7 @@ import { ChevronRight } from 'lucide-react-native';
 import { fonts, spacing } from '@alethea/tokens';
 import { useTheme } from '@/theme';
 import { Text } from './Text';
+import { estado } from '@/lib/estadoAcessivel';
 
 type Props = {
   title: string;
@@ -31,7 +32,7 @@ export function ListRow({ title, subtitle, meta, metaTone = 'marca', chevron, ri
   const { colors } = useTheme();
   const tocavel = !!onPress && !emBreve;
   return (
-    <Pressable accessibilityRole={tocavel ? (accessibilityRole ?? 'button') : undefined} accessibilityState={{ ...accessibilityState, disabled: emBreve }} accessibilityLabel={accessibilityLabel}
+    <Pressable accessibilityRole={tocavel ? (accessibilityRole ?? 'button') : undefined} {...estado({ ...accessibilityState, disabled: emBreve })} accessibilityLabel={accessibilityLabel}
       accessibilityHint={emBreve ? 'Ainda não disponível' : undefined} onPress={onPress} disabled={!tocavel}
       style={({ pressed }) => ({
         opacity: emBreve || esbatido ? (pressed ? 0.35 : 0.5) : pressed ? 0.7 : 1,

@@ -14,6 +14,7 @@ import * as dnd from '@/lib/sistemas/dnd5e/regras';
 import * as ordemR from '@/lib/sistemas/ordem/regras';
 import { MODELOS, type Modelo } from '@/lib/sistemas/vtm5/regras';
 import { useTheme } from '@/theme';
+import { estado } from '@/lib/estadoAcessivel';
 
 export type PassoProps = { sistema: Sistema; r: Rascunho; mudar: (m: Partial<Rascunho>) => void };
 
@@ -43,7 +44,7 @@ export function PassoEscolha({ sistema, r, mudar, escolha }: PassoProps & { esco
       {e.opcoes.map((o) => {
         const sel = r.escolhas[escolha] === o.id;
         return (
-          <Pressable key={o.id} accessibilityRole="radio" accessibilityState={{ checked: sel }} accessibilityLabel={`${o.nome}. ${o.descricao}`}
+          <Pressable key={o.id} accessibilityRole="radio" {...estado({ checked: sel })} accessibilityLabel={`${o.nome}. ${o.descricao}`}
             onPress={() => sel ? undefined : mudar({ escolhas: { ...r.escolhas, [escolha]: o.id }, ...(escolha === 'antecedente' ? { aumentos: {} } : {}), ...(escolha === 'classe' || escolha === 'antecedente' || escolha === 'origem' ? { pericias: [], pares: [] } : {}) })}
             style={({ pressed }) => ({
               padding: spacing.s, gap: spacing.xxs, borderRadius: radius.l, backgroundColor: colors.superficie.cartao,
@@ -72,7 +73,7 @@ function Seta({ dir, label, disabled, onPress }: { dir: 'menos' | 'mais'; label:
   const { colors } = useTheme();
   const Icon = dir === 'menos' ? ChevronLeft : ChevronRight;
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled }} disabled={disabled} onPress={onPress}
+    <Pressable accessibilityRole="button" accessibilityLabel={label} {...estado({ disabled })} disabled={disabled} onPress={onPress}
       style={({ pressed }) => ({ width: 44, height: 44, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', opacity: disabled ? 0.3 : pressed ? 0.6 : 1 })}>
       <Icon size={22} color={colors.icone.marca} />
     </Pressable>
@@ -154,7 +155,7 @@ export function AtributosDnd({ sistema, r, mudar }: PassoProps) {
         const sel = geracao === 'matriz' && ativo === id;
         return (
           <Pressable key={id} disabled={geracao !== 'matriz'} onPress={() => setAtivo(id)}
-            accessibilityRole={geracao === 'matriz' ? 'radio' : undefined} accessibilityState={geracao === 'matriz' ? { checked: sel } : undefined}
+            accessibilityRole={geracao === 'matriz' ? 'radio' : undefined} {...estado(geracao === 'matriz' ? { checked: sel } : undefined)}
             accessibilityLabel={`${at?.nome ?? id}: ${v ?? 'sem valor'}${v !== undefined ? `, modificador ${sinal(dnd.modificador(v))}` : ''}`}
             style={{ minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: spacing.s, paddingHorizontal: spacing.xs, borderRadius: radius.s,
               borderWidth: 1, borderColor: sel ? colors.borda.marca : 'transparent' }}>
@@ -313,7 +314,7 @@ export function PericiasVampiro({ sistema, r, mudar }: PassoProps) {
 function CaixaPericia({ nome, meta, marcada, trancada, desativada, onPress }: { nome: string; meta?: string; marcada: boolean; trancada?: boolean; desativada?: boolean; onPress?: () => void }) {
   const { colors } = useTheme();
   return (
-    <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: marcada, disabled: trancada || desativada }} accessibilityLabel={`${nome}${meta ? `, ${meta}` : ''}`}
+    <Pressable accessibilityRole="checkbox" {...estado({ checked: marcada, disabled: trancada || desativada })} accessibilityLabel={`${nome}${meta ? `, ${meta}` : ''}`}
       disabled={trancada || desativada} onPress={onPress}
       style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: spacing.s, opacity: desativada ? 0.5 : 1,
         borderBottomWidth: 1, borderBottomColor: colors.borda.subtil }}>

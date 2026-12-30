@@ -2,6 +2,7 @@ import { Pressable, ScrollView, View } from 'react-native';
 import { fonts, radius, spacing } from '@alethea/tokens';
 import { useTheme } from '@/theme';
 import { Text } from './Text';
+import { estado } from '@/lib/estadoAcessivel';
 
 /** Etiqueta em pílula: contorno da marca; quando ativa, fundo da marca. */
 export function Chip({ label, active, onPress }: { label: string; active?: boolean; onPress?: () => void }) {
@@ -15,7 +16,7 @@ export function Chip({ label, active, onPress }: { label: string; active?: boole
   if (!onPress) return pilula;
   // A pílula tem 30, mas a área de toque é mesmo de 44 (o hitSlop perde-se nas filas com scroll e na web).
   return (
-    <Pressable accessibilityRole="button" accessibilityState={{ selected: !!active }} onPress={onPress}
+    <Pressable accessibilityRole="button" {...estado({ premido: !!active })} onPress={onPress}
       style={({ pressed }) => ({ minWidth: 44, minHeight: 44, justifyContent: 'center', opacity: pressed ? 0.8 : 1 })}>
       {pilula}
     </Pressable>

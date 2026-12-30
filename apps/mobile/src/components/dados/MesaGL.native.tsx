@@ -12,6 +12,7 @@ import type { CorDadoNome, Variante } from '@/lib/dados/mao';
 import type { Solido } from '@/lib/dados/solidos';
 import { criarMotor, type Motor } from './motor';
 import type { PropsMesaGL } from './tipos';
+import { estado } from '@/lib/estadoAcessivel';
 
 // O Metro precisa de require() estático para incluir os assets.
 const ATLAS: Record<string, number> = {
@@ -149,7 +150,7 @@ export function MesaGL(props: PropsMesaGL) {
       accessible
       accessibilityRole="button"
       accessibilityLabel={props.rotulo}
-      accessibilityState={{ disabled: props.desativada }}
+      {...estado({ disabled: props.desativada })}
       accessibilityActions={[{ name: 'activate' }]}
       onAccessibilityAction={() => caixa.motor?.lancar()}
       {...gestos.panHandlers}>

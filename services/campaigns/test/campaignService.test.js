@@ -41,6 +41,15 @@ describe('campaignService', () => {
     expect(full.members.map((m) => m.username)).toEqual(['rita.m', 'tiago.rola']);
   });
 
+  it('quando a conta do mestre desaparece, avisa que as campanhas dele também', async () => {
+    const events = { publish: vi.fn() };
+    const removeUserEverywhere = vi.fn(async () => ['c1', 'c2']);
+    const s = createCampaignService({ campaigns: { removeUserEverywhere }, events });
+    await s.onUserDeleted('rita');
+    expect(removeUserEverywhere).toHaveBeenCalledWith('rita');
+    expect(events.publish.mock.calls).toEqual([['campanha.eliminada', { campaignId: 'c1' }], ['campanha.eliminada', { campaignId: 'c2' }]]);
+  });
+
   it('só o mestre agenda sessões, e isso publica sessao.agendada', async () => {
     const events = { publish: vi.fn() };
     const s = createCampaignService({ ...memory(), events });

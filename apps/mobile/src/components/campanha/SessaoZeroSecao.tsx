@@ -9,6 +9,7 @@ import type { Sistema } from '@/lib/sistemas';
 import type { CampaignDetail, SessaoZero } from '@/lib/types';
 import { useTheme } from '@/theme';
 import { Secao, Visto } from './Secao';
+import { estado } from '@/lib/estadoAcessivel';
 
 const FREQUENCIAS = ['Semanal', 'Quinzenal', 'Mensal'];
 const AJUDA: Record<CampoSessaoZero, string> = {
@@ -78,7 +79,7 @@ export function SessaoZeroSecao({ campanha, sistema, mestre, onLayout }: { campa
         return (
           <Pressable key={item.id} disabled={!mestre} onPress={() => (item.campo ? setEditar(item) : alternar(item.id))}
             accessibilityRole={mestre ? (item.campo ? 'button' : 'checkbox') : 'text'}
-            accessibilityState={item.campo ? undefined : { checked: marcado }}
+            {...estado(item.campo ? undefined : { checked: marcado })}
             accessibilityLabel={`${item.titulo}${valor ? `: ${valor}` : ''}${marcado ? ', combinado' : ', por combinar'}`}
             accessibilityHint={mestre && item.campo ? 'Abre para escrever o que ficou combinado' : undefined}
             style={({ pressed }) => ({ minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: spacing.s, paddingVertical: spacing.xs,
