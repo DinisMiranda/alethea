@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
-import { Link, router } from 'expo-router';
+import { router } from 'expo-router';
 import { CircleHelp } from 'lucide-react-native';
 import { spacing } from '@alethea/tokens';
-import { Button, LogoHorizontal, Screen, Text, TextField } from '@/components/ui';
+import { Button, LogoHorizontal, LinkTexto, Screen, Text, TextField } from '@/components/ui';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { useTheme } from '@/theme';
@@ -67,11 +67,11 @@ export default function Recuperar() {
 
   return (
     <Screen scroll>
-      <View style={{ alignItems: 'center', marginTop: 72 }}>
+      <View style={{ alignItems: 'center', marginTop: spacing.xl }}>
         <LogoHorizontal height={32} />
       </View>
-      <View style={{ alignItems: 'center', marginTop: enviado ? 64 : 112, gap: spacing.m }}>
-        <CircleHelp size={72} color={colors.icone.marca} strokeWidth={1.4} />
+      <View style={{ alignItems: 'center', marginTop: spacing.xl, gap: spacing.m }}>
+        <CircleHelp size={56} color={colors.icone.marca} strokeWidth={1.4} />
         <Text variant="display/m" align="center">Recuperar acesso</Text>
         <Text variant="corpo/m" align="center">
           {enviado
@@ -82,10 +82,10 @@ export default function Recuperar() {
       {enviado ? (
         <View style={{ marginTop: spacing.xl, gap: spacing.l }}>
           <TextField label="Código" placeholder="K7MP2XQA" autoCapitalize="characters" autoCorrect={false} autoComplete="one-time-code" value={code} onChangeText={setCode} error={errors.code} />
-          <TextField label="Nova Palavra-Passe" placeholder="********" secureTextEntry autoComplete="new-password" value={password} onChangeText={setPassword} error={errors.password} onSubmitEditing={redefinir} />
+          <TextField label="Nova palavra-passe" secureTextEntry autoComplete="new-password" value={password} onChangeText={setPassword} error={errors.password} onSubmitEditing={redefinir} />
         </View>
       ) : (
-        <View style={{ marginTop: spacing.xxl }}>
+        <View style={{ marginTop: spacing.xl }}>
           <TextField label="Email" placeholder="nome@exemplo.pt" keyboardType="email-address" autoCapitalize="none" autoComplete="email" value={email} onChangeText={setEmail} error={errors.email} onSubmitEditing={pedir} />
         </View>
       )}
@@ -99,11 +99,7 @@ export default function Recuperar() {
           <Text variant="corpo/m" tone="marca">Não recebi o código</Text>
         </Pressable>
       ) : null}
-      <View style={{ alignItems: 'center', marginTop: 'auto', marginBottom: spacing.xxl }}>
-        <Link href="/(auth)/login" replace>
-          <Text variant="corpo/m" tone="secundario" style={{ textDecorationLine: 'underline' }}>Voltar ao início de sessão</Text>
-        </Link>
-      </View>
+      <LinkTexto label="Voltar ao início de sessão" href="/(auth)/login" />
     </Screen>
   );
 }

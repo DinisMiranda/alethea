@@ -9,7 +9,7 @@ type Props<T extends string> = {
   options: Option<T>[];
   value: T;
   onChange: (v: T) => void;
-  /** 'separado': botões de 36 (filtros de C1). 'contido': trilho em pílula (P2, P4, P12). */
+  /** 'separado': botões de 44 (filtros de C1). 'contido': trilho em pílula (P2, P4, P12). */
   variant?: 'separado' | 'contido';
   label?: string;
   /** No 'contido': 'tabs' quando troca o conteúdo da página (A mesa / O jogo), 'opcoes' quando é uma escolha. */
@@ -46,10 +46,10 @@ export function Segmented<T extends string>({ options, value, onChange, variant 
         return (
           <Pressable key={o.value} accessibilityRole="tab" accessibilityState={{ selected: active }} onPress={() => onChange(o.value)}
             style={({ pressed }) => ({
-              flex: 1, height: 36, borderRadius: 9, alignItems: 'center', justifyContent: 'center',
+              flex: 1, minHeight: 44, borderRadius: radius.s, alignItems: 'center', justifyContent: 'center',
               backgroundColor: active ? colors.superficie.marca : colors.superficie.campo, opacity: pressed ? 0.8 : 1,
             })}>
-            <Text variant="corpo/m" tone={active ? 'principal' : 'secundario'} style={{ fontFamily: fonts.textoSemiBold }}>{o.label}</Text>
+            <Text variant="corpo/m" tone={active ? 'sobreMarca' : 'secundario'} style={{ fontFamily: fonts.textoSemiBold }}>{o.label}</Text>
           </Pressable>
         );
       })}

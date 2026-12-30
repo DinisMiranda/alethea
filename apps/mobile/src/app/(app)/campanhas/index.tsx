@@ -52,7 +52,7 @@ export default function Campanhas() {
           ))}
         </View>
 
-        <Rotulo style={{ marginTop: spacing.xl }}>Junta-te a uma mesa</Rotulo>
+        <Rotulo style={{ marginTop: spacing.xl }}>Juntar ou criar</Rotulo>
         <View style={{ gap: spacing.xs, marginTop: spacing.s }}>
           <Button label="Entrar com código" variant="contorno" size="m" onPress={() => setCodigo(true)} />
           <Button label="+ Criar campanha" size="m" onPress={() => router.push('/campanhas/criar')} />

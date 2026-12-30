@@ -30,7 +30,7 @@ export function Interruptor({ value, onChange, label, disabled, decorativo }: Pr
   const bola = useAnimatedStyle(() => ({ transform: [{ translateX: x.value * (LARGURA - BOTAO - 6) }] }));
 
   const trilho = (
-    <View style={{ width: LARGURA, height: ALTURA, borderRadius: ALTURA / 2, padding: 3, backgroundColor: value ? colors.superficie.marca : colors.superficie.campo }}>
+    <View style={{ width: LARGURA, height: ALTURA, borderRadius: ALTURA / 2, padding: value ? 3 : 2, borderWidth: value ? 0 : 1, borderColor: colors.texto.secundario, backgroundColor: value ? colors.superficie.marca : colors.superficie.campo }}>
       <Animated.View style={[{ width: BOTAO, height: BOTAO, borderRadius: BOTAO / 2, backgroundColor: value ? colors.superficie.fundo : colors.texto.secundario }, bola]} />
     </View>
   );

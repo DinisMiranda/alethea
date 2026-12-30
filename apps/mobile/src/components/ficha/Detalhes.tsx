@@ -37,7 +37,7 @@ const Valores = ({ pares }: { pares: [string, string][] }) => (
 );
 
 /** Detalhe de um ritual (Figma 661:29881): versões, custo e texto inteiro. Sem onLancar só se lê. */
-export function RitualSheet({ ritual: r, onClose, onLancar }: { ritual: Ritual; onClose: () => void; onLancar?: (versao: string, expressao: string) => void }) {
+export function RitualSheet({ ritual: r, onClose, onLancar, onTirar }: { ritual: Ritual; onClose: () => void; onTirar?: () => void; onLancar?: (versao: string, expressao: string) => void }) {
   const { height } = useWindowDimensions();
   const versoes = Object.entries(r.formulas ?? {});
   return (
@@ -50,12 +50,13 @@ export function RitualSheet({ ritual: r, onClose, onLancar }: { ritual: Ritual; 
       {onLancar ? versoes.map(([versao, expressao], i) => (
         <Button key={versao} label={`Lançar ${versao}`} variant={i === 0 ? 'primario' : 'contorno'} size="m" onPress={() => onLancar(versao, expressao)} />
       )) : null}
+      {onTirar ? <Button label="Tirar da ficha" variant="suave" size="m" onPress={onTirar} /> : null}
     </Sheet>
   );
 }
 
 /** Detalhe de uma arma (Figma 661:30181): dano, crítico, alcance e tipo. */
-export function ArmaSheet({ arma: w, onClose, onLancar }: { arma: Weapon; onClose: () => void; onLancar?: (dano: string) => void }) {
+export function ArmaSheet({ arma: w, onClose, onLancar, onTirar }: { arma: Weapon; onClose: () => void; onTirar?: () => void; onLancar?: (dano: string) => void }) {
   const pares = ([['Dano', w.dano], ['Crítico', w.critico], ['Alcance', w.alcance]] as const).flatMap(([r, v]) => (v ? [[r, v] as [string, string]] : []));
   const { dano } = w;
   return (
@@ -63,6 +64,7 @@ export function ArmaSheet({ arma: w, onClose, onLancar }: { arma: Weapon; onClos
       <Etiquetas textos={['Arma', w.tipo]} />
       {pares.length ? <Valores pares={pares} /> : <Text variant="corpo/m" tone="secundario" align="center">Esta arma ainda não tem dados.</Text>}
       {onLancar && dano ? <Button label="Lançar o dano" size="m" onPress={() => onLancar(dano)} /> : null}
+      {onTirar ? <Button label="Tirar da ficha" variant="suave" size="m" onPress={onTirar} /> : null}
     </Sheet>
   );
 }

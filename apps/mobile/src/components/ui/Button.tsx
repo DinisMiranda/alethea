@@ -1,5 +1,5 @@
 import { ActivityIndicator, Pressable, View, type PressableProps } from 'react-native';
-import { fonts, radius } from '@alethea/tokens';
+import { fonts, radius, spacing } from '@alethea/tokens';
 import { useTheme } from '@/theme';
 import { Text } from './Text';
 
@@ -15,7 +15,7 @@ export type ButtonProps = Omit<PressableProps, 'children'> & {
 
 /**
  * Botão do DS2: Primário (só um por ecrã), Contorno (segunda ação), Perigo (ações sem volta)
- * e Suave (cancelar numa confirmação: fundo de campo, texto dourado).
+ * e Suave (cancelar numa confirmação: fundo de campo; o texto é o principal, porque o dourado sobre o campo não chega a 4,5 de contraste).
  * Estados: normal, pressionado e desativado. Altura 65, sempre em pílula.
  */
 export function Button({ label, variant = 'primario', size = 'l', loading, disabled, style, ...rest }: ButtonProps) {
@@ -46,7 +46,7 @@ export function Button({ label, variant = 'primario', size = 'l', loading, disab
             borderWidth: variant === 'contorno' ? (compact ? 1 : 2) : 0,
             borderColor: colors.botao.secundario.contorno,
             opacity: (variant === 'contorno' || variant === 'suave') && state.pressed ? 0.7 : 1,
-            padding: doubleBorder ? 4 : 0,
+            paddingHorizontal: spacing.l,
           },
           base,
         ];
@@ -57,16 +57,17 @@ export function Button({ label, variant = 'primario', size = 'l', loading, disab
         <View pointerEvents="none" style={{ position: 'absolute', top: 4, bottom: 4, left: 4, right: 4, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.botao.secundario.contorno }} />
       )}
       {loading ? (
-        <ActivityIndicator color={colors.botao.primario.texto} />
+        <ActivityIndicator color={colors.estado.desativado.texto} />
       ) : (
         <Text
+          numberOfLines={1}
           style={{
             fontFamily: fonts.textoSemiBold,
             fontSize: compact ? 18 : 20,
             color: isDisabled ? colors.estado.desativado.texto
               : variant === 'primario' ? colors.botao.primario.texto
               : variant === 'perigo' ? colors.botao.perigo.texto
-              : variant === 'suave' ? colors.texto.marca
+              : variant === 'suave' ? colors.texto.principal
               : compact ? colors.botao.secundario.texto : colors.texto.principal,
           }}
         >

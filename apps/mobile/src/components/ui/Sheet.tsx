@@ -2,7 +2,7 @@ import type { PropsWithChildren } from 'react';
 import { KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { X, type LucideIcon } from 'lucide-react-native';
-import { fonts, radius, spacing } from '@alethea/tokens';
+import { fonts, radius, spacing, touchTarget } from '@alethea/tokens';
 import { useTheme } from '@/theme';
 import { LARGURA } from '@/lib/layout';
 import { useLayout } from '@/lib/useLayout';
@@ -44,7 +44,7 @@ export function Sheet({ visible, title, onClose, posicao = 'centro', Icon, texto
             ) : (
               <>
                 <View style={{ position: 'absolute', top: 0, alignSelf: 'center', width: 76, height: 3, borderRadius: radius.pill, backgroundColor: colors.superficie.marca }} />
-                <Pressable accessibilityRole="button" accessibilityLabel="Fechar" onPress={onClose} hitSlop={12} style={{ position: 'absolute', top: spacing.m, right: spacing.m }}>
+                <Pressable accessibilityRole="button" accessibilityLabel="Fechar" onPress={onClose} style={{ position: 'absolute', top: spacing.xxs, right: spacing.xxs, width: touchTarget, height: touchTarget, alignItems: 'center', justifyContent: 'center' }}>
                   <X size={18} color={colors.icone.principal} />
                 </Pressable>
               </>

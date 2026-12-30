@@ -27,12 +27,12 @@ export const typography = {
   display: {
     dice: { fontFamily: fonts.textoBold, fontSize: 60 },
     l: { fontFamily: fonts.textoBold, fontSize: 60 },
-    m: { fontFamily: fonts.gotica, fontSize: 48 },
+    m: { fontFamily: fonts.gotica, fontSize: 48, lineHeight: 50 },
   },
   titulo: {
     xl: { fontFamily: fonts.textoSemiBold, fontSize: 42 },
     l: { fontFamily: fonts.gotica, fontSize: 36 },
-    m: { fontFamily: fonts.gotica, fontSize: 30 },
+    m: { fontFamily: fonts.gotica, fontSize: 30, lineHeight: 34 },
     s: { fontFamily: fonts.textoBold, fontSize: 24 },
     xs: { fontFamily: fonts.textoBold, fontSize: 20 },
   },

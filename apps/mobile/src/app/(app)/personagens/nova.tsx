@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Minus, Plus } from 'lucide-react-native';
-import { spacing } from '@alethea/tokens';
+import { radius, spacing, touchTarget } from '@alethea/tokens';
 import { ArcCard } from '@/components/ArcCard';
 import { EscolherArte } from '@/components/EscolherArte';
 import { Button, ChipRow, Header, Rotulo, Screen, Text, TextField } from '@/components/ui';
@@ -22,14 +22,15 @@ const RECURSOS_BAIXOS: Record<string, number> = { fome: 1, potencia: 1, humanida
 function Stepper({ label, value, onChange, min = 0, max = 99 }: { label: string; value: number; onChange: (v: number) => void; min?: number; max?: number }) {
   const { colors } = useTheme();
   const btn = (Icon: typeof Plus, delta: number, a11y: string) => (
-    <Pressable accessibilityRole="button" accessibilityLabel={`${a11y} ${label}`} hitSlop={8} disabled={value + delta < min || value + delta > max}
-      onPress={() => onChange(value + delta)} style={{ width: 32, height: 32, borderRadius: 16, borderWidth: 1, borderColor: colors.borda.marca, alignItems: 'center', justifyContent: 'center' }}>
+    <Pressable accessibilityRole="button" accessibilityLabel={`${a11y} ${label}`} disabled={value + delta < min || value + delta > max}
+      onPress={() => onChange(value + delta)} style={({ pressed }) => ({ width: touchTarget, height: touchTarget, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.borda.marca, alignItems: 'center', justifyContent: 'center',
+        opacity: value + delta < min || value + delta > max ? 0.35 : pressed ? 0.7 : 1 })}>
       <Icon size={16} color={colors.icone.marca} />
     </Pressable>
   );
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: spacing.xs, borderBottomWidth: 1, borderBottomColor: colors.borda.subtil }}>
-      <Text variant="corpo/m">{label}</Text>
+      <Text variant="corpo/m" style={{ flex: 1 }}>{label}</Text>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.s }} accessibilityLabel={`${label}: ${value}`}>
         {btn(Minus, -1, 'Diminuir')}
         <Text variant="titulo/xs" align="center" style={{ minWidth: 32 }}>{value}</Text>
@@ -138,7 +139,7 @@ export default function NovaPersonagem() {
           <Text variant="corpo/s" tone="secundario">Este sistema não tem recursos definidos: acrescenta-os na ficha depois de criar.</Text>
         )}
       </ScrollView>
-      <View style={{ paddingBottom: spacing.m }}>
+      <View style={{ paddingTop: spacing.s, paddingBottom: spacing.m }}>
         {erroCatalogo ? (
           <View style={{ gap: spacing.xs, marginBottom: spacing.s }}>
             <Text variant="corpo/s" tone="aviso">Não foi possível carregar as regras desta campanha.</Text>

@@ -1,4 +1,4 @@
-import { Pressable, ScrollView } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 import { fonts, radius, spacing } from '@alethea/tokens';
 import { useTheme } from '@/theme';
 import { Text } from './Text';
@@ -6,14 +6,18 @@ import { Text } from './Text';
 /** Etiqueta em pílula: contorno da marca; quando ativa, fundo da marca. */
 export function Chip({ label, active, onPress }: { label: string; active?: boolean; onPress?: () => void }) {
   const { colors } = useTheme();
-  return (
-    // 30 de altura + 7 em cima e em baixo = área de toque de 44.
-    <Pressable accessibilityRole={onPress ? 'button' : 'text'} accessibilityState={{ selected: !!active }} onPress={onPress} disabled={!onPress} hitSlop={{ top: 7, bottom: 7 }}
-      style={({ pressed }) => ({
-        height: 30, paddingHorizontal: spacing.s, borderRadius: radius.pill, justifyContent: 'center',
-        borderWidth: 1, borderColor: colors.borda.marca, backgroundColor: active ? colors.superficie.marca : 'transparent', opacity: pressed ? 0.8 : 1,
-      })}>
+  const pilula = (
+    <View style={{ height: 30, paddingHorizontal: spacing.s, borderRadius: radius.pill, justifyContent: 'center',
+      borderWidth: 1, borderColor: colors.borda.marca, backgroundColor: active ? colors.superficie.marca : 'transparent' }}>
       <Text variant="corpo/s" tone={active ? 'sobreMarca' : 'marca'} style={{ fontFamily: fonts.textoSemiBold }}>{label}</Text>
+    </View>
+  );
+  if (!onPress) return pilula;
+  // A pílula tem 30, mas a área de toque é mesmo de 44 (o hitSlop perde-se nas filas com scroll e na web).
+  return (
+    <Pressable accessibilityRole="button" accessibilityState={{ selected: !!active }} onPress={onPress}
+      style={({ pressed }) => ({ minWidth: 44, minHeight: 44, justifyContent: 'center', opacity: pressed ? 0.8 : 1 })}>
+      {pilula}
     </Pressable>
   );
 }

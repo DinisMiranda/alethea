@@ -95,8 +95,8 @@ export function MenuDados() {
           </View>
 
           <Pressable accessibilityRole="link" onPress={() => { fecharDados(); router.navigate('/dados'); }} hitSlop={8}
-            style={{ minHeight: 44, justifyContent: 'center', marginTop: spacing.s }}>
-            <Text variant="corpo/m" tone="marca" style={{ fontFamily: fonts.textoSemiBold, textDecorationLine: 'underline' }}>Mais opções: expressão, d10, d100 e histórico</Text>
+            style={{ minHeight: 44, justifyContent: 'center', marginTop: spacing.s, paddingHorizontal: spacing.m, borderRadius: radius.pill, backgroundColor: colors.superficie.fundo }}>
+            <Text variant="corpo/m" tone="marca" style={{ fontFamily: fonts.textoSemiBold, textDecorationLine: 'underline' }}>Mais dados e histórico</Text>
           </Pressable>
         </View>
       </Modal>

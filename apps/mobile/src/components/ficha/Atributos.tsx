@@ -4,6 +4,7 @@ import { Hexagono } from '@/components/Hexagono';
 import { Rotulo, Text } from '@/components/ui';
 import { notacaoAtributo } from '@/lib/ficha';
 import { catalogoDe, type Sistema } from '@/lib/sistemas';
+import { useLayout } from '@/lib/useLayout';
 import { useTheme } from '@/theme';
 import { Marcas } from './Recursos';
 
@@ -12,20 +13,24 @@ type Props = { sistema: Sistema; atributos: Record<string, number>; onLancar?: (
 
 /** Os atributos na notação de cada sistema. Tocar lança um teste só com o atributo. */
 export function AtributosFicha({ sistema, atributos, onLancar }: Props) {
+  const { classe } = useLayout();
   const entradas = ordenar(sistema, atributos);
   // A grelha 3×3 (Físicos, Sociais, Mentais) só serve os 9 atributos do livro; uma mesa que os mudou usa a lista.
   if (sistema.id === 'vtm5' && sistema.atributos.length === 9 && sistema.atributos.every((a, i) => a.id === catalogoDe('vtm5').atributos[i].id)) {
     return <AtributosPontos sistema={sistema} entradas={entradas} onLancar={onLancar} />;
   }
   if (sistema.id === 'coc7') return <AtributosPercentagem entradas={entradas} onLancar={onLancar} />;
+  // Cinco cabem numa fila; seis ficam em duas de três. Assim nenhum atributo fica sozinho na segunda linha.
+  const cinco = entradas.length === 5;
+  const larguraFila = entradas.length === 6 && classe === 'compacto' ? 58 * 3 + spacing.xl * 2 : undefined;
   return (
-    <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: spacing.s }}>
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', alignSelf: 'center', maxWidth: larguraFila, rowGap: spacing.s, columnGap: larguraFila ? spacing.xl : cinco ? spacing.xxs : spacing.s }}>
       {entradas.map(([nome, v]) => {
         const n = notacaoAtributo(sistema.id, v);
         return (
           <Pressable key={nome} accessibilityLabel={`${onLancar ? 'Lançar ' : ''}${nomeDe(sistema, nome)}, ${n.grande}${n.pequeno ? `, pontuação ${n.pequeno}` : ''}`}
-            {...toque(onLancar, nome)} style={({ pressed }) => ({ alignItems: 'center', gap: spacing.xxs, minWidth: 58, opacity: pressed ? 0.7 : 1 })}>
-            <Hexagono value={n.grande} size={58} />
+            {...toque(onLancar, nome)} style={({ pressed }) => ({ alignItems: 'center', gap: spacing.xxs, minWidth: cinco ? 52 : 58, opacity: pressed ? 0.7 : 1 })}>
+            <Hexagono value={n.grande} size={cinco ? 52 : 58} />
             <Text variant="corpo/s" style={{ fontFamily: fonts.textoBold }}>{nome}</Text>
             {n.pequeno ? <Text variant="corpo/xs" tone="secundario">{n.pequeno}</Text> : null}
           </Pressable>

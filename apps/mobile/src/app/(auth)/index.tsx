@@ -7,12 +7,12 @@ import { Button, LogoHorizontal, Screen, Text } from '@/components/ui';
 export default function AuthChoice() {
   return (
     <Screen>
-      <View style={{ alignItems: 'center', marginTop: 72 }}>
+      <View style={{ alignItems: 'center', marginTop: spacing.xxl }}>
         <LogoHorizontal height={32} />
       </View>
       <View style={{ marginTop: 'auto', marginBottom: 'auto', gap: spacing.m, paddingHorizontal: 4 }}>
         <Button label="Iniciar sessão" onPress={() => router.push('/(auth)/login')} />
-        <Button label="Criar Conta" variant="contorno" onPress={() => router.push('/(auth)/registo')} />
+        <Button label="Criar conta" variant="contorno" onPress={() => router.push('/(auth)/registo')} />
         <Text variant="corpo/m" tone="secundario" align="center" style={{ marginTop: spacing.xxl, paddingHorizontal: spacing.xl }}>
           Campanhas, personagens e sessões num só lugar.
         </Text>
