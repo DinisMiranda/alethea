@@ -114,7 +114,7 @@ cp infra/.env.example infra/.env
 npm run dev:backend
 ```
 
-O gateway fica em `http://localhost:8080` e o painel do RabbitMQ em `http://localhost:15672`. Se a porta 8080 estiver ocupada, define `GATEWAY_PORT` em `infra/.env`.
+O gateway fica em `http://localhost:8080` e o painel do RabbitMQ em `http://localhost:15672`. Os emails da app (recuperar a palavra-passe) ficam no Mailpit, em `http://localhost:8025`. Se a porta 8080 estiver ocupada, define `GATEWAY_PORT` em `infra/.env`.
 
 | Serviço | Swagger |
 |---|---|

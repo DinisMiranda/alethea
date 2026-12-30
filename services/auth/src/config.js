@@ -11,4 +11,6 @@ export const config = {
   jwtPublicKey: env.JWT_PUBLIC_KEY,
   jwtPublicKeyFile: env.JWT_PUBLIC_KEY_FILE,
   jwtExpiresIn: env.JWT_EXPIRES_IN ?? '7d',
+  smtpUrl: env.SMTP_URL,
+  mailFrom: env.MAIL_FROM || 'Alethea <nao-responder@alethea.pt>',
 };

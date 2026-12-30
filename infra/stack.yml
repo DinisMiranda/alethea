@@ -93,6 +93,9 @@ services:
       RABBITMQ_URL: amqp://auth:${RABBITMQ_AUTH_PASSWORD:?}@proxy:5672?heartbeat=10
       DATABASE_URL: postgres://auth:${AUTH_DB_PASSWORD:?}@proxy:5432/auth
       JWT_PRIVATE_KEY_FILE: /run/secrets/jwt_private
+      # Servidor de email externo (opcional). Sem ele, a recuperação da palavra-passe não envia emails.
+      SMTP_URL: ${SMTP_URL:-}
+      MAIL_FROM: ${MAIL_FROM:-}
     secrets: [jwt_private, jwt_public]
     networks: [edge, dados]
     logging: *logging

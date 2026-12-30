@@ -7,6 +7,8 @@ export function createRoutes(controller) {
   const auth = Router();
   auth.post('/register', controller.register);
   auth.post('/login', controller.login);
+  auth.post('/password/forgot', controller.forgotPassword);
+  auth.post('/password/reset', controller.resetPassword);
   auth.get('/public-key', (req, res) => res.type('text/plain').send(getPublicKeyPem()));
 
   const users = Router();

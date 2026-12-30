@@ -119,7 +119,7 @@ Passa sempre os ecrãs para os componentes que já existem e para os tokens. Nã
 **Feito**
 - Backend: os 5 serviços, testes (vitest e pytest), Swagger, gateway, docker-compose, `stack.yml` do Swarm, Postman e CI.
 - App:
-  - autenticação;
+  - autenticação e recuperar a palavra-passe (código por email; em dev, Mailpit em `http://localhost:8025`);
   - Home (Drafts3), em telemóvel, iPad e PC;
   - Campanhas: criar, editar, regras da casa, convites, código de entrada e personalizar o sistema;
   - Sessões: agendar e marcar presença (secção "Próxima sessão" da campanha);
@@ -135,27 +135,26 @@ Passa sempre os ecrãs para os componentes que já existem e para os tokens. Nã
 
 **Por fazer** (por prioridade; os RF e RNF são os do relatório intermédio de CMU)
 1. **Mesa de combate em tempo real** (RF16, essencial; RF17; RNF04, latência < 1 s): encontros, combatentes, ordem de iniciativa, dano e condições. Falta no backend e na app. Proposta: WebSocket, por exemplo num serviço `realtime` ligado aos eventos do RabbitMQ. O plano tem de ser aprovado antes de se escrever código.
-2. **Recuperar a palavra-passe** (RF02, essencial): o ecrã `(auth)/recuperar.tsx` existe, mas não envia nada. Falta o endpoint no Auth e o envio do email.
-3. **Vista TV** (RF19): Expo web, ecrãs T1 a T5. Depende do tempo real.
-4. **Modo offline** (RNF06): ficha e dados sem internet, com fila de sincronização.
-5. **Lembrete da sessão por notificação** (RF14), com Expo Notifications. Serve também o relógio.
-6. **Diário da campanha** (RF15): recap das sessões, NPCs e locais. Hoje só há notas.
-7. **Confirmar na app:** login com Google (RF01), escolha de sistemas no primeiro acesso (RF03), explicação dos termos (RF20) e detalhe de ritual e de arma.
-8. **Testes:** telemóveis reais (Android e iOS), iPad e PC, e teste SUS com 5 pessoas (RNF08).
+2. **Vista TV** (RF19): Expo web, ecrãs T1 a T5. Depende do tempo real.
+3. **Modo offline** (RNF06): ficha e dados sem internet, com fila de sincronização.
+4. **Lembrete da sessão por notificação** (RF14), com Expo Notifications. Serve também o relógio.
+5. **Diário da campanha** (RF15): recap das sessões, NPCs e locais. Hoje só há notas.
+6. **Confirmar na app:** login com Google (RF01), escolha de sistemas no primeiro acesso (RF03), explicação dos termos (RF20) e detalhe de ritual e de arma.
+7. **Testes:** telemóveis reais (Android e iOS), iPad e PC, e teste SUS com 5 pessoas (RNF08).
 
 Se faltar tempo, passam a trabalho futuro: relógio, NPCs e locais, e resumo automático do combate (RF18).
 
 **Calendário proposto**
 - Até 04/01: ponto 1.
-- Até 07/01: pontos 2 e 3.
-- Até 10/01: ponto 4 (versão básica), testes, relatório, poster e vídeo.
+- Até 07/01: ponto 2.
+- Até 10/01: ponto 3 (versão básica), testes, relatório, poster e vídeo.
 
 **Divisão do trabalho** (proposta; falta decidir quem fica com B e C)
 
 | Parte | Quem | Tarefas |
 |---|---|---|
 | A | Dinis | Mesa de combate em tempo real |
-| B | Diana ou Emanuel | Recuperar a palavra-passe e modo offline |
+| B | Diana ou Emanuel | Modo offline e lembretes da sessão |
 | C | Diana ou Emanuel | Poster e vídeo; vista TV quando o tempo real estiver pronto |
 
 ## Relatórios (fora do repositório)

@@ -6,6 +6,11 @@ const registerSchema = z.object({
   email: z.email('Email inválido.').transform((e) => e.toLowerCase()),
   password: z.string().min(8, 'Pelo menos 8 caracteres.').max(128),
 });
+const forgotSchema = z.object({ email: z.email('Email inválido.').transform((e) => e.toLowerCase()) });
+const resetSchema = forgotSchema.extend({
+  code: z.string().max(20).transform((c) => c.replace(/[\s-]/g, '').toUpperCase()).pipe(z.string().length(8, 'O código tem 8 caracteres.')),
+  password: registerSchema.shape.password,
+});
 const loginSchema = z.object({ email: z.email().transform((e) => e.toLowerCase()), password: z.string().min(1) });
 // As preferências são guardadas por junção rasa (preferences || novo). Por isso os subobjetos
 // (notificacoes, acessibilidade) têm de vir inteiros: um pedido parcial apagaria os outros campos.
@@ -38,10 +43,22 @@ export const updateSchema = z.object({
 });
 
 /** Camada de controlador: lê o pedido, valida e devolve a resposta com o código certo. */
-export function createAuthController(service) {
+export function createAuthController(service, recovery) {
   return {
     register: async (req, res) => res.status(201).json(await service.register(parse(registerSchema, req.body))),
     login: async (req, res) => res.json(await service.login(parse(loginSchema, req.body))),
+    // Responde sem esperar pelo envio: nem a resposta nem o tempo dizem se o email tem conta.
+    forgotPassword: (req, res) => {
+      const { email } = parse(forgotSchema, req.body);
+      // Só o código do erro: a mensagem do servidor de email pode trazer o endereço da pessoa.
+      recovery.pedir(email).catch((err) => req.log.error({ codigo: err.code, resposta: err.responseCode }, 'falhou o pedido de recuperação'));
+      res.status(202).json({ message: 'Se houver uma conta com esse email, vais receber um código.' });
+    },
+    resetPassword: async (req, res) => {
+      const { email, code, password } = parse(resetSchema, req.body);
+      await recovery.redefinir({ email, codigo: code, password });
+      res.status(204).end();
+    },
     me: async (req, res) => res.json(await service.me(req.user.id)),
     updateMe: async (req, res) => res.json(await service.updateMe(req.user.id, parse(updateSchema, req.body))),
     deleteMe: async (req, res) => {

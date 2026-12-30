@@ -75,6 +75,8 @@ Os serviços recebem as dependências por parâmetro (`createAuthService({ users
 2. Os outros serviços validam o token **localmente** com a chave pública (secret `jwt_public`): não há uma chamada ao auth em cada pedido, por isso o auth não é um ponto único de falha para o resto da API.
 3. O token leva `sub` (id do utilizador), `username` e `iss: alethea-auth`.
 
+**Recuperar a palavra-passe:** `POST /api/auth/password/forgot` envia por email um código de 8 caracteres, e `POST /api/auth/password/reset` troca-o por uma palavra-passe nova. O código vale 15 minutos, serve uma vez e aceita 5 tentativas; a base de dados guarda só o hash. A resposta é igual quer a conta exista ou não. O servidor de email define-se em `SMTP_URL`: em desenvolvimento é o Mailpit (`http://localhost:8025`); no Swarm é externo, define-se em `infra/secrets/swarm.env` e, sem ele, o email não é enviado. Limites conhecidos, a resolver antes de usar um servidor de email real: quem souber o email de uma conta pode gastar as 5 tentativas do código ou pedir outro que o substitui, e só há o intervalo de 1 minuto por conta a limitar os envios. Além disso, os tokens emitidos antes da mudança continuam válidos até expirarem (7 dias), porque os serviços os validam sem consultar o Auth.
+
 Autorização por papel: numa campanha, o `mestre` pode editar, convidar, agendar sessões e remover membros; o `jogador` vê a campanha e marca presença.
 
 ## Comunicação entre serviços
@@ -291,12 +293,12 @@ Os limites de recursos (`cpus: 0.5`, `memory: 256M` por réplica) evitam que uma
 
 | Serviço | Ferramenta | O que cobre |
 |---|---|---|
-| auth | vitest | Registo, login, emails duplicados, eliminação com evento |
+| auth | vitest | Registo, login, emails duplicados, eliminação com evento, recuperação da palavra-passe |
 | campaigns | vitest | Código de entrada, papéis de mestre e jogador, convites, eventos; religação ao RabbitMQ (perda de ligação, eventos pendentes, ligação que não responde) |
 | characters | vitest | Consultas GraphQL da Home e do serviço Dados, eventos de campanha |
 | dice | pytest | Parser (vantagem, desvantagem, limites, expressões inválidas) e lançamentos a partir da ficha |
 | notifications | vitest | Destinatários de cada evento e limpeza ao eliminar a conta |
-| API inteira | Newman (coleção Postman) | 87 pedidos e 96 verificações de ponta a ponta, através do gateway |
+| API inteira | Newman (coleção Postman) | 89 pedidos e 98 verificações de ponta a ponta, através do gateway |
 | Tolerância a falhas | `demo-falha.sh`, `demo-escala.sh` | Falha de réplicas, gateway, primário do PostgreSQL e do MongoDB, nó do RabbitMQ; escala |
 
 O CI (`.github/workflows/ci.yml`) faz o seguinte em cada push e pull request:

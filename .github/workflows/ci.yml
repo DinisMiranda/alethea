@@ -95,7 +95,9 @@ jobs:
           chmod 644 infra/secrets/jwt_private.pem   # no runner o contentor corre com outro uid
           docker compose -f infra/docker-compose.yml --env-file infra/.env up -d --build --wait --wait-timeout 300
       - name: Coleção Postman (Newman)
-        run: npx --yes newman@6.2.3 run postman/Alethea.postman_collection.json -e postman/Alethea.local.postman_environment.json --env-var baseUrl=http://localhost:8080
+        run: npx --yes newman@6.2.3 run postman/Alethea.postman_collection.json -e postman/Alethea.local.postman_environment.json --delay-request 50 --env-var baseUrl=http://localhost:8080
+      - name: Recuperar a palavra-passe (com o código do Mailpit)
+        run: node infra/scripts/testar-recuperacao.mjs
       - name: Logs se falhar
         if: failure()
         run: docker compose -f infra/docker-compose.yml --env-file infra/.env logs --tail 80

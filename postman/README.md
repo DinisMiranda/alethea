@@ -6,7 +6,7 @@
 
 1. Arranca o backend: `npm run dev:backend`.
 2. Importa a coleção e o ambiente `Alethea.local.postman_environment.json` no Postman.
-3. Corre a coleção no **Runner**, pela ordem das pastas.
+3. Corre a coleção no **Runner**, pela ordem das pastas, com **Delay** de 50 ms. Sem essa pausa, os pedidos podem passar o limite de 30 por segundo do gateway e falhar com 503.
 
 O primeiro pedido cria um utilizador de teste com nome aleatório e guarda o token. Os pedidos seguintes guardam os ids (`campaignId`, `characterId`, `rollId`, …) em variáveis da coleção, por isso não é preciso copiar nada à mão. A pasta **Limpeza** apaga o que foi criado.
 
