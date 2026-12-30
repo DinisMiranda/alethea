@@ -41,7 +41,7 @@ O cliente só conhece o gateway. Cada serviço tem a sua base de dados e mais ne
 | Serviço | Responsabilidade | Tecnologia | Base de dados | Rotas |
 |---|---|---|---|---|
 | **auth** | Registo, login, emissão de JWT, perfil e preferências | Node 22, Express 5 | PostgreSQL | `/api/auth/*`, `/api/users/*` |
-| **campaigns** | Campanhas, membros, código de entrada, convites, sessões, presenças, notas | Node 22, Express 5 | PostgreSQL | `/api/campaigns/*`, `/api/sessions/*`, `/api/notes/*` |
+| **campaigns** | Campanhas, membros, código de entrada, convites, sessões, presenças, diário, notas | Node 22, Express 5 | PostgreSQL | `/api/campaigns/*`, `/api/sessions/*`, `/api/notes/*` |
 | **characters** | Fichas de personagem flexíveis por sistema (atributos, recursos, perícias, rituais, armas) | Node 22, Express 5, Apollo Server | MongoDB | `/api/characters/*`, `/api/characters/graphql` |
 | **dice** | Parser de expressões (`2d8+2`, `3d20kh1+5`), lançamentos, histórico, fórmulas guardadas | Python 3.13, FastAPI | PostgreSQL | `/api/dice/*` |
 | **notifications** | Avisos para os utilizadores, gerados a partir de eventos | Node 22, Express 5 | MongoDB | `/api/notifications/*` |
