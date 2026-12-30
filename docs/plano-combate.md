@@ -1,6 +1,6 @@
 # Plano: mesa de combate em tempo real e Vista TV
 
-> Estado: **aprovado pelo Dinis a 30/12/2026** (PR 3). Ainda não há código. Cobre RF16, RF17, RF19 e RNF04 (latência < 1 s).
+> Estado: **aprovado pelo Dinis a 30/12/2026** (PR 3). **Feito: passo 1** (serviço e API REST). A seguir: passo 2. Cobre RF16, RF17, RF19 e RNF04 (latência < 1 s).
 > A parte A está atribuída ao Dinis no `CLAUDE.md`.
 
 ## O que se constrói
@@ -22,7 +22,7 @@ O mestre abre um combate numa campanha, junta combatentes, lança a iniciativa e
 ## Dados
 
 - `combates`: `id`, `campaign_id`, `estado` (`preparar`, `ativo`, `terminado`), `ronda`, `turno`, `versao`, datas. Um combate não terminado por campanha.
-- `combatentes`: `id`, `combate_id`, `character_id` (nulo num inimigo), `nome`, `iniciativa`, `ordem`, `pv_atual`, `pv_maximo`, `condicoes` (JSONB), `visivel`.
+- `combatentes`: `id`, `combate_id`, `character_id` (nulo num inimigo), `nome`, `iniciativa`, `ordem`, `pv_atual`, `pv_maximo`, `condicoes` (JSONB), `visivel`. Também `owner_id` (dono da ficha) e `recurso` (`pv` ou, no Vampiro, `vitalidade`).
 
 ## API
 
@@ -36,7 +36,7 @@ O mestre abre um combate numa campanha, junta combatentes, lança a iniciativa e
 | `POST /api/combates/:id/terminar` | mestre | Fechar |
 | `WS /api/combates/ws` | membros e TV | Receber o estado |
 
-Os jogadores não recebem os PV exatos dos inimigos nem os combatentes escondidos: o servidor filtra por papel antes de enviar.
+Os jogadores não recebem os PV exatos dos inimigos nem os combatentes escondidos: o servidor filtra por papel antes de enviar. Dos inimigos recebem um estado aproximado: `ileso`, `ferido`, `critico` (até um quarto dos PV) ou `caido`.
 
 ## Passos
 

@@ -12,7 +12,7 @@ A defesa (12–13 de janeiro) pede quatro coisas: **chamadas à API**, **escala 
    docker stack services alethea        # todas as réplicas certas (os *-init ficam 0/1: são jobs que já terminaram)
    ```
 4. Abre os separadores:
-   - Swagger em `http://localhost:8080/api/auth/docs` (e `campaigns`, `characters`, `dice`, `notifications`);
+   - Swagger em `http://localhost:8080/api/auth/docs` (e `campaigns`, `characters`, `combates`, `dice`, `notifications`);
    - Grafana em `http://localhost:3001`, painel «Alethea · Logs";
    - painel do RabbitMQ em `http://localhost:15672`;
    - estado do proxy em `http://localhost:8404`.
@@ -24,7 +24,7 @@ A defesa (12–13 de janeiro) pede quatro coisas: **chamadas à API**, **escala 
 
 | # | O que mostrar | Comando ou sítio | O que dizer |
 |---|---|---|---|
-| 1 | Arquitetura | Figura de topologia (`docs/ARQUITETURA.md` ou relatório) | 5 serviços por capacidade de negócio, um gateway, eventos no RabbitMQ; no Swarm tudo tem réplicas e os dados são clusters de 3 nós |
+| 1 | Arquitetura | Figura de topologia (`docs/ARQUITETURA.md` ou relatório) | 6 serviços por capacidade de negócio, um gateway, eventos no RabbitMQ; no Swarm tudo tem réplicas e os dados são clusters de 3 nós |
 | 2 | Stack a correr | `docker stack services alethea` | Gateway 2, serviços 2, Dados 3; PostgreSQL, MongoDB e RabbitMQ com 3 nós cada |
 | 3 | Registo e login | Postman, pasta Auth | O Auth devolve um JWT RS256; os outros serviços validam-no sozinhos, com a chave pública |
 | 4 | Chamadas à API | Postman: criar campanha, criar personagem, lançar dados da ficha | O lançamento passa por 3 serviços: Dados → Campanhas (é membro?) → Personagens (GraphQL) e publica `dado.lancado` |
@@ -106,7 +106,10 @@ O gateway gera o `X-Request-Id` e passa-o; cada serviço escreve-o nos seus logs
 `update_config` com `order: start-first`, `parallelism: 1` e `failure_action: rollback`: uma réplica de cada vez, a nova arranca antes de a antiga parar, e se falhar o Swarm volta atrás.
 
 **Como testaram?**
-Testes unitários por serviço (vitest e pytest), a coleção Postman com 89 pedidos e 98 verificações (corre no CI em cada push) e scripts de falha e de escala contra o Swarm.
+Testes unitários por serviço (vitest e pytest), a coleção Postman com 113 pedidos e 137 verificações (corre no CI em cada push) e scripts de falha e de escala contra o Swarm.
+
+**E se duas pessoas mexerem no mesmo combate ao mesmo tempo?**
+Cada escrita leva a versão que o cliente leu. O serviço bloqueia a linha do combate no PostgreSQL e compara: a primeira entra, as outras recebem `409` e leem de novo. Funciona com várias réplicas, porque o bloqueio está na base de dados.
 
 **O que fariam a seguir?**
 Um Swarm com 3 máquinas, uma dead letter queue para eventos que falham, guardar os eventos pendentes em disco e o tempo real na mesa de jogo (WebSockets).

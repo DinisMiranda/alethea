@@ -25,7 +25,7 @@ No Docker Swarm cada caixa acima tem várias réplicas, e as bases de dados e o 
                                  │
                     gateway ×2 (Nginx, X-Request-Id)
                                  │
-   auth ×2 · campaigns ×2 · characters ×2 · dice ×3 · notifications ×2
+   auth ×2 · campaigns ×2 · characters ×2 · dice ×3 · notifications ×2 · realtime ×2
         │                  │                           │
    proxy ×2 (HAProxy)      │                           │
     │           │          │                           │
@@ -45,10 +45,11 @@ O cliente só conhece o gateway. Cada serviço tem a sua base de dados e mais ne
 | **characters** | Fichas de personagem flexíveis por sistema (atributos, recursos, perícias, rituais, armas) | Node 22, Express 5, Apollo Server | MongoDB | `/api/characters/*`, `/api/characters/graphql` |
 | **dice** | Parser de expressões (`2d8+2`, `3d20kh1+5`), lançamentos, histórico, fórmulas guardadas | Python 3.13, FastAPI | PostgreSQL | `/api/dice/*` |
 | **notifications** | Avisos para os utilizadores, gerados a partir de eventos | Node 22, Express 5 | MongoDB | `/api/notifications/*` |
+| **realtime** | Mesa de combate: iniciativa, turnos, PV e condições | Node 22, Express 5 | PostgreSQL | `/api/combates/*` |
 
 ### Porquê estas bases de dados
 
-- **PostgreSQL** onde os dados são relacionais e precisam de integridade: utilizadores (email único), campanhas com membros, sessões e presenças, histórico de lançamentos.
+- **PostgreSQL** onde os dados são relacionais e precisam de integridade: utilizadores (email único), campanhas com membros, sessões e presenças, histórico de lançamentos, combates (escritas concorrentes sobre a mesma linha).
 - **MongoDB** onde a forma dos dados varia: uma ficha de Ordem Paranormal não tem os mesmos campos que uma de D&D, e uma notificação tem conteúdo diferente consoante o evento que a gerou.
 
 ### Porquê um serviço em Python
@@ -92,6 +93,8 @@ Usada quando a resposta é precisa para responder ao utilizador:
 | dice | characters `POST /api/characters/graphql` | Ler atributo e perícia para lançar a partir da ficha |
 | dice | campaigns `GET /api/campaigns/:id/members/:userId` | Confirmar que quem lança ou vê lançamentos de uma campanha é membro |
 | notifications | campaigns `GET /internal/campaigns/:id/members` | Saber a quem enviar o aviso |
+| realtime | campaigns `GET /api/campaigns/:id/members/:userId` | Papel (mestre ou jogador) de quem mexe no combate |
+| realtime | characters `GET /internal/characters`, `PUT /internal/characters/:id/resources/:key` | Ler e gravar os PV das personagens, que vivem na ficha |
 
 Todas as chamadas têm **timeout de 2 s e um retry**. Se o outro serviço não responder, o pedido falha com `503` e uma mensagem clara, em vez de ficar pendurado. As rotas `/internal/*` não passam no gateway (devolve 404), só são acessíveis dentro da rede dos serviços.
 
@@ -102,11 +105,11 @@ Exchange `alethea.events` do tipo *topic*. Cada mensagem tem o formato `{ type, 
 | Evento | Publicado por | Consumido por | Efeito |
 |---|---|---|---|
 | `utilizador.registado` | auth | notifications | Aviso de boas-vindas |
-| `utilizador.eliminado` | auth | campaigns, characters, notifications | Cada serviço apaga os dados desse utilizador |
+| `utilizador.eliminado` | auth | campaigns, characters, notifications, realtime | Cada serviço apaga os dados desse utilizador |
 | `convite.criado` | campaigns | notifications | Aviso ao convidado com o código da campanha |
 | `sessao.agendada` | campaigns | notifications | Aviso a todos os membros |
-| `campanha.eliminada` | campaigns | characters | As fichas da campanha ficam soltas (continuam dos donos) |
-| `membro.removido` | campaigns | characters | As fichas desse jogador saem da campanha (removido pelo mestre ou saiu) |
+| `campanha.eliminada` | campaigns | characters, realtime | As fichas da campanha ficam soltas (continuam dos donos); os combates são apagados |
+| `membro.removido` | campaigns | characters, realtime | As fichas desse jogador saem da campanha e dos combates (removido pelo mestre ou saiu) |
 | `dado.lancado` | dice | notifications | Aviso aos outros membros da campanha (só lançamentos feitos numa campanha) |
 
 As filas são duráveis e cada serviço tem a sua (`campaigns.utilizadores`, `notifications.eventos`, …). Se um serviço estiver em baixo, as mensagens esperam na fila. As notificações têm um índice único `userId + eventId`, por isso receber o mesmo evento duas vezes não cria avisos duplicados.
@@ -116,6 +119,13 @@ Garantias e limites (`src/lib/events.js` nos serviços Node, `app/lib/events.py`
 - **Publicação com confirmação** (*publisher confirms*): um evento que o broker não confirme fica pendente e é reenviado quando a ligação volta. Os pendentes ficam em memória (até 1000); se a réplica morrer antes de religar, perdem-se.
 - **Consumo:** se o handler falhar (por exemplo, o MongoDB a mudar de primário), a mensagem volta à fila **uma vez**; se falhar de novo, é descartada e fica registada nos logs, para uma mensagem estragada não bloquear a fila. Não há *dead letter queue*.
 - No Swarm, **cada serviço tem o seu utilizador no RabbitMQ** e só pode publicar os seus próprios eventos (permissões de tópico: o Auth só `utilizador.*`, o Dados só `dado.*`…). Um serviço comprometido não consegue forjar, por exemplo, um `utilizador.eliminado`.
+
+## Mesa de combate: concorrência
+
+Várias pessoas escrevem no mesmo combate ao mesmo tempo, por réplicas diferentes. Cada escrita leva a `versao` que o cliente leu; o serviço bloqueia a linha do combate (`SELECT … FOR UPDATE`), compara as versões e responde `409` se alguém escreveu entretanto. Assim ninguém apaga uma alteração sem a ver.
+
+- **Os PV das personagens ficam na ficha** (serviço Personagens). O combate guarda uma cópia, atualizada em cada leitura; com o Personagens em baixo, mostra os últimos PV conhecidos. O dano numa ficha grava-se antes de fechar a transação: se o Personagens falhar, nada muda.
+- **O servidor filtra por papel.** Os jogadores não recebem combatentes escondidos nem os PV exatos dos inimigos, só um estado aproximado (`ileso`, `ferido`, `critico`, `caido`).
 
 ## REST e GraphQL
 
@@ -160,7 +170,7 @@ Também se usa:
 
 ### Desenvolvimento
 
-`infra/docker-compose.yml` levanta tudo numa máquina com uma instância de cada coisa: gateway, os 5 serviços, 3 PostgreSQL, 2 MongoDB e RabbitMQ. É simples e arranca depressa; não pretende ser tolerante a falhas.
+`infra/docker-compose.yml` levanta tudo numa máquina com uma instância de cada coisa: gateway, os 6 serviços, 4 PostgreSQL, 2 MongoDB e RabbitMQ. É simples e arranca depressa; não pretende ser tolerante a falhas.
 
 ### Docker Swarm
 
@@ -169,7 +179,7 @@ Também se usa:
 | Camada | Componente | Réplicas / nós |
 |---|---|---|
 | Entrada | gateway (Nginx) | 2, publicado no *routing mesh* |
-| Serviços | auth, campaigns, characters, notifications | 2 cada |
+| Serviços | auth, campaigns, characters, notifications, realtime | 2 cada |
 | | dice | 3 (o mais usado durante uma sessão de jogo) |
 | Proxy interno | HAProxy | 2 |
 | Dados | PostgreSQL com Patroni | 3 nós (1 primário + 2 réplicas em streaming) |
@@ -262,7 +272,7 @@ Os limites de recursos (`cpus: 0.5`, `memory: 256M` por réplica) evitam que uma
 
 | Padrão | Onde | Porquê |
 |---|---|---|
-| **Decompose by business capability** | 5 serviços: contas, campanhas, personagens, dados, notificações | Cada um muda por razões diferentes e tem dados próprios |
+| **Decompose by business capability** | 6 serviços: contas, campanhas, personagens, dados, notificações, combate | Cada um muda por razões diferentes e tem dados próprios |
 | **Database per service** | Uma base de dados e um utilizador por serviço | Nenhum serviço depende do esquema de outro; MongoDB onde a forma dos dados varia (fichas) |
 | **API Gateway** | Nginx | Um único ponto de entrada: routing, rate limit, `X-Request-Id` e bloqueio de rotas internas |
 | **Access token (JWT)** | Auth assina com RS256; os outros validam com a chave pública | Sem chamada ao Auth em cada pedido: menos latência e menos acoplamento |
@@ -298,12 +308,13 @@ Os limites de recursos (`cpus: 0.5`, `memory: 256M` por réplica) evitam que uma
 | characters | vitest | Consultas GraphQL da Home e do serviço Dados, eventos de campanha |
 | dice | pytest | Parser (vantagem, desvantagem, limites, expressões inválidas) e lançamentos a partir da ficha |
 | notifications | vitest | Destinatários de cada evento e limpeza ao eliminar a conta |
-| API inteira | Newman (coleção Postman) | 89 pedidos e 98 verificações de ponta a ponta, através do gateway |
+| realtime | vitest | Ordem de iniciativa, turnos e rondas, permissões, o que cada papel vê, versões, limpeza por eventos |
+| API inteira | Newman (coleção Postman) | 113 pedidos e 137 verificações de ponta a ponta, através do gateway |
 | Tolerância a falhas | `demo-falha.sh`, `demo-escala.sh` | Falha de réplicas, gateway, primário do PostgreSQL e do MongoDB, nó do RabbitMQ; escala |
 
 O CI (`.github/workflows/ci.yml`) faz o seguinte em cada push e pull request:
 
 - corre o typecheck, o lint e todos os testes;
-- constrói as 7 imagens;
+- constrói as 8 imagens;
 - valida o compose e o stack;
 - levanta o backend com docker compose e corre a coleção Postman inteira.
