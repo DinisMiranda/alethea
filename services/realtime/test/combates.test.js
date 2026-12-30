@@ -43,7 +43,11 @@ function memoria() {
     comFichasDe: async (userId, campaignId) => [...guardados.values()]
       .filter((c) => (!campaignId || c.campaignId === campaignId) && c.combatentes.some((p) => p.ownerId === userId)).map((c) => c.id),
     removerDaCampanha: async (id) => { for (const c of guardados.values()) if (c.campaignId === id) guardados.delete(c.id); },
-    removerDoMestre: async (id) => { for (const c of guardados.values()) if (c.mestreId === id) guardados.delete(c.id); },
+    removerDoMestre: async (id) => {
+      const meus = [...guardados.values()].filter((c) => c.mestreId === id);
+      for (const c of meus) guardados.delete(c.id);
+      return meus.map((c) => c.campaignId);
+    },
   };
 }
 
@@ -52,6 +56,7 @@ let service;
 let combates;
 let fichas;
 let dadosFichas;
+let avisar;
 beforeEach(() => {
   combates = memoria();
   dadosFichas = {
@@ -69,7 +74,8 @@ beforeEach(() => {
     }),
   };
   const campanhas = { papel: async (c, u) => { if (c !== CAMPANHA || !PAPEIS[u]) throw forbidden(); return PAPEIS[u]; } };
-  service = createCombateService({ combates, campanhas, fichas, aleatorio: () => 10, log: { warn: vi.fn() } });
+  avisar = vi.fn();
+  service = createCombateService({ combates, campanhas, fichas, avisar, aleatorio: () => 10, log: { warn: vi.fn() } });
   app = createApp({ service });
 });
 
@@ -234,6 +240,20 @@ describe('iniciativa, turnos e fim', () => {
     expect((await pedir('post', `/${m.id}/turno`, RITA, { versao: fim.body.versao })).status).toBe(409);
     expect((await pedir('get', `?campaignId=${CAMPANHA}`, RITA)).body.combate).toBeNull();
     expect((await pedir('post', '', RITA, { campaignId: CAMPANHA })).status).toBe(201);
+  });
+});
+
+describe('avisos em tempo real', () => {
+  it('cada escrita avisa a campanha uma vez; uma escrita recusada não avisa', async () => {
+    const m = await comMesa();
+    expect(avisar.mock.calls).toEqual([[CAMPANHA], [CAMPANHA]]); // abrir e juntar
+    await pedir('post', `/${m.id}/turno`, RITA, { versao: 1 });
+    await pedir('post', `/${m.id}/turno`, TIAGO, { versao: m.versao });
+    expect(avisar).toHaveBeenCalledTimes(2);
+    await pedir('post', `/${m.id}/turno`, RITA, { versao: m.versao });
+    expect(avisar).toHaveBeenCalledTimes(3);
+    await service.onUserDeleted(RITA);
+    expect(avisar).toHaveBeenCalledTimes(4);
   });
 });
 

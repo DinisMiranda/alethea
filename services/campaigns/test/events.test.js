@@ -65,6 +65,20 @@ describe('eventos com religação', () => {
     ev.parar();
   });
 
+  it('uma fila por réplica é temporária e tem um nome novo em cada ligação', async () => {
+    const ligacoes = [ligacaoFalsa(), ligacaoFalsa()];
+    const [a, b] = ligacoes;
+    const ev = createEvents({ url: 'amqp://x', connect: async () => ligacoes.shift().conn, log: logSilencioso, esperaMs: 1 });
+    await ev.connect();
+    await ev.subscribe('fila.b', ['b.*'], async () => {}, { porReplica: true });
+    a.conn.emit('close');
+    await esperarAte(() => b.ch.filas.length > 0);
+    expect(a.ch.filas[0]).toMatch(/^fila\.b\../);
+    expect(b.ch.filas[0]).not.toBe(a.ch.filas[0]);
+    expect(b.ch.assertQueue).toHaveBeenCalledWith(b.ch.filas[0], expect.objectContaining({ exclusive: true, durable: false }));
+    ev.parar();
+  });
+
   it('continua a tentar quando o broker ainda não está pronto', async () => {
     const ok = ligacaoFalsa();
     let falhas = 2;

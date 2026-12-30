@@ -77,5 +77,9 @@ export const combateModel = {
     return rows.map((r) => r.id);
   },
   removerDaCampanha: (campaignId) => pool.query('DELETE FROM combates WHERE campaign_id = $1', [campaignId]),
-  removerDoMestre: (userId) => pool.query('DELETE FROM combates WHERE mestre_id = $1', [userId]),
+  /** Devolve as campanhas afetadas. */
+  async removerDoMestre(userId) {
+    const { rows } = await pool.query('DELETE FROM combates WHERE mestre_id = $1 RETURNING campaign_id', [userId]);
+    return [...new Set(rows.map((r) => r.campaign_id))];
+  },
 };

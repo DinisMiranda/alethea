@@ -7,7 +7,7 @@ import { escreverIniciativa, juntar, lancarIniciativa, passarTurno, tirar, vista
 const VIDA = ['pv', 'vitalidade'];
 const limitar = (n, maximo) => Math.max(0, Math.min(n, maximo));
 
-export function createCombateService({ combates, campanhas, fichas, aleatorio = (n) => crypto.randomInt(1, n + 1), log = logger }) {
+export function createCombateService({ combates, campanhas, fichas, aleatorio = (n) => crypto.randomInt(1, n + 1), avisar = () => {}, log = logger }) {
   /** Combate e papel de quem pede. Quem não é da campanha recebe 403. */
   async function abrir(id, { userId, token }) {
     const combate = await combates.porId(id);
@@ -47,6 +47,7 @@ export function createCombateService({ combates, campanhas, fichas, aleatorio = 
       await mudar(c);
     });
     if (!combate) throw notFound('Combate');
+    avisar(combate.campaignId);
     return combate;
   }
   async function escreverComoMestre(id, quem, versao, mudar) {
@@ -74,9 +75,10 @@ export function createCombateService({ combates, campanhas, fichas, aleatorio = 
 
   async function tirarFichasDe(userId, campaignId) {
     for (const id of await combates.comFichasDe(userId, campaignId)) {
-      await combates.alterar(id, (c) => {
+      const combate = await combates.alterar(id, (c) => {
         for (const p of c.combatentes.filter((x) => x.ownerId === userId)) tirar(c, p.id);
       });
+      if (combate) avisar(combate.campaignId);
     }
   }
 
@@ -85,6 +87,7 @@ export function createCombateService({ combates, campanhas, fichas, aleatorio = 
       if (await campanhas.papel(campaignId, quem.userId, quem.token) !== 'mestre') throw forbidden('Só o mestre pode abrir um combate.');
       const combate = await combates.criar(campaignId, quem.userId);
       if (!combate) throw conflict('Esta campanha já tem um combate aberto.');
+      avisar(campaignId);
       return vistaPara(combate, 'mestre', quem.userId);
     },
     /** O combate por terminar da campanha, ou null. */
@@ -92,6 +95,15 @@ export function createCombateService({ combates, campanhas, fichas, aleatorio = 
       const papel = await campanhas.papel(campaignId, quem.userId, quem.token);
       const combate = await combates.abertoDaCampanha(campaignId);
       return { combate: combate && await vista(combate, papel, quem.userId) };
+    },
+    /** Quem abriu uma ligação em tempo real, se puder ver esta campanha. */
+    async entrar(campaignId, quem) {
+      return { campaignId, userId: quem.userId, papel: await campanhas.papel(campaignId, quem.userId, quem.token) };
+    },
+    /** O combate aberto por filtrar: quem o envia tem de passar cada cópia por vistaPara. */
+    async estado(campaignId) {
+      const combate = await combates.abertoDaCampanha(campaignId);
+      return combate && comPvDasFichas(combate);
     },
     async juntar(id, quem, { versao, combatentes }) {
       const { campaignId } = await abrirComoMestre(id, quem);
@@ -141,7 +153,7 @@ export function createCombateService({ combates, campanhas, fichas, aleatorio = 
     onMemberRemoved: (campaignId, userId) => tirarFichasDe(userId, campaignId),
     /** A conta foi apagada: saem os combates que mestrava e as suas fichas dos outros. */
     async onUserDeleted(userId) {
-      await combates.removerDoMestre(userId);
+      for (const campaignId of await combates.removerDoMestre(userId)) avisar(campaignId);
       await tirarFichasDe(userId);
     },
   };

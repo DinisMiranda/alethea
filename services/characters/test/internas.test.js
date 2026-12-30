@@ -11,6 +11,8 @@ const SOLTA = 'b'.repeat(24);
 describe('rotas internas (mesa de combate)', () => {
   let app;
   let fichas;
+  let service;
+  const eventos = [];
   beforeEach(async () => {
     fichas = {
       [VEX]: { id: VEX, name: 'Vex', ownerId: 'u1', campaignId: C1, historia: 'segredo', resources: new Map([['pv', { atual: 18, maximo: 20 }]]) },
@@ -24,7 +26,9 @@ describe('rotas internas (mesa de combate)', () => {
         return fichas[id];
       },
     };
-    app = await createApp({ service: createCharacterService({ characters }) });
+    eventos.length = 0;
+    service = createCharacterService({ characters, events: { publish: (tipo, dados) => eventos.push([tipo, dados]) } });
+    app = await createApp({ service });
   });
 
   it('o resumo traz os recursos e nunca a história', async () => {
@@ -48,6 +52,13 @@ describe('rotas internas (mesa de combate)', () => {
     expect((await put(SOLTA, C1)).status).toBe(404);
     expect((await put(VEX, C1, 'mana')).status).toBe(404);
     expect(fichas[VEX].resources.get('pv').atual).toBe(18);
+  });
+
+  it('mudar os PV pela ficha avisa a mesa; pelo combate não, porque o combate já avisa', async () => {
+    await service.setResource(VEX, 'u1', 'pv', 9);
+    expect(eventos).toEqual([['personagem.recurso', { campaignId: C1, characterId: VEX }]]);
+    await request(app).put(`/internal/characters/${VEX}/resources/pv`).send({ campaignId: C1, atual: 4 });
+    expect(eventos).toHaveLength(1);
   });
 
   it('valida os identificadores', async () => {

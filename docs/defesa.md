@@ -111,8 +111,11 @@ Testes unitários por serviço (vitest e pytest), a coleção Postman com 113 pe
 **E se duas pessoas mexerem no mesmo combate ao mesmo tempo?**
 Cada escrita leva a versão que o cliente leu. O serviço bloqueia a linha do combate no PostgreSQL e compara: a primeira entra, as outras recebem `409` e leem de novo. Funciona com várias réplicas, porque o bloqueio está na base de dados.
 
+**Como chega uma mudança a jogadores ligados a réplicas diferentes?**
+Cada réplica do serviço Tempo real tem uma fila exclusiva no RabbitMQ. Quem trata a escrita publica `combate.atualizado`; todas recebem e enviam o combate às ligações que têm. Se uma réplica cair, os clientes voltam a ligar-se a outra. O script `infra/scripts/medir-latencia.mjs` mostra a latência ao vivo.
+
 **O que fariam a seguir?**
-Um Swarm com 3 máquinas, uma dead letter queue para eventos que falham, guardar os eventos pendentes em disco e o tempo real na mesa de jogo (WebSockets).
+Um Swarm com 3 máquinas, uma dead letter queue para eventos que falham e guardar os eventos pendentes em disco.
 
 ## 5. Se algo correr mal na demonstração
 

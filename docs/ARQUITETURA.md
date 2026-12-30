@@ -45,7 +45,7 @@ O cliente só conhece o gateway. Cada serviço tem a sua base de dados e mais ne
 | **characters** | Fichas de personagem flexíveis por sistema (atributos, recursos, perícias, rituais, armas) | Node 22, Express 5, Apollo Server | MongoDB | `/api/characters/*`, `/api/characters/graphql` |
 | **dice** | Parser de expressões (`2d8+2`, `3d20kh1+5`), lançamentos, histórico, fórmulas guardadas | Python 3.13, FastAPI | PostgreSQL | `/api/dice/*` |
 | **notifications** | Avisos para os utilizadores, gerados a partir de eventos | Node 22, Express 5 | MongoDB | `/api/notifications/*` |
-| **realtime** | Mesa de combate: iniciativa, turnos, PV e condições | Node 22, Express 5 | PostgreSQL | `/api/combates/*` |
+| **realtime** | Mesa de combate: iniciativa, turnos, PV e condições, com difusão por WebSocket | Node 22, Express 5, `ws` | PostgreSQL | `/api/combates/*` |
 
 ### Porquê estas bases de dados
 
@@ -106,6 +106,8 @@ Exchange `alethea.events` do tipo *topic*. Cada mensagem tem o formato `{ type, 
 |---|---|---|---|
 | `utilizador.registado` | auth | notifications | Aviso de boas-vindas |
 | `utilizador.eliminado` | auth | campaigns, characters, notifications, realtime | Cada serviço apaga os dados desse utilizador |
+| `combate.atualizado` | realtime | realtime (todas as réplicas) | Cada réplica envia o combate às ligações que tem abertas |
+| `personagem.recurso` | characters | realtime (todas as réplicas) | Os PV mudados na ficha aparecem no combate |
 | `convite.criado` | campaigns | notifications | Aviso ao convidado com o código da campanha |
 | `sessao.agendada` | campaigns | notifications | Aviso a todos os membros |
 | `campanha.eliminada` | campaigns | characters, realtime | As fichas da campanha ficam soltas (continuam dos donos); os combates são apagados |
@@ -120,12 +122,29 @@ Garantias e limites (`src/lib/events.js` nos serviços Node, `app/lib/events.py`
 - **Consumo:** se o handler falhar (por exemplo, o MongoDB a mudar de primário), a mensagem volta à fila **uma vez**; se falhar de novo, é descartada e fica registada nos logs, para uma mensagem estragada não bloquear a fila. Não há *dead letter queue*.
 - No Swarm, **cada serviço tem o seu utilizador no RabbitMQ** e só pode publicar os seus próprios eventos (permissões de tópico: o Auth só `utilizador.*`, o Dados só `dado.*`…). Um serviço comprometido não consegue forjar, por exemplo, um `utilizador.eliminado`.
 
-## Mesa de combate: concorrência
+## Mesa de combate: concorrência e tempo real
 
 Várias pessoas escrevem no mesmo combate ao mesmo tempo, por réplicas diferentes. Cada escrita leva a `versao` que o cliente leu; o serviço bloqueia a linha do combate (`SELECT … FOR UPDATE`), compara as versões e responde `409` se alguém escreveu entretanto. Assim ninguém apaga uma alteração sem a ver.
 
 - **Os PV das personagens ficam na ficha** (serviço Personagens). O combate guarda uma cópia, atualizada em cada leitura; com o Personagens em baixo, mostra os últimos PV conhecidos. O dano numa ficha grava-se antes de fechar a transação: se o Personagens falhar, nada muda.
 - **O servidor filtra por papel.** Os jogadores não recebem combatentes escondidos nem os PV exatos dos inimigos, só um estado aproximado (`ileso`, `ferido`, `critico`, `caido`).
+
+### WebSocket
+
+`GET /api/combates/ws` só envia: as escritas entram pela API REST, com as mesmas permissões e a mesma validação.
+
+1. O cliente liga-se e manda `{ token, campaignId }` na primeira mensagem. O token não vai no URL porque o gateway regista os URLs.
+2. Recebe `{ tipo: "combate", combate }` ao entrar e a cada mudança, sempre com o combate inteiro (ou `null`), filtrado pelo seu papel. Quem perde uma mensagem fica certo com a seguinte.
+3. Uma escrita avisa logo as ligações da própria réplica e publica `combate.atualizado`. Cada réplica tem uma **fila exclusiva** e temporária (`realtime.difusao.<uuid>`), por isso todas recebem o evento. Se o RabbitMQ estiver em baixo, quem está noutra réplica só vê a mudança quando a ligação voltar ou com um `GET`.
+4. O serviço envia um *ping* a cada 25 s e o gateway tem 60 s de limite nesta rota.
+
+| Código de fecho | Motivo | O cliente deve |
+|---|---|---|
+| 4401 | Token em falta, inválido ou expirado | Iniciar sessão |
+| 4403 | Não é (ou deixou de ser) da campanha | Parar |
+| 4503, 1012, 1006 | Serviço indisponível, a reiniciar ou sem rede | Voltar a ligar, com espera crescente |
+
+`node infra/scripts/medir-latencia.mjs` mede o tempo do pedido até à chegada a todas as ligações. Medido a 30/12/2026 em docker compose, com 2 réplicas, 20 ligações e 50 mudanças: mediana 13 ms, p95 39 ms (RNF04: < 1 s).
 
 ## REST e GraphQL
 
@@ -308,7 +327,7 @@ Os limites de recursos (`cpus: 0.5`, `memory: 256M` por réplica) evitam que uma
 | characters | vitest | Consultas GraphQL da Home e do serviço Dados, eventos de campanha |
 | dice | pytest | Parser (vantagem, desvantagem, limites, expressões inválidas) e lançamentos a partir da ficha |
 | notifications | vitest | Destinatários de cada evento e limpeza ao eliminar a conta |
-| realtime | vitest | Ordem de iniciativa, turnos e rondas, permissões, o que cada papel vê, versões, limpeza por eventos |
+| realtime | vitest | Ordem de iniciativa, turnos e rondas, permissões, o que cada papel vê, versões, limpeza por eventos, WebSocket (entrada, difusão, expulsão, *ping*) |
 | API inteira | Newman (coleção Postman) | 113 pedidos e 137 verificações de ponta a ponta, através do gateway |
 | Tolerância a falhas | `demo-falha.sh`, `demo-escala.sh` | Falha de réplicas, gateway, primário do PostgreSQL e do MongoDB, nó do RabbitMQ; escala |
 
