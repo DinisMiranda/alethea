@@ -25,6 +25,17 @@ export function aSeguir(c: Combate): Combatente | null {
   return i < 0 || c.combatentes.length < 2 ? null : c.combatentes[(i + 1) % c.combatentes.length];
 }
 
+/** É a vez de uma personagem de quem está a ver. Só para jogadores: o mestre conduz todos. */
+export const minhaVez = (c: Combate, eu: string | undefined) =>
+  c.estado === 'ativo' && c.papel === 'jogador' && !!eu && aJogar(c)?.ownerId === eu;
+
+/** De quem é a vez, numa frase. Quando joga alguém escondido, os jogadores só sabem que é o mestre. */
+export function resumoCombate(c: Combate, eu: string | undefined): { minha: boolean; texto: string } {
+  const minha = minhaVez(c, eu);
+  const vez = aJogar(c);
+  return { minha, texto: minha ? 'É a tua vez' : vez ? `A vez de ${vez.nome}` : 'O mestre está a jogar' };
+}
+
 /** "18 de 24" quando se sabe, "Ferido" quando o mestre não mostra os números, null sem PV. */
 export function textoVida(p: Combatente): string | null {
   if (typeof p.pvMaximo === 'number') return `${p.pvAtual ?? 0} de ${p.pvMaximo}`;

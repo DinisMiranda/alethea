@@ -21,6 +21,7 @@ import { descreverTeste, recursosDaFicha, type RecursoFicha } from '@/lib/ficha'
 import { useMesa } from '@/lib/mesa';
 import { keys, useApiMutation, useCharacter, useGuardarRecurso } from '@/lib/queries';
 import { type Sistema } from '@/lib/sistemas';
+import { useSeguirCombate } from '@/lib/useCombate';
 import { useCatalogoDaCampanha } from '@/lib/useCatalogo';
 import { itemId, type Character, type Ritual, type RollBody, type Weapon } from '@/lib/types';
 import { useLayout } from '@/lib/useLayout';
@@ -64,6 +65,7 @@ function FichaCompleta({ c }: { c: Character }) {
   const minha = !c.ownerId || c.ownerId === me?.id;
   // Numa campanha com o sistema personalizado, a ficha usa o catálogo da mesa (perícias, recursos e atributos dela).
   const { sistema } = useCatalogoDaCampanha(c.campaignId, c.system);
+  useSeguirCombate(c.campaignId);
 
   const [teste, setTeste] = useState<AlvoTeste | null>(null);
   const [recurso, setRecurso] = useState<RecursoFicha | null>(null);

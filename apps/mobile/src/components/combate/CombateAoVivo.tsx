@@ -1,18 +1,33 @@
-import { useEffect, useState } from 'react';
-import { AppState, Platform } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { AppState, Platform, Vibration } from 'react-native';
 import { API_URL } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
+import { minhaVez } from '@/lib/combate';
 import { ligarCombate, useAoVivo } from '@/lib/combateAoVivo';
 import { useLigacao } from '@/lib/ligacao';
 import { queryClient } from '@/lib/queryClient';
-import { receberCombate } from '@/lib/useCombate';
+import { receberCombate, useCombate } from '@/lib/useCombate';
 
-/** Mantém uma ligação ao combate da campanha que se está a seguir. No telemóvel, em segundo plano, fecha-a. */
+/**
+ * Mantém uma ligação ao combate da campanha que se está a seguir. No telemóvel, em segundo plano, fecha-a.
+ * Vibra quando chega a vez de quem está a jogar.
+ */
 export function CombateAoVivo() {
   const token = useAuth((s) => s.token);
+  const eu = useAuth((s) => s.user?.id);
   const campanha = useAoVivo((s) => s.campanha);
   const emLinha = useLigacao((s) => s.emLinha);
+  const ligado = useAoVivo((s) => s.ligado);
   const [aberta, setAberta] = useState(true);
+  // De 5 em 5 segundos sem ligação ao vivo; de 30 em 30 com ela, porque uma ligação morta pode demorar a dar sinal.
+  const { data: c } = useCombate(campanha ?? '', ligado ? 30_000 : 5_000);
+
+  const vez = c && minhaVez(c, eu) ? `${c.id}:${c.ronda}:${c.turno}` : null;
+  const avisada = useRef<string | null>(null);
+  useEffect(() => {
+    if (vez && vez !== avisada.current && Platform.OS !== 'web') Vibration.vibrate();
+    avisada.current = vez;
+  }, [vez]);
 
   useEffect(() => {
     if (Platform.OS === 'web') return;

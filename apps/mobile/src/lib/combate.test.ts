@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { aJogar, aSeguir, condicoesPara, fichasForaDoCombate, iniciativaDeReforco, inteiro, limitarPv, maisRecente, nomesDeInimigos, pedidoIniciativa, textoVida, trocarCondicao } from './combate';
+import { aJogar, aSeguir, condicoesPara, fichasForaDoCombate, iniciativaDeReforco, inteiro, limitarPv, maisRecente, minhaVez, nomesDeInimigos, pedidoIniciativa, resumoCombate, textoVida, trocarCondicao } from './combate';
 import { catalogoDe } from './sistemas';
 import type { Character, Combate, Combatente } from './types';
 
@@ -39,6 +39,19 @@ describe('turnos', () => {
   it('sem turno, ou sozinho, não há seguinte', () => {
     expect(aSeguir(c({ turno: null }))).toBeNull();
     expect(aSeguir(c({ combatentes: [p('a')] }))).toBeNull();
+  });
+});
+
+describe('de quem é a vez', () => {
+  const meu = c({ papel: 'jogador', combatentes: [p('a', { ownerId: 'eu', nome: 'Vex' }), p('b', { nome: 'Goblin' })] });
+  it('diz ao jogador que é a vez dele', () => {
+    expect(resumoCombate(meu, 'eu')).toEqual({ minha: true, texto: 'É a tua vez' });
+    expect(resumoCombate({ ...meu, turno: 'b' }, 'eu').texto).toBe('A vez de Goblin');
+  });
+  it('não revela quem está escondido', () => expect(resumoCombate({ ...meu, turno: null }, 'eu').texto).toBe('O mestre está a jogar'));
+  it('o mestre com uma ficha sua não recebe o aviso, nem ninguém antes de começar', () => {
+    expect(minhaVez({ ...meu, papel: 'mestre' }, 'eu')).toBe(false);
+    expect(minhaVez({ ...meu, estado: 'preparar' }, 'eu')).toBe(false);
   });
 });
 
