@@ -1,7 +1,9 @@
+import { useState } from 'react';
 import { View } from 'react-native';
 import { router } from 'expo-router';
 import { spacing } from '@alethea/tokens';
 import { NotaCard } from '@/components/NotaCard';
+import { TermosSheet } from '@/components/TermosSheet';
 import { Button, Interruptor, ListRow, Text } from '@/components/ui';
 import { erroDe } from '@/lib/api';
 import { useEditarCampanha } from '@/lib/queries';
@@ -11,6 +13,7 @@ import { ListaNumerada, Secao, TabelaReferencia } from './Secao';
 
 /** O jogo: o que é o sistema, como se joga e o que cada papel precisa de saber. */
 export function GuiaSecao({ sistema, conhecido, onPersonalizar }: { sistema: Sistema; conhecido: boolean; onPersonalizar?: () => void }) {
+  const [termos, setTermos] = useState(false);
   if (!conhecido) {
     return (
       <Secao titulo="Sistema e guia">
@@ -29,6 +32,8 @@ export function GuiaSecao({ sistema, conhecido, onPersonalizar }: { sistema: Sis
       <Text variant="corpo/s" tone="secundario">{sistema.resolucao.resumo}</Text>
       <Text variant="corpo/m" style={{ marginTop: spacing.xs }} accessibilityRole="header">Como se joga</Text>
       <ListaNumerada itens={sistema.guia.comoJogar} />
+      <Button label="O que quer dizer cada termo" variant="contorno" size="m" onPress={() => setTermos(true)} />
+      {termos ? <TermosSheet sistema={sistema} onClose={() => setTermos(false)} /> : null}
       <Text variant="legenda" tone="secundario" style={{ marginTop: spacing.xs }}>{sistema.licenca.texto}</Text>
     </Secao>
   );

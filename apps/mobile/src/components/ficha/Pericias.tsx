@@ -5,6 +5,7 @@ import { Button, ChipRow, Segmented, Sheet, Text } from '@/components/ui';
 import { type DadoDef, planoDoTeste } from '@/lib/dados/mao';
 import { descreverTeste } from '@/lib/ficha';
 import type { Sistema } from '@/lib/sistemas';
+import { explicarTeste } from '@/lib/sistemas/termos';
 import { modificador } from '@/lib/sistemas/dnd5e/regras';
 import type { Character, RollBody, Skill } from '@/lib/types';
 import { useTheme } from '@/theme';
@@ -87,6 +88,7 @@ export function SheetTeste({ sistema, ficha, alvo, onClose, onLancar }: {
   });
   const nomeDados = ['2 de penalização', '1 de penalização', 'Normal', '1 de bónus', '2 de bónus'];
 
+  const explicacao = explicarTeste(sistema, atributo, alvo.pericia?.nome);
   const plano = planoDoTeste(modo, { valor, bonus, fome, vantagem, dadosBonus: dados });
   const lancar = () => {
     const mao = { resumo, plano };
@@ -103,6 +105,7 @@ export function SheetTeste({ sistema, ficha, alvo, onClose, onLancar }: {
   return (
     <Sheet visible title={alvo.pericia?.nome ?? atributo} onClose={onClose}>
       <Text variant="corpo/m" tone="marca" align="center">{resumo}</Text>
+      {explicacao ? <Text variant="corpo/s" tone="secundario" align="center">{explicacao}</Text> : null}
       {modo === 'd20' ? (
         <Segmented variant="contido" label="Vantagem" value={vantagem} onChange={setVantagem}
           options={[{ value: 'desvantagem', label: 'Desvantagem' }, { value: 'normal', label: 'Normal' }, { value: 'vantagem', label: 'Vantagem' }]} />

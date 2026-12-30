@@ -5,6 +5,7 @@ import { NavBar } from '@/components/NavBar';
 import { LembretesSync } from '@/components/offline/LembretesSync';
 import { OfflineSync } from '@/components/offline/OfflineSync';
 import { PreferenciasSync } from '@/components/PreferenciasSync';
+import { PrimeiroAcesso } from '@/components/PrimeiroAcesso';
 import { useAuth } from '@/lib/auth';
 import { useLayout } from '@/lib/useLayout';
 import { useTheme } from '@/theme';
@@ -31,6 +32,7 @@ export default function AppLayout() {
       </Tabs>
       <MenuDados />
       <PreferenciasSync />
+      <PrimeiroAcesso />
       <OfflineSync />
       <LembretesSync />
     </>
