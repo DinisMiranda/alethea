@@ -113,6 +113,37 @@ describe('difusão', () => {
   });
 });
 
+describe('TV', () => {
+  const comTv = (opcoes) => arrancar({ autenticar: async ({ tv, campaignId = 'c1' }) => (tv ? { campaignId, userId: null, papel: 'tv', tvId: tv, opcoes } : { campaignId, userId: 'rita', papel: 'mestre' }) });
+  it('recebe os lançamentos da mesa; quem está na app não', async () => {
+    await comTv({ dados: true });
+    const [tv, m] = [cliente({ tv: 't1' }), cliente({ campaignId: 'c1' })];
+    await ate(() => tv.recebidos.length && m.recebidos.length);
+    tr.mostrarDado({ campaignId: 'c2', username: 'ze', total: 1 });
+    tr.mostrarDado({ campaignId: 'c1', userId: 'u', username: 'ana', label: 'Furtividade', expression: '1d20+3', total: 17, grau: 'sucesso' });
+    await ate(() => tv.recebidos.some((r) => r.tipo === 'dado'));
+    expect(tv.recebidos.filter((r) => r.tipo === 'dado')).toEqual([{ tipo: 'dado', dado: { quem: 'ana', label: 'Furtividade', expression: '1d20+3', total: 17, grau: 'sucesso' } }]);
+    expect(m.recebidos.some((r) => r.tipo === 'dado')).toBe(false);
+  });
+  it('não os recebe se o mestre os desligou', async () => {
+    await comTv({ dados: false });
+    const tv = cliente({ tv: 't1' });
+    await ate(() => tv.recebidos.length);
+    tr.mostrarDado({ campaignId: 'c1', username: 'ana', total: 17 });
+    await tr.difundir('c1');
+    await ate(() => tv.recebidos.length === 2);
+    expect(tv.recebidos.every((r) => r.tipo === 'combate')).toBe(true);
+  });
+  it('volta a ligar-se quando as opções mudam e para quando é desligada', async () => {
+    await comTv({});
+    const [um, dois] = [cliente({ tv: 't1' }), cliente({ tv: 't2' })];
+    await ate(() => um.recebidos.length && dois.recebidos.length);
+    tr.mudarTv('t1', { fim: false });
+    tr.mudarTv('t2', { fim: true });
+    expect([await um.fecho, await dois.fecho]).toEqual([FECHO.aReiniciar, FECHO.semAcesso]);
+  });
+});
+
 describe('fim da ligação', () => {
   it('quem sai da campanha é desligado, os outros ficam', async () => {
     const [m, j] = [await entrar('rita'), await entrar('tiago')];

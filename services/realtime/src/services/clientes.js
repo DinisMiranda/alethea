@@ -11,6 +11,13 @@ export function createCampanhas({ http = callService } = {}) {
       if (res.status === 403 || res.status === 404) throw forbidden('Não fazes parte desta campanha.');
       throw new HttpError(502, 'Não foi possível confirmar a campanha.');
     },
+    /** O que a TV mostra da mesa. É uma cópia do momento em que se liga: a TV não tem acesso ao Campanhas. */
+    async mesa(campaignId, token) {
+      const res = await http(`${config.campaignsUrl}/api/campaigns/${campaignId}`, { token });
+      if (res.status !== 200) throw new HttpError(502, 'Não foi possível ler a campanha.');
+      const { name, system, members = [] } = res.body;
+      return { nome: name, sistema: system, membros: members.map((m) => ({ nome: m.username ?? 'Jogador', papel: m.role })) };
+    },
   };
 }
 

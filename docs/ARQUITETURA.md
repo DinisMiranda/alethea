@@ -94,6 +94,7 @@ Usada quando a resposta é precisa para responder ao utilizador:
 | dice | campaigns `GET /api/campaigns/:id/members/:userId` | Confirmar que quem lança ou vê lançamentos de uma campanha é membro |
 | notifications | campaigns `GET /internal/campaigns/:id/members` | Saber a quem enviar o aviso |
 | realtime | campaigns `GET /api/campaigns/:id/members/:userId` | Papel (mestre ou jogador) de quem mexe no combate |
+| realtime | campaigns `GET /api/campaigns/:id` | Nome da campanha e da mesa, copiados quando o mestre liga uma TV |
 | realtime | characters `GET /internal/characters`, `PUT /internal/characters/:id/resources/:key` | Ler e gravar os PV das personagens, que vivem na ficha |
 
 Todas as chamadas têm **timeout de 2 s e um retry**. Se o outro serviço não responder, o pedido falha com `503` e uma mensagem clara, em vez de ficar pendurado. As rotas `/internal/*` não passam no gateway (devolve 404), só são acessíveis dentro da rede dos serviços.
@@ -107,12 +108,13 @@ Exchange `alethea.events` do tipo *topic*. Cada mensagem tem o formato `{ type, 
 | `utilizador.registado` | auth | notifications | Aviso de boas-vindas |
 | `utilizador.eliminado` | auth | campaigns, characters, notifications, realtime | Cada serviço apaga os dados desse utilizador |
 | `combate.atualizado` | realtime | realtime (todas as réplicas) | Cada réplica envia o combate às ligações que tem abertas |
+| `combate.tv` | realtime | realtime (todas as réplicas) | Fecha a ligação da TV que o mestre desligou ou cujas opções mudou |
 | `personagem.recurso` | characters | realtime (todas as réplicas) | Os PV mudados na ficha aparecem no combate |
 | `convite.criado` | campaigns | notifications | Aviso ao convidado com o código da campanha |
 | `sessao.agendada` | campaigns | notifications | Aviso a todos os membros |
 | `campanha.eliminada` | campaigns | characters, realtime | As fichas da campanha ficam soltas (continuam dos donos); os combates são apagados |
 | `membro.removido` | campaigns | characters, realtime | As fichas desse jogador saem da campanha e dos combates (removido pelo mestre ou saiu) |
-| `dado.lancado` | dice | notifications | Aviso aos outros membros da campanha (só lançamentos feitos numa campanha) |
+| `dado.lancado` | dice | notifications, realtime (todas as réplicas) | Aviso aos outros membros da campanha (só lançamentos feitos numa campanha). As TVs da mesa mostram o resultado |
 
 As filas são duráveis e cada serviço tem a sua (`campaigns.utilizadores`, `notifications.eventos`, …). Se um serviço estiver em baixo, as mensagens esperam na fila. As notificações têm um índice único `userId + eventId`, por isso receber o mesmo evento duas vezes não cria avisos duplicados.
 
@@ -145,6 +147,16 @@ Várias pessoas escrevem no mesmo combate ao mesmo tempo, por réplicas diferent
 | 4503, 1012, 1006 | Serviço indisponível, a reiniciar ou sem rede | Voltar a ligar, com espera crescente |
 
 `node infra/scripts/medir-latencia.mjs` mede o tempo do pedido até à chegada a todas as ligações. Medido a 30/12/2026 em docker compose, com 2 réplicas, 20 ligações e 50 mudanças: mediana 13 ms, p95 39 ms (RNF04: < 1 s).
+
+### Vista TV
+
+A TV não tem sessão nem teclado, por isso o emparelhamento segue o *device authorization grant* (RFC 8628):
+
+1. A TV abre `/tv` e pede um código (`POST /api/combates/tvs`). Recebe 4 algarismos, válidos 10 minutos, e um token opaco de 256 bits.
+2. O mestre escreve o código na app e escolhe o que aparece. O serviço confirma no Campanhas que é mestre e associa a TV à campanha. O código deixa de servir.
+3. A TV, que pergunta pelo estado a cada 2 s, liga-se ao WebSocket com `{tv: token}`.
+
+O token só lê aquela mesa, durante 12 horas, e não é aceite em mais nenhuma rota. Na base de dados fica só o resumo SHA-256. A TV vê o mesmo que um jogador sem personagem; os PV dos inimigos só são enviados se o mestre o permitir. Quem aprova é sempre o mestre: adivinhar um código não dá acesso a nenhuma mesa. O número de TVs à espera é limitado (500) e o gateway limita os pedidos por IP.
 
 ## REST e GraphQL
 

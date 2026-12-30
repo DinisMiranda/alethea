@@ -18,7 +18,7 @@ export const openapi = {
   openapi: '3.0.3',
   info: {
     title: 'Alethea · Tempo real', version: '0.1.0',
-    description: 'Mesa de combate: iniciativa, turnos, PV e condições. Cada escrita leva a `versao` lida e devolve o combate inteiro. Os PV das personagens ficam guardados na ficha (serviço Personagens). Tempo real: WebSocket em `/api/combates/ws`; a primeira mensagem é `{token, campaignId}` e cada mudança chega como `{tipo: "combate", combate}`.',
+    description: 'Mesa de combate: iniciativa, turnos, PV e condições. Cada escrita leva a `versao` lida e devolve o combate inteiro. Os PV das personagens ficam guardados na ficha (serviço Personagens). Tempo real: WebSocket em `/api/combates/ws`; a primeira mensagem é `{token, campaignId}` e cada mudança chega como `{tipo: "combate", combate}`. Uma TV apresenta-se com `{tv: token}` e recebe também `{tipo: "dado", dado}`.',
   },
   components: {
     securitySchemes: { bearer: { type: 'http', scheme: 'bearer', bearerFormat: 'JWT' } },
@@ -53,6 +53,21 @@ export const openapi = {
           terminadoEm: { type: 'string', format: 'date-time', nullable: true },
         },
       },
+      OpcoesTv: {
+        type: 'object', description: 'O que aparece na TV.',
+        properties: {
+          iniciativa: { type: 'boolean', default: true }, dados: { type: 'boolean', default: true, description: 'Lançamentos da mesa.' },
+          vidaInimigos: { type: 'boolean', default: false, description: 'Sem isto, a TV só recebe o estado aproximado.' },
+        },
+      },
+      Tv: {
+        type: 'object',
+        properties: {
+          id: uuid, campaignId: uuid, opcoes: ref('OpcoesTv'),
+          mesa: { type: 'object', properties: { nome: { type: 'string' }, sistema: { type: 'string' }, membros: { type: 'array', items: { type: 'object', properties: { nome: { type: 'string' }, papel: { type: 'string' } } } } } },
+          expiraEm: { type: 'string', format: 'date-time' }, ligadaEm: { type: 'string', format: 'date-time' },
+        },
+      },
       CombatenteInput: {
         type: 'object', description: 'Uma ficha da campanha (characterId) ou um inimigo (nome e pvMaximo), nunca os dois.',
         properties: {
@@ -75,6 +90,40 @@ export const openapi = {
         requestBody: json({ type: 'object', required: ['campaignId'], properties: { campaignId: uuid } }),
         responses: { 201: { description: 'Aberto', ...json(ref('Combate')) }, 403: err('Não é mestre'), 409: err('A campanha já tem um combate aberto') },
       },
+    },
+    '/api/combates/tvs': {
+      post: {
+        tags: ['TV'], summary: 'A TV pede um código (sem sessão; vale 10 minutos)', security: [],
+        responses: {
+          201: { description: 'O código a mostrar e o token só de leitura da TV', ...json({ type: 'object', properties: { codigo: { type: 'string', example: '4729' }, token: { type: 'string' }, expiraEm: { type: 'string', format: 'date-time' } } }) },
+          503: err('Demasiadas TVs à espera'),
+        },
+      },
+      get: {
+        tags: ['TV'], summary: 'TVs ligadas a uma campanha (só mestre)', parameters: [{ in: 'query', name: 'campaignId', required: true, schema: uuid }],
+        responses: { 200: { description: 'TVs', ...json({ type: 'array', items: ref('Tv') }) }, 403: err('Não é mestre') },
+      },
+    },
+    '/api/combates/tvs/estado': {
+      get: {
+        tags: ['TV'], summary: 'A TV pergunta se já foi aprovada', description: 'No Authorization vai o token da TV, não um JWT.',
+        responses: { 200: { description: 'ligada, mesa, opcoes e expiraEm' }, 401: err('Expirou ou foi desligada: pedir um código novo') },
+      },
+    },
+    '/api/combates/tvs/ligar': {
+      post: {
+        tags: ['TV'], summary: 'Aprovar a TV que mostra este código (só mestre; fica ligada 12 horas)',
+        requestBody: json({ type: 'object', required: ['codigo', 'campaignId'], properties: { codigo: { type: 'string', pattern: '^\\d{4}$' }, campaignId: uuid, opcoes: ref('OpcoesTv') } }),
+        responses: { 200: { description: 'Ligada', ...json(ref('Tv')) }, 403: err('Não é mestre'), 404: err('Nenhuma TV mostra esse código') },
+      },
+    },
+    '/api/combates/tvs/{id}': {
+      parameters: [idParam()],
+      patch: {
+        tags: ['TV'], summary: 'Mudar o que a TV mostra (só mestre)', requestBody: json({ type: 'object', required: ['opcoes'], properties: { opcoes: ref('OpcoesTv') } }),
+        responses: { 200: { description: 'Mudada', ...json(ref('Tv')) }, 403: err('Não é mestre'), 404: err('Não existe') },
+      },
+      delete: { tags: ['TV'], summary: 'Desligar a TV (só mestre)', responses: { 204: { description: 'Desligada' }, 403: err('Não é mestre'), 404: err('Não existe') } },
     },
     '/api/combates/{id}/combatentes': {
       parameters: [idParam()],

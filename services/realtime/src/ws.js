@@ -10,7 +10,7 @@ export const FECHO = { semSessao: 4401, semAcesso: 4403, indisponivel: 4503, aRe
  * Ligações abertas desta réplica, agrupadas por campanha.
  *
  * O WebSocket só envia: as escritas entram pela API REST. O cliente apresenta-se na primeira
- * mensagem ({ token, campaignId }), porque o gateway regista os URLs nos logs. A partir daí recebe
+ * mensagem ({ token, campaignId }, ou { tv } numa TV), porque o gateway regista os URLs nos logs. A partir daí recebe
  * { tipo: 'combate', combate } a cada mudança, sempre com o combate inteiro (ou null).
  */
 export function createTempoReal({ autenticar, estado, log = logger, pingMs = 25_000, esperaMs = 5_000, repetirMs = 2_000 }) {
@@ -37,7 +37,7 @@ export function createTempoReal({ autenticar, estado, log = logger, pingMs = 25_
         sala.outraVez = false;
         const combate = await estado(campaignId);
         for (const [ws, quem] of sala.ligacoes) {
-          if (ws.readyState === ws.OPEN) ws.send(JSON.stringify({ tipo: 'combate', combate: combate && vistaPara(combate, quem.papel, quem.userId) }));
+          if (ws.readyState === ws.OPEN) ws.send(JSON.stringify({ tipo: 'combate', combate: combate && vistaPara(combate, quem.papel, quem.userId, quem.opcoes) }));
         }
       } while (sala.outraVez);
     } catch (err) {
@@ -94,6 +94,21 @@ export function createTempoReal({ autenticar, estado, log = logger, pingMs = 25_
       });
     },
     difundir,
+    /** Um lançamento da mesa aparece nas TVs que os mostram. Quem está na app já o vê no histórico. */
+    mostrarDado({ campaignId, username, label, expression, total, grau }) {
+      for (const [ws, quem] of salas.get(campaignId)?.ligacoes ?? []) {
+        if (quem.papel !== 'tv' || !quem.opcoes?.dados || ws.readyState !== ws.OPEN) continue;
+        ws.send(JSON.stringify({ tipo: 'dado', dado: { quem: username, label: label ?? null, expression, total, grau: grau ?? null } }));
+      }
+    },
+    /** O mestre desligou a TV (fim) ou mudou o que ela mostra: neste caso ela volta a ligar-se e lê as opções novas. */
+    mudarTv(tvId, { fim }) {
+      for (const { ligacoes } of salas.values()) {
+        for (const [ws, quem] of ligacoes) {
+          if (quem.tvId === tvId) ws.close(fim ? FECHO.semAcesso : FECHO.aReiniciar, fim ? 'A TV foi desligada.' : 'As opções mudaram.');
+        }
+      }
+    },
     /** Fecha as ligações de quem perdeu o acesso: a uma campanha, a uma pessoa nela, ou a uma pessoa em todas. */
     expulsar({ campaignId, userId }) {
       for (const [id, sala] of salas) {

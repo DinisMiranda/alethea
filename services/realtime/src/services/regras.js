@@ -78,11 +78,14 @@ export function saude({ pvAtual, pvMaximo }) {
   return pvAtual * 4 <= pvMaximo ? 'critico' : 'ferido';
 }
 
-/** O jogador recebe o combate sem combatentes escondidos nem os PV exatos dos inimigos. */
-export function vistaPara(c, papel, userId) {
+/**
+ * O jogador recebe o combate sem combatentes escondidos nem os PV exatos dos inimigos.
+ * A TV vê o mesmo que um jogador sem personagem; o mestre pode deixá-la mostrar os PV dos inimigos.
+ */
+export function vistaPara(c, papel, userId, { vidaInimigos = false } = {}) {
   const { mestreId: _m, combatentes, ...resto } = c;
   const mestre = papel === 'mestre';
-  const visiveis = combatentes.filter((p) => mestre || p.visivel || p.ownerId === userId);
+  const visiveis = combatentes.filter((p) => mestre || p.visivel || (userId && p.ownerId === userId));
   return {
     ...resto,
     papel,
@@ -90,7 +93,7 @@ export function vistaPara(c, papel, userId) {
     turno: visiveis.some((p) => p.id === c.turno) ? c.turno : null,
     combatentes: visiveis.map(({ recurso: _r, ...p }) => {
       const { pvAtual, pvMaximo, ...publico } = p;
-      return mestre || p.characterId ? { ...publico, pvAtual, pvMaximo, saude: saude(p) } : { ...publico, saude: saude(p) };
+      return mestre || p.characterId || vidaInimigos ? { ...publico, pvAtual, pvMaximo, saude: saude(p) } : { ...publico, saude: saude(p) };
     }),
   };
 }
