@@ -29,6 +29,22 @@ export const openapi = {
         responses: { 200: { description: 'Sessão iniciada', ...json(authResponse) }, 401: { description: 'Credenciais erradas', ...json(error) } },
       },
     },
+    '/api/auth/password/forgot': {
+      post: {
+        tags: ['Auth'], summary: 'Pedir um código para recuperar a palavra-passe',
+        description: 'Envia por email um código válido durante 15 minutos. Responde 202 quer a conta exista ou não. No máximo um email por minuto e por conta.',
+        requestBody: json({ type: 'object', required: ['email'], properties: { email: { type: 'string', example: 'tiago@exemplo.pt' } } }),
+        responses: { 202: { description: 'Pedido aceite', ...json({ type: 'object', properties: { message: { type: 'string' } } }) }, 400: { description: 'Email inválido', ...json(error) } },
+      },
+    },
+    '/api/auth/password/reset': {
+      post: {
+        tags: ['Auth'], summary: 'Definir uma nova palavra-passe com o código',
+        description: 'O código só serve uma vez e aceita 5 tentativas.',
+        requestBody: json({ type: 'object', required: ['email', 'code', 'password'], properties: { email: { type: 'string', example: 'tiago@exemplo.pt' }, code: { type: 'string', example: 'K7MP2XQA' }, password: { type: 'string', minLength: 8, maxLength: 128 } } }),
+        responses: { 204: { description: 'Palavra-passe alterada' }, 400: { description: 'Dados inválidos, ou código errado ou expirado', ...json(error) } },
+      },
+    },
     '/api/auth/public-key': { get: { tags: ['Auth'], summary: 'Chave pública para validar tokens', responses: { 200: { description: 'PEM' } } } },
     '/api/users/me': {
       get: { tags: ['Utilizadores'], summary: 'O meu perfil', security: [{ bearer: [] }], responses: { 200: { description: 'Perfil', ...json(user) }, 401: { description: 'Sem sessão', ...json(error) } } },

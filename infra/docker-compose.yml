@@ -24,6 +24,8 @@ services:
       <<: *node-env
       DATABASE_URL: postgres://${POSTGRES_USER:-alethea}:${POSTGRES_PASSWORD:-alethea}@auth-db:5432/auth
       JWT_PRIVATE_KEY_FILE: /run/secrets/jwt_private
+      SMTP_URL: ${SMTP_URL:-smtp://mailpit:1025}
+      MAIL_FROM: ${MAIL_FROM:-}
     secrets: [jwt_private, jwt_public]
     depends_on: { auth-db: { condition: service_healthy }, rabbitmq: { condition: service_healthy } }
 
@@ -101,6 +103,11 @@ services:
       test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
       interval: 5s
       retries: 20
+
+  # Caixa de correio de desenvolvimento: apanha os emails da app em vez de os enviar (http://localhost:8025).
+  mailpit:
+    image: axllent/mailpit:v1.27
+    ports: ["127.0.0.1:8025:8025"]
 
 secrets:
   jwt_private: { file: ./secrets/jwt_private.pem }

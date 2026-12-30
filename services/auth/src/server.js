@@ -2,7 +2,9 @@ import { config } from './config.js';
 import { pool, migrate } from './db.js';
 import { connectEvents } from './lib/events.js';
 import { logger } from './lib/logger.js';
+import { enviarCodigo } from './lib/email.js';
 import { userModel } from './models/userModel.js';
+import { recoveryModel } from './models/recoveryModel.js';
 import { createApp } from './app.js';
 
 // No Swarm a base de dados pode ainda estar a arrancar ou a mudar de primário: tenta de novo
@@ -16,7 +18,7 @@ for (let tentativa = 1; ; tentativa++) {
 }
 await connectEvents();
 
-const app = createApp({ users: userModel, health: () => pool.query('SELECT 1').then(() => true) });
+const app = createApp({ users: userModel, recoveries: recoveryModel, enviar: enviarCodigo, health: () => pool.query('SELECT 1').then(() => true) });
 const server = app.listen(config.port, () => logger.info({ port: config.port }, 'auth a ouvir'));
 
 // Encerramento gracioso: o Swarm envia SIGTERM ao reduzir réplicas ou atualizar o serviço.

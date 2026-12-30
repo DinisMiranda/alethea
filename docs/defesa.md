@@ -17,7 +17,7 @@ A defesa (12–13 de janeiro) pede quatro coisas: **chamadas à API**, **escala 
    - painel do RabbitMQ em `http://localhost:15672`;
    - estado do proxy em `http://localhost:8404`.
    As palavras-passe estão em `infra/secrets/swarm.env`.
-5. No Postman, importa a coleção e o ambiente de `postman/` e aponta o `baseUrl` para o gateway.
+5. No Postman, importa a coleção e o ambiente de `postman/` e aponta o `baseUrl` para o gateway. No Runner, usa um **Delay** de 50 ms.
 6. Corre uma vez `npm run test:api` (com `API=http://localhost:8080` se mudares a porta) para confirmar que está tudo a responder.
 
 ## 2. Guião da demonstração (cerca de 12 minutos)
@@ -106,10 +106,10 @@ O gateway gera o `X-Request-Id` e passa-o; cada serviço escreve-o nos seus logs
 `update_config` com `order: start-first`, `parallelism: 1` e `failure_action: rollback`: uma réplica de cada vez, a nova arranca antes de a antiga parar, e se falhar o Swarm volta atrás.
 
 **Como testaram?**
-Testes unitários por serviço (vitest e pytest), a coleção Postman com 87 pedidos e 96 verificações (corre no CI em cada push) e scripts de falha e de escala contra o Swarm.
+Testes unitários por serviço (vitest e pytest), a coleção Postman com 89 pedidos e 98 verificações (corre no CI em cada push) e scripts de falha e de escala contra o Swarm.
 
 **O que fariam a seguir?**
-Um Swarm com 3 máquinas, uma dead letter queue para eventos que falham, guardar os eventos pendentes em disco, a recuperação da palavra-passe e o tempo real na mesa de jogo (WebSockets).
+Um Swarm com 3 máquinas, uma dead letter queue para eventos que falham, guardar os eventos pendentes em disco e o tempo real na mesa de jogo (WebSockets).
 
 ## 5. Se algo correr mal na demonstração
 
@@ -118,6 +118,7 @@ Um Swarm com 3 máquinas, uma dead letter queue para eventos que falham, guardar
 | `deploy-swarm.sh` diz que uma porta está ocupada | `GATEWAY_PORT=8088 ./infra/scripts/deploy-swarm.sh` e muda o `baseUrl` do Postman |
 | Um serviço fica em `0/2` | `docker service ps alethea_<serviço> --no-trunc` mostra o erro; `docker service logs alethea_<serviço>` |
 | Pedidos dão 503 logo a seguir ao deploy | Os serviços ainda estão a ligar-se às bases de dados; espera 30 s |
+| O Runner do Postman dá alguns 503 | Os pedidos passaram o limite de 30 por segundo do gateway: põe **Delay** a 50 ms no Runner e corre outra vez. `npm run test:api` já tem essa pausa |
 | `demo-falha.sh postgres` diz que não há primário | Há uma eleição a decorrer; espera uns segundos e repete |
 | Login falha no script de demonstração | A conta de demonstração tem outra palavra-passe: confirma `DEMO_PASS` em `infra/secrets/swarm.env` |
 | Tudo estranho | `docker stack rm alethea`, espera 20 s e volta a fazer o deploy (os volumes mantêm os dados) |

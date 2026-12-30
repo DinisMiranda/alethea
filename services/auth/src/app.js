@@ -9,9 +9,10 @@ import { errorHandler } from './lib/errors.js';
 import { createRoutes } from './routes/index.js';
 import { createAuthController } from './controllers/authController.js';
 import { createAuthService } from './services/authService.js';
+import { createRecoveryService } from './services/recoveryService.js';
 import { openapi } from './docs/openapi.js';
 
-export function createApp({ users, health = async () => true }) {
+export function createApp({ users, recoveries, enviar, health = async () => true }) {
   const app = express();
   app.use(helmet({ contentSecurityPolicy: false }));
   app.use(cors());
@@ -34,7 +35,7 @@ export function createApp({ users, health = async () => true }) {
   app.use('/api/auth/docs', swaggerUi.serve, swaggerUi.setup(openapi));
   app.get('/api/auth/openapi.json', (req, res) => res.json(openapi));
 
-  const routes = createRoutes(createAuthController(createAuthService({ users })));
+  const routes = createRoutes(createAuthController(createAuthService({ users }), createRecoveryService({ recoveries, enviar })));
   app.use('/api/auth', routes.auth);
   app.use('/api/users', routes.users);
 

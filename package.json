@@ -14,7 +14,7 @@
     "test": "npm run test --workspaces --if-present",
     "dev:backend": "docker compose -f infra/docker-compose.yml up --build",
     "seed:demo": "node infra/scripts/seed-demo.mjs",
-    "test:api": "npx --yes newman@6.2.3 run postman/Alethea.postman_collection.json -e postman/Alethea.local.postman_environment.json --env-var baseUrl=${API:-http://localhost:8080}"
+    "test:api": "npx --yes newman@6.2.3 run postman/Alethea.postman_collection.json -e postman/Alethea.local.postman_environment.json --delay-request 50 --env-var baseUrl=${API:-http://localhost:8080}"
   },
   "engines": {
     "node": ">=22"
