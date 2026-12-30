@@ -176,7 +176,7 @@ Motion: usar `duration.base` (250) para a entrada da placa e o regresso à mão 
 
 ## 11. Decisões em aberto (Dinis)
 
-1. **Sem rede**: implementado como em `design-sistemas.md` (lança no aparelho, só quem lança vê, não se sincroniza). Falta o grupo confirmar.
+1. **Sem rede**: implementado como em `design-sistemas.md` (lança no aparelho, só quem lança vê, não se sincroniza). Confirmado pelo Dinis a 30/12/2026 (PR 2).
 2. **Lançamentos dos outros** (tempo real na Mesa, prioridade 1): mostrar os dados dos outros jogadores a cair na minha mesa (como o D&D Beyond) ou só no registo? Proponho só no registo por omissão, com interruptor.
 3. **d10 normal com "10" ou "0"** na face. O protótipo usa 1–10 (mais claro para quem começa; os dados reais usam 0).
 4. **Som** de dados a bater (não incluído). Precisava de `expo-audio` e de amostras com licença livre.
