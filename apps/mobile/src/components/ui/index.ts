@@ -3,6 +3,7 @@ export * from './Chip';
 export * from './Divisor';
 export * from './Header';
 export * from './IconButton';
+export * from './LinkTexto';
 export * from './ListRow';
 export * from './Logo';
 export * from './Rotulo';

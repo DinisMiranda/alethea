@@ -1,12 +1,14 @@
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { ActivityIndicator, ScrollView, View } from 'react-native';
-import { router, useLocalSearchParams } from 'expo-router';
-import { CircleHelp } from 'lucide-react-native';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { CircleHelp, Trash2 } from 'lucide-react-native';
 import { fonts, spacing } from '@alethea/tokens';
 import { ArcCard } from '@/components/ArcCard';
+import { Confirmar } from '@/components/Confirmar';
 import { Cartao } from '@/components/Ficha';
 import { AtributosFicha } from '@/components/ficha/Atributos';
 import { ArmaSheet, RitualSheet } from '@/components/ficha/Detalhes';
+import { NovoItem } from '@/components/ficha/NovoItem';
 import { PericiaLinha, SheetTeste, type AlvoTeste, type MaoDoTeste } from '@/components/ficha/Pericias';
 import { Recurso, RecursoSheet } from '@/components/ficha/Recursos';
 import { TermosSheet } from '@/components/TermosSheet';
@@ -14,8 +16,8 @@ import { Button, Chip, ChipRow, Header, IconButton, ListRow, Screen, Sheet, Text
 import { api, erroDe } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { bonito } from '@/lib/dados/expressao';
-import { planoDaExpressao } from '@/lib/dados/mao';
-import { recursosDaFicha, type RecursoFicha } from '@/lib/ficha';
+import { planoDaExpressao, planoDoTeste } from '@/lib/dados/mao';
+import { descreverTeste, recursosDaFicha, type RecursoFicha } from '@/lib/ficha';
 import { useMesa } from '@/lib/mesa';
 import { keys, useApiMutation, useCharacter, useGuardarRecurso } from '@/lib/queries';
 import { type Sistema } from '@/lib/sistemas';
@@ -69,10 +71,30 @@ function FichaCompleta({ c }: { c: Character }) {
   const [ritual, setRitual] = useState<Ritual | null>(null);
   const [arma, setArma] = useState<Weapon | null>(null);
   const [termos, setTermos] = useState(false);
+  const [confirmar, setConfirmar] = useState(false);
+  const [novo, setNovo] = useState<'weapons' | 'rituals' | null>(null);
+  const [tirar, setTirar] = useState<{ tipo: 'weapons' | 'rituals'; id: string; nome: string } | null>(null);
 
   const testarNaMesa = useMesa((m) => m.testarNaMesa);
   const atualizar = useGuardarRecurso(c.id);
   const apagar = useApiMutation(() => api(`/characters/${c.id}`, { method: 'DELETE' }), [keys.characters]);
+  const tirarItem = useApiMutation((t: { tipo: string; id: string }) => api(`/characters/${c.id}/${t.tipo}/${t.id}`, { method: 'DELETE' }), [keys.character(c.id)]);
+
+  // Com a ficha aberta, o menu dos dados oferece as perícias dela, já com a mão certa para o sistema.
+  const definirContexto = useMesa((m) => m.definirContexto);
+  const limparContexto = useMesa((m) => m.limparContexto);
+  useFocusEffect(useCallback(() => {
+    if (!minha) return;
+    const fome = c.resources?.fome?.atual ?? 0;
+    definirContexto({
+      characterId: c.id, nome: c.name, campaignId: c.campaignId,
+      pericias: c.skills.map(({ nome, atributo, bonus }) => {
+        const valor = c.attributes?.[atributo ?? ''] ?? 0;
+        return { nome, atributo, plano: planoDoTeste(sistema.resolucao.modo, { valor, bonus, fome }), resumo: descreverTeste(sistema.id, valor, bonus, { fome, pericia: true }) };
+      }),
+    });
+    return () => limparContexto(c.id);
+  }, [c, minha, sistema, definirContexto, limparContexto]));
 
   /** Todos os lançamentos da ficha caem na mesa dos Dados, com uma faixa a dizer de onde vêm. */
   const lancar = (body: RollBody, mao?: MaoDoTeste) => {
@@ -82,6 +104,7 @@ function FichaCompleta({ c }: { c: Character }) {
       resumo: mao?.resumo ?? bonito(expressao),
       plano: mao?.plano ?? planoDaExpressao(expressao) ?? [],
       body: { campaignId: c.campaignId, ...body },
+      fichaId: c.id,
     });
     setTeste(null);
     setRitual(null);
@@ -120,19 +143,21 @@ function FichaCompleta({ c }: { c: Character }) {
   );
   const extras = (
     <>
-      {c.rituals.length ? (
+      {c.rituals.length || (minha && sistema.id === 'ordem') ? (
         <Cartao titulo="Rituais">
           {c.rituals.map((r) => (
             <ListRow key={itemId(r)} title={r.nome} subtitle={[r.circulo ? `${r.circulo}.º círculo` : null, r.custo, ...Object.values(r.formulas ?? {})].filter(Boolean).join(' · ')}
               chevron onPress={() => setRitual(r)} />
           ))}
+          {minha && sistema.id === 'ordem' ? <Button label="+ Ritual" variant="contorno" size="m" onPress={() => setNovo('rituals')} /> : null}
         </Cartao>
       ) : null}
-      {c.weapons.length ? (
+      {c.weapons.length || minha ? (
         <Cartao titulo="Armas">
           {c.weapons.map((w) => (
             <ListRow key={itemId(w)} title={w.nome} subtitle={[w.dano, w.critico, w.alcance].filter(Boolean).join(' · ')} chevron onPress={() => setArma(w)} />
           ))}
+          {minha ? <Button label="+ Arma" variant="contorno" size="m" onPress={() => setNovo('weapons')} /> : null}
         </Cartao>
       ) : null}
     </>
@@ -145,7 +170,7 @@ function FichaCompleta({ c }: { c: Character }) {
         <View style={{ flexDirection: 'row', gap: spacing.s, alignItems: aoLado ? 'flex-end' : 'center' }}>
           <ArcCard star showName={false} title={c.name} imageUrl={c.avatarUrl} width={92} />
           <View style={{ flex: 1, gap: spacing.xs, paddingBottom: spacing.xxs }}>
-            <Text variant="titulo/m" accessibilityRole="header" style={{ fontFamily: fonts.goticaSemiBold }} numberOfLines={1}>{c.name}</Text>
+            <Text variant="titulo/m" accessibilityRole="header" style={{ fontFamily: fonts.goticaSemiBold }} numberOfLines={2}>{c.name}</Text>
             <Text variant="corpo/xs" tone="secundario" numberOfLines={2}>{linha}</Text>
             {!minha ? <Text variant="corpo/xs" tone="marca">Ficha de outro jogador · só leitura</Text> : null}
             {aoLado ? grelhaRecursos : null}
@@ -162,8 +187,7 @@ function FichaCompleta({ c }: { c: Character }) {
         {extras}
 
         {minha ? (
-          <Button label="Apagar personagem" variant="perigo" size="m" loading={apagar.isPending}
-            onPress={() => apagar.mutate(undefined, { onSuccess: () => router.replace('/personagens') })} />
+          <ListRow title="Apagar personagem" titleTone="perigo" onPress={() => setConfirmar(true)} />
         ) : null}
       </ScrollView>
 
@@ -178,12 +202,25 @@ function FichaCompleta({ c }: { c: Character }) {
 
       {ritual ? (
         <RitualSheet ritual={ritual} onClose={() => setRitual(null)}
+          onTirar={minha ? () => { setTirar({ tipo: 'rituals', id: itemId(ritual), nome: ritual.nome }); setRitual(null); } : undefined}
           onLancar={minha ? (versao, expression) => lancar({ expression, label: `${ritual.nome} · ${versao}`, characterId: c.id }) : undefined} />
       ) : null}
       {arma ? (
         <ArmaSheet arma={arma} onClose={() => setArma(null)}
+          onTirar={minha ? () => { setTirar({ tipo: 'weapons', id: itemId(arma), nome: arma.nome }); setArma(null); } : undefined}
           onLancar={minha ? (expression) => lancar({ expression, label: `${arma.nome} · dano`, characterId: c.id }) : undefined} />
       ) : null}
+      {confirmar ? (
+        <Confirmar Icon={Trash2} titulo={`Apagar ${c.name}?`} texto="A ficha, as perícias e a história perdem-se. Não dá para voltar atrás." acao="Apagar personagem"
+          aCorrer={apagar.isPending} erro={erroDe(apagar.error)} onClose={() => { setConfirmar(false); apagar.reset(); }}
+          onConfirmar={() => apagar.mutate(undefined, { onSuccess: () => router.replace('/personagens') })} />
+      ) : null}
+      {tirar ? (
+        <Confirmar Icon={Trash2} titulo={`Tirar ${tirar.nome}?`} texto="Sai desta ficha. Podes acrescentar outra vez mais tarde." acao="Tirar da ficha"
+          aCorrer={tirarItem.isPending} erro={erroDe(tirarItem.error)} onClose={() => { setTirar(null); tirarItem.reset(); }}
+          onConfirmar={() => tirarItem.mutate(tirar, { onSuccess: () => setTirar(null) })} />
+      ) : null}
+      {novo ? <NovoItem tipo={novo} characterId={c.id} onClose={() => setNovo(null)} /> : null}
       {termos ? <TermosSheet sistema={sistema} onClose={() => setTermos(false)} /> : null}
 
       {novaPericia ? <NovaPericia c={c} sistema={sistema} onClose={() => setNovaPericia(false)} /> : null}

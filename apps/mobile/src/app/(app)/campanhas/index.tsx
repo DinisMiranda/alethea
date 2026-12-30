@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { ActivityIndicator, ScrollView, View } from 'react-native';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { spacing } from '@alethea/tokens';
 import { Button, Header, ListRow, Rotulo, Screen, Segmented, Text } from '@/components/ui';
 import { EntrarComCodigo } from '@/components/EntrarComCodigo';
@@ -16,9 +16,12 @@ export default function Campanhas() {
   const { colors } = useTheme();
   const [filtro, setFiltro] = useState<Filtro>('todas');
   const [codigo, setCodigo] = useState(false);
+  // Vindo do link ou do aviso de um convite: abre logo o modal com o código escrito.
+  const { codigo: convite } = useLocalSearchParams<{ codigo?: string }>();
+  const fecharCodigo = () => { setCodigo(false); if (convite) router.setParams({ codigo: undefined }); };
   const { data, isLoading, isError, refetch } = useCampaigns(filtro === 'todas' ? undefined : filtro);
 
-  const titulo = filtro === 'todas' ? 'Campanhas ativas' : filtro === 'mestre' ? 'Campanhas como mestre' : 'Campanhas como jogador';
+  const titulo = filtro === 'todas' ? 'As tuas campanhas' : filtro === 'mestre' ? 'Campanhas como mestre' : 'Campanhas como jogador';
 
   return (
     <Screen>
@@ -45,17 +48,17 @@ export default function Campanhas() {
           ) : null}
           {data?.map((c) => (
             <ListRow key={c.id} title={c.name} subtitle={`${c.system} · ${c.role ? PAPEL[c.role] : ''}`} meta={ESTADO_CAMPANHA[c.status]}
-              onPress={() => router.push(`/campanhas/${c.id}`)} />
+              metaTone={c.status === 'ativa' ? 'marca' : 'secundario'} chevron onPress={() => router.push(`/campanhas/${c.id}`)} />
           ))}
         </View>
 
-        <Rotulo style={{ marginTop: spacing.xl }}>Junta-te a uma mesa</Rotulo>
+        <Rotulo style={{ marginTop: spacing.xl }}>Juntar ou criar</Rotulo>
         <View style={{ gap: spacing.xs, marginTop: spacing.s }}>
           <Button label="Entrar com código" variant="contorno" size="m" onPress={() => setCodigo(true)} />
           <Button label="+ Criar campanha" size="m" onPress={() => router.push('/campanhas/criar')} />
         </View>
       </ScrollView>
-      <EntrarComCodigo visible={codigo} onClose={() => setCodigo(false)} />
+      <EntrarComCodigo visible={codigo || !!convite} codigo={convite} onClose={fecharCodigo} />
     </Screen>
   );
 }

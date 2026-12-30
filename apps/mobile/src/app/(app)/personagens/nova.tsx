@@ -2,15 +2,15 @@ import { useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Minus, Plus } from 'lucide-react-native';
-import { spacing } from '@alethea/tokens';
+import { radius, spacing, touchTarget } from '@alethea/tokens';
 import { ArcCard } from '@/components/ArcCard';
 import { EscolherArte } from '@/components/EscolherArte';
-import { Button, ChipRow, Header, ListRow, Rotulo, Screen, Text, TextField } from '@/components/ui';
+import { Button, ChipRow, Header, Rotulo, Screen, Text, TextField } from '@/components/ui';
 import { SISTEMAS_COM_ASSISTENTE } from '@/lib/assistente/passos';
 import { api, erroDe } from '@/lib/api';
-import { useApiMutation, useCampaigns } from '@/lib/queries';
+import { useApiMutation, useCampaigns, useProfile } from '@/lib/queries';
 import { faixaAtributo } from '@/lib/ficha';
-import { SISTEMAS, sistemaDe } from '@/lib/sistemas';
+import { ordenarSistemas, sistemaDe } from '@/lib/sistemas';
 import { useCatalogoDaCampanha } from '@/lib/useCatalogo';
 import type { Character } from '@/lib/types';
 import { useTheme } from '@/theme';
@@ -22,14 +22,15 @@ const RECURSOS_BAIXOS: Record<string, number> = { fome: 1, potencia: 1, humanida
 function Stepper({ label, value, onChange, min = 0, max = 99 }: { label: string; value: number; onChange: (v: number) => void; min?: number; max?: number }) {
   const { colors } = useTheme();
   const btn = (Icon: typeof Plus, delta: number, a11y: string) => (
-    <Pressable accessibilityRole="button" accessibilityLabel={`${a11y} ${label}`} hitSlop={8} disabled={value + delta < min || value + delta > max}
-      onPress={() => onChange(value + delta)} style={{ width: 32, height: 32, borderRadius: 16, borderWidth: 1, borderColor: colors.borda.marca, alignItems: 'center', justifyContent: 'center' }}>
+    <Pressable accessibilityRole="button" accessibilityLabel={`${a11y} ${label}`} disabled={value + delta < min || value + delta > max}
+      onPress={() => onChange(value + delta)} style={({ pressed }) => ({ width: touchTarget, height: touchTarget, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.borda.marca, alignItems: 'center', justifyContent: 'center',
+        opacity: value + delta < min || value + delta > max ? 0.35 : pressed ? 0.7 : 1 })}>
       <Icon size={16} color={colors.icone.marca} />
     </Pressable>
   );
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: spacing.xs, borderBottomWidth: 1, borderBottomColor: colors.borda.subtil }}>
-      <Text variant="corpo/m">{label}</Text>
+      <Text variant="corpo/m" style={{ flex: 1 }}>{label}</Text>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.s }} accessibilityLabel={`${label}: ${value}`}>
         {btn(Minus, -1, 'Diminuir')}
         <Text variant="titulo/xs" align="center" style={{ minWidth: 32 }}>{value}</Text>
@@ -45,7 +46,10 @@ export default function NovaPersonagem() {
   // Vindo da página da campanha ("Criar personagem"): a campanha e o sistema já vêm escolhidos.
   const params = useLocalSearchParams<{ campanha?: string; sistema?: string }>();
   const [nome, setNome] = useState('');
-  const [sistema, setSistema] = useState<string>(params.sistema ?? 'Ordem Paranormal');
+  // Os sistemas que a pessoa joga vêm primeiro, e o primeiro já escolhido.
+  const sistemas = ordenarSistemas(useProfile().data?.preferences?.sistemas);
+  const [escolhido, setSistema] = useState<string | null>(params.sistema ?? null);
+  const sistema = escolhido ?? sistemas[0].nome;
   const [campanha, setCampanha] = useState(params.campanha ?? 'nenhuma');
   const [origem, setOrigem] = useState('');
   const [classe, setClasse] = useState('');
@@ -85,19 +89,13 @@ export default function NovaPersonagem() {
     <Screen>
       <Header title="Nova personagem" back />
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: spacing.m, paddingBottom: spacing.xl }}>
-        <View style={{ alignItems: 'center', gap: spacing.xs }}>
-          <ArcCard star showName={false} title={nome || '?'} imageUrl={retrato} width={92} onPress={() => setEscolher(true)} />
-          <Button label={retrato ? 'Mudar retrato' : 'Escolher retrato'} variant="suave" size="m" onPress={() => setEscolher(true)} />
-        </View>
-        <TextField label="Nome" placeholder="Como se chama?" value={nome} onChangeText={setNome} maxLength={60}
-          error={erroDe(criar.error)} />
         <View style={{ gap: spacing.xs }}>
           <Rotulo>Sistema</Rotulo>
           {campanhaEscolhida ? (
             // Numa campanha, a personagem é do sistema dela (e usa as regras da mesa).
             <Text variant="corpo/m">{catalogo.variante ? `${campanhaEscolhida.system} · ${catalogo.variante}` : campanhaEscolhida.system}</Text>
           ) : (
-            <ChipRow value={sistema} onChange={setSistema} options={SISTEMAS.map((s) => ({ value: s.nome, label: s.nome }))} />
+            <ChipRow value={sistema} onChange={setSistema} options={sistemas.map((s) => ({ value: s.nome, label: s.nome }))} />
           )}
         </View>
         {campanhas.data?.length ? (
@@ -107,9 +105,18 @@ export default function NovaPersonagem() {
           </View>
         ) : null}
         {comAssistente ? (
-          <ListRow title="Criar com o assistente" subtitle="Passo a passo, com as regras do sistema" chevron
-            onPress={() => router.push({ pathname: '/personagens/assistente', params: { sistema: idSistema, ...(campanha !== 'nenhuma' ? { campanha } : {}) } })} />
+          <View style={{ gap: spacing.xs }}>
+            <Button label="Criar com o assistente" size="m"
+              onPress={() => router.push({ pathname: '/personagens/assistente', params: { sistema: idSistema, ...(campanha !== 'nenhuma' ? { campanha } : {}) } })} />
+            <Text variant="corpo/s" tone="secundario" align="center">Passo a passo, com as regras do sistema. Ou preenche tu, em baixo.</Text>
+          </View>
         ) : null}
+        <View style={{ alignItems: 'center', gap: spacing.xs }}>
+          <ArcCard star showName={false} title={nome || '?'} imageUrl={retrato} width={92} onPress={() => setEscolher(true)} />
+          <Button label={retrato ? 'Mudar retrato' : 'Escolher retrato'} variant="suave" size="m" onPress={() => setEscolher(true)} />
+        </View>
+        <TextField label="Nome" placeholder="Como se chama?" value={nome} onChangeText={setNome} maxLength={60}
+          error={erroDe(criar.error)} />
         <TextField label="Origem" placeholder="Ex.: Investigador" value={origem} onChangeText={setOrigem} maxLength={60} />
         <TextField label="Classe" placeholder="Ex.: Ocultista" value={classe} onChangeText={setClasse} maxLength={60} />
         {catalogo.atributos.length ? (
@@ -132,14 +139,14 @@ export default function NovaPersonagem() {
           <Text variant="corpo/s" tone="secundario">Este sistema não tem recursos definidos: acrescenta-os na ficha depois de criar.</Text>
         )}
       </ScrollView>
-      <View style={{ paddingBottom: spacing.m }}>
+      <View style={{ paddingTop: spacing.s, paddingBottom: spacing.m }}>
         {erroCatalogo ? (
           <View style={{ gap: spacing.xs, marginBottom: spacing.s }}>
             <Text variant="corpo/s" tone="aviso">Não foi possível carregar as regras desta campanha.</Text>
             <Button label="Tentar outra vez" variant="contorno" size="m" onPress={tentarOutraVez} />
           </View>
         ) : null}
-        <Button label="Criar personagem" size="m" disabled={!nome.trim() || carregando || erroCatalogo} loading={criar.isPending} onPress={guardar} />
+        <Button label="Criar personagem" variant={comAssistente ? 'contorno' : 'primario'} size="m" disabled={!nome.trim() || carregando || erroCatalogo} loading={criar.isPending} onPress={guardar} />
       </View>
       <EscolherArte tipo="retratos" visible={escolher} valor={retrato} onEscolher={setRetrato} onClose={() => setEscolher(false)} />
     </Screen>

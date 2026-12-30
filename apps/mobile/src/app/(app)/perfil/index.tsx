@@ -1,5 +1,5 @@
 import { ScrollView, View } from 'react-native';
-import { router } from 'expo-router';
+import { router, type Href } from 'expo-router';
 import { fonts, radius, spacing } from '@alethea/tokens';
 import { ArcCard } from '@/components/ArcCard';
 import { BarraProgresso, ListRow, Screen, Text } from '@/components/ui';
@@ -27,8 +27,15 @@ export default function Perfil() {
   const p = perfil.data;
   const sessoes = (campanhas.data ?? []).reduce((t, c) => t + (c.sessionCount ?? 0), 0);
   const prefSistemas = p?.preferences?.sistemas ?? [];
-  const passos = [!!p?.displayName, !!p?.preferences?.bio, prefSistemas.length > 0, (personagens.data?.length ?? 0) > 0, (campanhas.data?.length ?? 0) > 0];
-  const completo = Math.round((passos.filter(Boolean).length / passos.length) * 100);
+  const passos: { feito: boolean; falta: string; ir: Href }[] = [
+    { feito: !!p?.displayName, falta: 'Escolher o nome a mostrar', ir: '/perfil/editar' },
+    { feito: !!p?.preferences?.bio, falta: 'Escrever sobre ti', ir: '/perfil/editar' },
+    { feito: prefSistemas.length > 0, falta: 'Dizer que sistemas jogas', ir: '/perfil/sistemas' },
+    { feito: (personagens.data?.length ?? 0) > 0, falta: 'Criar uma personagem', ir: '/personagens/nova' },
+    { feito: (campanhas.data?.length ?? 0) > 0, falta: 'Entrar numa campanha', ir: '/campanhas' },
+  ];
+  const completo = Math.round((passos.filter((x) => x.feito).length / passos.length) * 100);
+  const proximo = p && personagens.data && campanhas.data ? passos.find((x) => !x.feito) : undefined;
   const naoLidos = porLer(avisos.data);
   const nomeVisivel = p?.displayName || p?.username || '';
 
@@ -42,13 +49,17 @@ export default function Perfil() {
           {p?.preferences?.bio ? <Text variant="corpo/s" tone="secundario" align="center">{p.preferences.bio}</Text> : null}
         </View>
 
-        <View style={{ gap: spacing.xxs }}>
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-            <Text variant="corpo/s">Perfil completo</Text>
-            <Text variant="corpo/s" tone="marca" style={{ fontFamily: fonts.textoSemiBold }}>{completo}%</Text>
+        {/* Só enquanto falta alguma coisa, e com o passo seguinte a um toque. */}
+        {proximo ? (
+          <View style={{ gap: spacing.xxs }}>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+              <Text variant="corpo/s">Perfil completo</Text>
+              <Text variant="corpo/s" tone="marca" style={{ fontFamily: fonts.textoSemiBold }}>{completo}%</Text>
+            </View>
+            <BarraProgresso atual={completo} maximo={100} label="Perfil completo" />
+            <ListRow title={proximo.falta} chevron onPress={() => router.push(proximo.ir)} />
           </View>
-          <BarraProgresso atual={completo} maximo={100} label="Perfil completo" />
-        </View>
+        ) : null}
 
         <View style={{ flexDirection: 'row', gap: spacing.xs }}>
           <Estatistica valor={campanhas.data?.length ?? '–'} rotulo="Campanhas" />

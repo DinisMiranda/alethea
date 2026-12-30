@@ -31,8 +31,8 @@ export function Header({ title, back, align = 'inicio', right, meta, onVoltar }:
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.s, marginTop: spacing.l, marginBottom: spacing.l, minHeight: touchTarget }}>
       {back || centro ? lado(back ? <IconButton Icon={ChevronLeft} label="Voltar" onPress={onVoltar ?? voltar} /> : null) : null}
       <View style={{ flex: centro ? undefined : 1, flexShrink: 1, flexDirection: 'row', alignItems: 'center', gap: spacing.s, justifyContent: centro ? 'center' : 'flex-start' }}>
-        <Text variant={centro ? 'titulo/l' : 'titulo/m'} accessibilityRole="header" align={centro ? 'center' : undefined}
-          style={{ fontFamily: fonts.goticaSemiBold, flexShrink: 1 }} numberOfLines={1}>{title}</Text>
+        <Text variant="titulo/m" accessibilityRole="header" align={centro ? 'center' : undefined}
+          style={{ fontFamily: fonts.goticaSemiBold, flexShrink: 1 }} numberOfLines={2}>{title}</Text>
         {meta ? <Text variant="corpo/xs" tone="marca" style={{ fontFamily: fonts.textoSemiBold, marginTop: 6 }}>{meta}</Text> : null}
       </View>
       {centro ? lado(right, true) : right ? <View style={{ flexDirection: 'row', gap: spacing.xs }}>{right}</View> : null}

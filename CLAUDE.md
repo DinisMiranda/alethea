@@ -122,10 +122,12 @@ Passa sempre os ecrãs para os componentes que já existem e para os tokens. Nã
 - Backend: os 5 serviços, testes (vitest e pytest), Swagger, gateway, docker-compose, `stack.yml` do Swarm, Postman e CI.
 - App:
   - autenticação e recuperar a palavra-passe (código por email; em dev, Mailpit em `http://localhost:8025`);
-  - Home (Drafts3), em telemóvel, iPad e PC;
-  - Campanhas: criar, editar, regras da casa, convites, código de entrada e personalizar o sistema;
+  - Primeiro acesso: escolher os sistemas que se joga (RF03); são os primeiros ao criar campanhas e personagens;
+  - Home (Drafts3), em telemóvel, iPad e PC, com a próxima sessão no topo e entrada por código para quem ainda não tem mesa;
+  - Campanhas: criar, editar, regras da casa, convites, código de entrada e personalizar o sistema; atalhos no topo da campanha (ficha, dados, diário, nova nota);
+  - Diário da campanha (RF15): resumo das sessões, NPCs e locais; só o mestre escreve e os jogadores só veem o que ele mostra;
   - Sessões: agendar e marcar presença (secção "Próxima sessão" da campanha);
-  - Personagens: assistente de criação por sistema e ficha genérica (lançar perícias, atributos e rituais pelo serviço Dados);
+  - Personagens: assistente de criação por sistema e ficha genérica (lançar perícias, atributos, rituais e armas pelo serviço Dados; detalhe, acrescentar e tirar armas e rituais; explicação dos termos, RF20);
   - Dados: mesa 3D e lançar ao abanar o telemóvel;
   - Notas;
   - Offline (RNF06): os dados já vistos ficam no aparelho; os recursos da ficha mudam sem ligação e seguem por uma fila (`src/lib/offline`); os lançamentos sem ligação fazem-se no aparelho e só quem lança os vê (`src/lib/dados/local.ts`);
@@ -138,13 +140,12 @@ Passa sempre os ecrãs para os componentes que já existem e para os tokens. Nã
 - A defesa de SIC é a 12 e 13/01/2027 e usa este backend: `main` tem de continuar estável.
 
 **Por fazer** (por prioridade; os RF e RNF são os do relatório intermédio de CMU)
-1. **Mesa de combate em tempo real** (RF16, essencial; RF17; RNF04, latência < 1 s): encontros, combatentes, ordem de iniciativa, dano e condições. Falta no backend e na app. Proposta: WebSocket, por exemplo num serviço `realtime` ligado aos eventos do RabbitMQ. O plano tem de ser aprovado antes de se escrever código.
+1. **Mesa de combate em tempo real** (RF16, essencial; RF17; RNF04, latência < 1 s): encontros, combatentes, ordem de iniciativa, dano e condições. Falta no backend e na app. Proposta em `docs/plano-combate.md` (serviço `realtime` com WebSocket). O plano tem de ser aprovado antes de se escrever código.
 2. **Vista TV** (RF19): Expo web, ecrãs T1 a T5. Depende do tempo real.
-3. **Diário da campanha** (RF15): recap das sessões, NPCs e locais. Hoje só há notas.
-4. **Confirmar na app:** login com Google (RF01), escolha de sistemas no primeiro acesso (RF03), explicação dos termos (RF20) e detalhe de ritual e de arma.
-5. **Testes:** telemóveis reais (Android e iOS), iPad e PC, e teste SUS com 5 pessoas (RNF08).
+3. **Login com Google** (RF01): não existe. Precisa das credenciais OAuth da equipa.
+4. **Testes:** telemóveis reais (Android e iOS), iPad e PC, e teste SUS com 5 pessoas (RNF08).
 
-Se faltar tempo, passam a trabalho futuro: relógio, NPCs e locais, e resumo automático do combate (RF18).
+Se faltar tempo, passam a trabalho futuro: relógio e resumo automático do combate (RF18).
 
 **Calendário proposto**
 - Até 04/01: ponto 1.

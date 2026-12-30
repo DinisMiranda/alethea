@@ -1,8 +1,10 @@
 import { useCallback, useRef, useState } from 'react';
 import { ActivityIndicator, ScrollView, View, type ScrollViewInstance } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
-import { Pencil } from 'lucide-react-native';
+import { LogOut, Pencil } from 'lucide-react-native';
 import { spacing } from '@alethea/tokens';
+import { Confirmar } from '@/components/Confirmar';
+import { Atalhos } from '@/components/campanha/Atalhos';
 import { Convite } from '@/components/campanha/ConviteSecao';
 import { DiarioSecao } from '@/components/campanha/DiarioSecao';
 import { GuiaSecao, NotasSecao, ParaTiSecao, ReferenciasSecao, RegrasCasaSecao } from '@/components/campanha/JogoSecoes';
@@ -12,7 +14,7 @@ import { ProximaSessaoSecao } from '@/components/campanha/ProximaSessaoSecao';
 import { Secao } from '@/components/campanha/Secao';
 import { SessaoZeroSecao } from '@/components/campanha/SessaoZeroSecao';
 import { Button, Header, IconButton, ListRow, Rotulo, Screen, Segmented, Text } from '@/components/ui';
-import { api } from '@/lib/api';
+import { api, erroDe } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { estadoFichas, itensSessaoZero, progressoSessaoZero, proximaSessao, quando } from '@/lib/campanha';
 import { useApiMutation, useCampaign, useCampaignCharacters, useNotes, useSessions } from '@/lib/queries';
@@ -73,6 +75,7 @@ function ProntaAJogar({ campanha: c }: { campanha: CampaignDetail }) {
   const { compacto, classe } = useLayout();
   const largo = classe === 'largo';
   const [aba, setAba] = useState<Aba>('mesa');
+  const [aSair, setASair] = useState(false);
   const scroll = useRef<ScrollViewInstance>(null);
   const posicoes = useRef<Record<string, number>>({});
   const colunaY = useRef(0);
@@ -94,7 +97,7 @@ function ProntaAJogar({ campanha: c }: { campanha: CampaignDetail }) {
   const q = proxima ? quando(proxima.scheduledAt) : null;
   const marcas = [
     { id: 'sessaoZero', rotulo: 'Sessão zero', valor: `${sz.feitos} de ${sz.total}`, feito: sz.feitos === sz.total, lido: `Sessão zero ${sz.feitos} de ${sz.total}` },
-    { id: 'mesa', rotulo: 'Fichas', valor: fichas.isLoading ? '…' : f.total ? `${f.prontas} de ${f.total}` : 'Sem jogadores', feito: f.total > 0 && f.prontas === f.total, lido: f.total ? `Fichas ${f.prontas} de ${f.total}` : 'Ainda sem jogadores' },
+    { id: 'mesa', rotulo: 'Fichas', valor: fichas.isLoading ? '…' : f.total ? `${f.prontas} de ${f.total}` : 'Nenhuma', feito: f.total > 0 && f.prontas === f.total, lido: f.total ? `Fichas ${f.prontas} de ${f.total}` : 'Ainda sem jogadores' },
     { id: 'proxima', rotulo: 'Próxima', valor: q ? q.curto : 'Por marcar', feito: !!q, lido: q ? `Próxima sessão ${q.dia}` : 'Próxima sessão por marcar' },
   ];
   const registar = useCallback((id: string, y: number) => { posicoes.current[id] = y; }, []);
@@ -113,8 +116,7 @@ function ProntaAJogar({ campanha: c }: { campanha: CampaignDetail }) {
       <DiarioSecao campaignId={c.id} sessoes={sessoes.data ?? []} mestre={mestre} />
       <NotasSecao campaignId={c.id} nome={c.name} notas={notas.data ?? []} />
       {!mestre ? (
-        <Button label="Sair da campanha" variant="perigo" size="m" loading={sair.isPending}
-          onPress={() => sair.mutate(undefined, { onSuccess: () => router.replace('/campanhas') })} />
+        <ListRow title="Sair da campanha" titleTone="perigo" onPress={() => setASair(true)} />
       ) : null}
     </View>
   );
@@ -137,6 +139,7 @@ function ProntaAJogar({ campanha: c }: { campanha: CampaignDetail }) {
           <Rotulo>{`${c.system} · ${ESTADO_CAMPANHA[c.status]}`}</Rotulo>
           {c.description ? <Text variant="corpo/s" tone="secundario">{c.description}</Text> : null}
         </View>
+        <Atalhos campaignId={c.id} sistema={conhecido ? sistema.nome : c.system} mestre={mestre} ficha={fichas.data && me ? f.de(me.id) ?? null : undefined} onMesa={() => ir('mesa')} />
         <Prontidao marcas={marcas} onIr={ir} />
         {largo ? (
           <View style={{ flexDirection: 'row', gap: spacing.xl, alignItems: 'flex-start' }} onLayout={(e) => { colunaY.current = e.nativeEvent.layout.y; }}>
@@ -151,6 +154,11 @@ function ProntaAJogar({ campanha: c }: { campanha: CampaignDetail }) {
           </>
         )}
       </ScrollView>
+      {aSair ? (
+        <Confirmar Icon={LogOut} titulo="Sair da campanha?" texto="A tua ficha continua contigo. Para voltares, precisas outra vez do código." acao="Sair da campanha"
+          aCorrer={sair.isPending} erro={erroDe(sair.error)} onClose={() => { setASair(false); sair.reset(); }}
+          onConfirmar={() => sair.mutate(undefined, { onSuccess: () => router.replace('/campanhas') })} />
+      ) : null}
     </Screen>
   );
 }

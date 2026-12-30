@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { grelhaHome, notasPorCampanha, porLer } from './home';
-import type { Note } from './types';
+import { grelhaHome, notasPorCampanha, porLer, proximaDaMesa } from './home';
+import type { Campaign, Note } from './types';
 
 const nota = (id: string, updatedAt: string, sessionId: string | null = null, campaignId: string | null = 'k'): Note =>
   ({ id, title: id, body: '', campaignId, createdAt: updatedAt, updatedAt, sessionId });
@@ -57,5 +57,20 @@ describe('grelhaHome', () => {
   });
   it('janela estreita: uma coluna (fica o carrossel)', () => {
     expect(grelhaHome(480, 5, 1).colunas).toBe(1);
+  });
+});
+
+describe('proximaDaMesa', () => {
+  const agora = new Date('2026-12-15T12:00:00Z');
+  const camp = (id: string, status: Campaign['status'] = 'ativa') => ({ id, name: id, system: 'D&D 5e', status, joinCode: 'ABC123', ownerId: 'u' }) satisfies Campaign;
+  const sessao = (campaignId: string, scheduledAt: string) => ({ id: scheduledAt, campaignId, title: 'S', scheduledAt });
+  it('escolhe a sessão mais próxima entre todas as mesas', () => {
+    const r = proximaDaMesa([camp('A'), camp('B')], [[sessao('A', '2026-12-20T21:00:00Z')], [sessao('B', '2026-12-01T21:00:00Z'), sessao('B', '2026-12-17T21:00:00Z')]], agora);
+    expect(r?.campanha.id).toBe('B');
+    expect(r?.sessao.scheduledAt).toBe('2026-12-17T21:00:00Z');
+  });
+  it('ignora campanhas terminadas e espera por todas as sessões', () => {
+    expect(proximaDaMesa([camp('A', 'terminada')], [[sessao('A', '2026-12-20T21:00:00Z')]], agora)).toBeUndefined();
+    expect(proximaDaMesa([camp('A')], null, agora)).toBeUndefined();
   });
 });

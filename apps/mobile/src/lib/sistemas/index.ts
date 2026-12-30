@@ -46,5 +46,12 @@ export function sistemaDe(nome: string | null | undefined): SistemaId {
   return SISTEMAS.find((s) => normalizar(s.nome) === n || s.id === n)?.id ?? ALIASES[n] ?? 'proprio';
 }
 
+/** Os sistemas que a pessoa joga primeiro, pela ordem do catálogo; os que ela acrescentou à mão entram também. */
+export function ordenarSistemas(preferidos: string[] | undefined): { nome: string; descricao: string }[] {
+  const meus = new Set(preferidos ?? []);
+  const proprios = [...meus].filter((n) => !SISTEMAS.some((s) => s.nome === n)).map((nome) => ({ nome, descricao: 'Adicionado por ti' }));
+  return [...SISTEMAS.filter((s) => meus.has(s.nome)), ...proprios, ...SISTEMAS.filter((s) => !meus.has(s.nome))];
+}
+
 export const ESTADO_CAMPANHA = { ativa: 'Ativa', pausada: 'Pausa', terminada: 'Terminada' } as const;
 export const PAPEL = { mestre: 'Mestre', jogador: 'Jogador' } as const;

@@ -17,7 +17,7 @@ export function MesaSecao({ campaignId, sistema, membros, fichas, eu, onLayout }
       {ordenados.map((m) => {
         const tu = m.userId === eu;
         const nome = tu ? 'Tu' : (m.username ?? 'Jogador');
-        if (m.role === 'mestre') return <ListRow key={m.userId} title={nome} subtitle="Mestre" meta="Mestre" />;
+        if (m.role === 'mestre') return <ListRow key={m.userId} title={nome} meta="Mestre" />;
         const ficha = estado.de(m.userId);
         const detalhe = ficha ? [ficha.name, ficha.class, ficha.level ? `nível ${ficha.level}` : null].filter(Boolean).join(' · ') : 'Ainda sem personagem';
         return (

@@ -40,11 +40,11 @@ export function ListRow({ title, subtitle, meta, metaTone = 'marca', chevron, ri
         borderBottomWidth: 1, borderBottomColor: colors.borda.subtil,
       })}>
       <View style={{ flex: 1, gap: 2 }}>
-        <Text variant="corpo/m" tone={titleTone} style={titleTone !== 'principal' ? { fontFamily: fonts.textoSemiBold } : undefined} numberOfLines={1}>{title}</Text>
-        {subtitle ? <Text variant="corpo/s" tone="secundario" numberOfLines={1}>{subtitle}</Text> : null}
+        <Text variant="corpo/m" tone={titleTone} style={titleTone !== 'principal' ? { fontFamily: fonts.textoSemiBold } : undefined} numberOfLines={2}>{title}</Text>
+        {subtitle ? <Text variant="corpo/s" tone="secundario" numberOfLines={2}>{subtitle}</Text> : null}
       </View>
       {meta ? (
-        <Text variant="corpo/s" tone={metaTone} style={{ fontFamily: metaTone === 'secundario' ? fonts.textoLight : fonts.textoSemiBold, fontStyle: metaTone === 'secundario' ? 'italic' : 'normal' }}>{meta}</Text>
+        <Text variant="corpo/s" tone={metaTone} numberOfLines={1} style={{ maxWidth: '50%', fontFamily: metaTone === 'secundario' ? fonts.textoLight : fonts.textoSemiBold, fontStyle: metaTone === 'secundario' ? 'italic' : 'normal' }}>{meta}</Text>
       ) : null}
       {emBreve ? <Text variant="corpo/xs" tone="secundario" style={{ fontFamily: fonts.textoSemiBold }}>Em breve</Text> : right}
       {chevron && !emBreve ? <ChevronRight size={20} color={colors.icone.principal} /> : null}
