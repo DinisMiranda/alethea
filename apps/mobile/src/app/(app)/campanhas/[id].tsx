@@ -4,6 +4,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { Pencil } from 'lucide-react-native';
 import { spacing } from '@alethea/tokens';
 import { Convite } from '@/components/campanha/ConviteSecao';
+import { DiarioSecao } from '@/components/campanha/DiarioSecao';
 import { GuiaSecao, NotasSecao, ParaTiSecao, ReferenciasSecao, RegrasCasaSecao } from '@/components/campanha/JogoSecoes';
 import { MesaSecao } from '@/components/campanha/MesaSecao';
 import { Prontidao } from '@/components/campanha/Prontidao';
@@ -109,6 +110,7 @@ function ProntaAJogar({ campanha: c }: { campanha: CampaignDetail }) {
       <SessaoZeroSecao campanha={c} sistema={sistema} mestre={mestre} onLayout={(y) => registar('sessaoZero', y)} />
       <MesaSecao campaignId={c.id} sistema={conhecido ? sistema.nome : c.system} membros={c.members} fichas={fichas.data ?? []} eu={me?.id} onLayout={(y) => registar('mesa', y)} />
       <Secao titulo="Convite"><Convite campanha={c} mestre={mestre} /></Secao>
+      <DiarioSecao campaignId={c.id} sessoes={sessoes.data ?? []} mestre={mestre} />
       <NotasSecao campaignId={c.id} nome={c.name} notas={notas.data ?? []} />
       {!mestre ? (
         <Button label="Sair da campanha" variant="perigo" size="m" loading={sair.isPending}

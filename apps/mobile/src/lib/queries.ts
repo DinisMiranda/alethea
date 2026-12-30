@@ -7,7 +7,7 @@ import { aplicarPendentes, juntarLancamentos, mesmoRecurso } from './offline/fil
 import { enviarRecurso, guardarFicha, sincronizar } from './offline/sincronizar';
 import { useOffline } from './offline/store';
 import { queryClient } from './queryClient';
-import type { Campaign, CampaignDetail, Character, Formula, HouseRule, Note, Notification, PersonalizacaoResposta, Preferences, Presenca, Profile, Roll, RollBody, Role, SessaoZero, Session } from './types';
+import type { Campaign, CampaignDetail, Character, Formula, HouseRule, Note, Notification, PersonalizacaoResposta, Preferences, Presenca, Profile, Registo, Roll, RollBody, Role, SessaoZero, Session } from './types';
 
 /** Hooks de dados. As chaves agrupam por serviço para invalidar tudo de uma vez depois de uma alteração. */
 export const keys = {
@@ -19,6 +19,7 @@ export const keys = {
   character: (id: string) => ['characters', id] as const,
   notes: ['notes'] as const,
   sessions: (campaignId: string) => ['campaigns', 'sessions', campaignId] as const,
+  diario: (campaignId: string) => ['campaigns', 'diario', campaignId] as const,
   rolls: ['rolls'] as const,
   formulas: ['formulas'] as const,
   me: ['me'] as const,
@@ -116,6 +117,24 @@ export const useMarcarPresenca = (campaignId: string) =>
 export const useAgendarSessao = (campaignId: string) =>
   useApiMutation((b: { title: string; scheduledAt: string }) =>
     api<Session>(`/campaigns/${campaignId}/sessions`, { method: 'POST', json: b }), [keys.sessions(campaignId)]);
+
+/** Diário: o resumo de cada sessão, as personagens do mestre e os lugares. Só o mestre escreve. */
+export const useDiario = (campaignId: string) =>
+  useQuery({ queryKey: keys.diario(campaignId), queryFn: () => api<Registo[]>(`/campaigns/${campaignId}/diario`), enabled: !!campaignId });
+
+export const useGuardarResumo = (campaignId: string) =>
+  useApiMutation(({ sessionId, resumo }: { sessionId: string; resumo: string }) =>
+    api<Session>(`/sessions/${sessionId}`, { method: 'PATCH', json: { resumo } }), [keys.sessions(campaignId)]);
+
+/** Sem id cria; com id edita (o tipo não muda). */
+export const useGuardarRegisto = (campaignId: string) =>
+  useApiMutation(({ id, tipo, ...b }: Pick<Registo, 'tipo' | 'nome' | 'descricao' | 'visivel'> & { id?: string }) =>
+    (id
+      ? api<Registo>(`/campaigns/${campaignId}/diario/${id}`, { method: 'PATCH', json: b })
+      : api<Registo>(`/campaigns/${campaignId}/diario`, { method: 'POST', json: { tipo, ...b } })), [keys.diario(campaignId)]);
+
+export const useApagarRegisto = (campaignId: string) =>
+  useApiMutation((id: string) => api(`/campaigns/${campaignId}/diario/${id}`, { method: 'DELETE' }), [keys.diario(campaignId)]);
 
 export const useNotes = () => useQuery({ queryKey: keys.notes, queryFn: () => api<Note[]>('/notes') });
 

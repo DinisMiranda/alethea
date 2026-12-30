@@ -5,6 +5,7 @@ import { logger } from './lib/logger.js';
 import { campaignModel } from './models/campaignModel.js';
 import { sessionModel } from './models/sessionModel.js';
 import { noteModel } from './models/noteModel.js';
+import { diarioModel } from './models/diarioModel.js';
 import { createCampaignService } from './services/campaignService.js';
 import { createApp } from './app.js';
 
@@ -19,7 +20,7 @@ for (let tentativa = 1; ; tentativa++) {
 }
 await connectEvents();
 
-const service = createCampaignService({ campaigns: campaignModel, sessions: sessionModel, notes: noteModel });
+const service = createCampaignService({ campaigns: campaignModel, sessions: sessionModel, notes: noteModel, diario: diarioModel });
 await subscribe('campaigns.utilizadores', ['utilizador.eliminado'], (e) => service.onUserDeleted(e.payload.userId));
 
 const app = createApp({ service, health: () => pool.query('SELECT 1').then(() => true) });

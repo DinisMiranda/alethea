@@ -118,6 +118,10 @@
     {
       "key": "vtmId",
       "value": ""
+    },
+    {
+      "key": "registoId",
+      "value": ""
     }
   ],
   "item": [
@@ -1221,6 +1225,208 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Escrever o resumo da sessão (só mestre)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/sessions/{{sessionId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "sessions",
+                "{{sessionId}}"
+              ]
+            },
+            "description": "O recap fica visível a toda a mesa. Texto vazio apaga-o.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"resumo\": \"O grupo chegou à vila e encontrou a capela fechada.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Guarda o resumo', () => pm.expect(pm.response.json().resumo).to.include('capela'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Diário: acrescentar NPC",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/campaigns/{{campaignId}}/diario",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "campaigns",
+                "{{campaignId}}",
+                "diario"
+              ]
+            },
+            "description": "Só o mestre. Com visivel a false, os jogadores não o recebem.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tipo\": \"npc\",\n  \"nome\": \"Padre Anselmo\",\n  \"descricao\": \"Guarda a chave da capela.\",\n  \"visivel\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('registoId', pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Diário: revelar aos jogadores",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/campaigns/{{campaignId}}/diario/{{registoId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "campaigns",
+                "{{campaignId}}",
+                "diario",
+                "{{registoId}}"
+              ]
+            },
+            "description": "Muda só os campos enviados.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"visivel\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Ficou visível', () => pm.expect(pm.response.json().visivel).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Diário: listar",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/campaigns/{{campaignId}}/diario",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "campaigns",
+                "{{campaignId}}",
+                "diario"
+              ]
+            },
+            "description": "O mestre recebe tudo; os jogadores só os visíveis."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Traz o NPC', () => pm.expect(pm.response.json().map((r) => r.nome)).to.include('Padre Anselmo'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Diário: apagar",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/campaigns/{{campaignId}}/diario/{{registoId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "campaigns",
+                "{{campaignId}}",
+                "diario",
+                "{{registoId}}"
+              ]
+            },
+            "description": "Só o mestre."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 204', () => pm.response.to.have.status(204));"
                 ]
               }
             }

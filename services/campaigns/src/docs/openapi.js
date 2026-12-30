@@ -27,8 +27,11 @@ export const openapi = {
       PersonalizacaoResposta: { type: 'object', properties: { personalizacao: { nullable: true, allOf: [{ $ref: '#/components/schemas/Personalizacao' }] }, atualizadaEm: { type: 'string', format: 'date-time', nullable: true } } },
       Campaign: { type: 'object', properties: { id: { type: 'string' }, name: { type: 'string', example: 'A última profecia' }, system: { type: 'string', example: 'Ordem Paranormal' }, description: { type: 'string' }, ownerId: { type: 'string' }, joinCode: { type: 'string', example: 'K7Q2MX' }, status: { type: 'string', enum: ['ativa', 'pausada', 'terminada'] }, role: { type: 'string', enum: ['mestre', 'jogador'] }, houseRules: { type: 'array', items: { type: 'object', properties: { texto: { type: 'string', example: 'Crítico com dano máximo' }, ativa: { type: 'boolean' } } } }, sessionCount: { type: 'integer' }, personalizada: { type: 'boolean', description: 'O mestre personalizou o conteúdo do sistema (ver /personalizacao).' }, personalizadaEm: { type: 'string', format: 'date-time', nullable: true }, sessaoZero: { type: 'object', description: 'Sessão zero: o que a mesa já combinou. Só o mestre a muda (PATCH).', properties: { feitos: { type: 'array', maxItems: 30, items: { type: 'string', maxLength: 40 }, example: ['tom', 'limites', 'personagens'] }, tom: { type: 'string', maxLength: 500 }, limites: { type: 'string', maxLength: 1000 }, frequencia: { type: 'string', maxLength: 120, example: 'Sextas, 21h' }, notas: { type: 'string', maxLength: 2000 } } } } },
       CampaignInput: { type: 'object', required: ['name', 'system'], properties: { name: { type: 'string' }, system: { type: 'string' }, description: { type: 'string' }, coverUrl: { type: 'string', maxLength: 500, description: 'http(s) ou arte da app (alethea://capas/…)', example: 'alethea://capas/floresta-sombria' }, houseRules: { type: 'array', items: { type: 'object', properties: { texto: { type: 'string', example: 'Crítico com dano máximo' }, ativa: { type: 'boolean' } } } } } },
-      Session: { type: 'object', properties: { id: { type: 'string' }, campaignId: { type: 'string' }, title: { type: 'string', example: 'Sessão 7' }, scheduledAt: { type: 'string', format: 'date-time' }, attendance: { type: 'array', items: { type: 'object' } } } },
+      Session: { type: 'object', properties: { id: { type: 'string' }, campaignId: { type: 'string' }, title: { type: 'string', example: 'Sessão 7' }, resumo: { type: 'string', description: 'O que aconteceu na sessão (vazio se ainda não foi escrito).' }, scheduledAt: { type: 'string', format: 'date-time' }, attendance: { type: 'array', items: { type: 'object' } } } },
       SessionInput: { type: 'object', required: ['title', 'scheduledAt'], properties: { title: { type: 'string' }, scheduledAt: { type: 'string', format: 'date-time' } } },
+      SessionPatch: { type: 'object', properties: { title: { type: 'string' }, scheduledAt: { type: 'string', format: 'date-time' }, resumo: { type: 'string', maxLength: 5000, description: "Recap da sessão, lido por toda a mesa; '' apaga-o." } } },
+      Registo: { type: 'object', properties: { id: { type: 'string', format: 'uuid' }, campaignId: { type: 'string', format: 'uuid' }, tipo: { type: 'string', enum: ['npc', 'local'] }, nome: { type: 'string', example: 'Padre Anselmo' }, descricao: { type: 'string' }, visivel: { type: 'boolean', description: 'false: só o mestre o recebe.' }, createdAt: { type: 'string', format: 'date-time' }, updatedAt: { type: 'string', format: 'date-time' } } },
+      RegistoInput: { type: 'object', required: ['tipo', 'nome'], properties: { tipo: { type: 'string', enum: ['npc', 'local'], description: 'Só na criação.' }, nome: { type: 'string', maxLength: 80 }, descricao: { type: 'string', maxLength: 2000 }, visivel: { type: 'boolean', default: true } } },
       Note: {
         type: 'object',
         properties: {
@@ -81,10 +84,20 @@ export const openapi = {
     },
     '/api/sessions/{sessionId}': {
       parameters: [idParam('sessionId')],
-      patch: { tags: ['Sessões'], summary: 'Editar sessão', requestBody: json(ref('SessionInput')), responses: { 200: { description: 'Atualizada' } } },
+      patch: { tags: ['Sessões'], summary: 'Editar sessão ou escrever o resumo (só mestre)', requestBody: json(ref('SessionPatch')), responses: { 200: { description: 'Atualizada', ...json(ref('Session')) }, 403: err('Não é mestre') } },
       delete: { tags: ['Sessões'], summary: 'Cancelar sessão', responses: { 204: { description: 'Cancelada' } } },
     },
     '/api/sessions/{sessionId}/attendance': { parameters: [idParam('sessionId')], put: { tags: ['Sessões'], summary: 'Confirmar ou recusar presença', requestBody: json({ type: 'object', properties: { status: { type: 'string', enum: ['presente', 'ausente'] } } }), responses: { 200: { description: 'Registado' } } } },
+    '/api/campaigns/{id}/diario': {
+      parameters: [idParam()],
+      get: { tags: ['Diário'], summary: 'NPCs e locais (os jogadores só recebem os visíveis)', responses: { 200: { description: 'Lista', ...json({ type: 'array', items: ref('Registo') }) }, 403: err('Não é membro') } },
+      post: { tags: ['Diário'], summary: 'Acrescentar um NPC ou local (só mestre)', requestBody: json(ref('RegistoInput')), responses: { 201: { description: 'Criado', ...json(ref('Registo')) }, 400: err('Dados inválidos'), 403: err('Não é mestre') } },
+    },
+    '/api/campaigns/{id}/diario/{registoId}': {
+      parameters: [idParam(), idParam('registoId')],
+      patch: { tags: ['Diário'], summary: 'Editar ou revelar (só mestre)', requestBody: json(ref('RegistoInput')), responses: { 200: { description: 'Atualizado', ...json(ref('Registo')) }, 403: err('Não é mestre'), 404: err('Não existe') } },
+      delete: { tags: ['Diário'], summary: 'Apagar (só mestre)', responses: { 204: { description: 'Apagado' }, 403: err('Não é mestre'), 404: err('Não existe') } },
+    },
     '/api/notes': {
       get: { tags: ['Notas'], summary: 'As minhas notas', parameters: [{ in: 'query', name: 'campaignId', schema: { type: 'string' } }], responses: { 200: { description: 'Lista', ...json({ type: 'array', items: ref('Note') }) } } },
       post: { tags: ['Notas'], summary: 'Criar nota', requestBody: json(ref('NoteInput')), responses: { 201: { description: 'Criada', ...json(ref('Note')) } } },

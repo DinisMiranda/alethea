@@ -19,6 +19,10 @@ export function createRoutes(c) {
   campaigns.post('/:id/invites', c.invite);
   campaigns.get('/:id/sessions', c.listSessions);
   campaigns.post('/:id/sessions', c.createSession);
+  campaigns.get('/:id/diario', c.listDiario);
+  campaigns.post('/:id/diario', c.createRegisto);
+  campaigns.patch('/:id/diario/:registoId', c.updateRegisto);
+  campaigns.delete('/:id/diario/:registoId', c.removeRegisto);
 
   const sessions = Router();
   sessions.use(requireAuth);
