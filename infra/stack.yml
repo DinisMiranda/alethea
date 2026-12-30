@@ -63,6 +63,7 @@ x-patroni-env: &patroni-env
   AUTH_DB_PASSWORD: ${AUTH_DB_PASSWORD:?}
   CAMPAIGNS_DB_PASSWORD: ${CAMPAIGNS_DB_PASSWORD:?}
   DICE_DB_PASSWORD: ${DICE_DB_PASSWORD:?}
+  REALTIME_DB_PASSWORD: ${REALTIME_DB_PASSWORD:?}
 
 x-rabbit-env: &rabbit-env
   RABBITMQ_DEFAULT_USER: alethea
@@ -149,6 +150,19 @@ services:
       RABBITMQ_URL: amqp://notifications:${RABBITMQ_NOTIFICATIONS_PASSWORD:?}@proxy:5672?heartbeat=10
       MONGO_URL: mongodb://notifications:${NOTIFICATIONS_DB_PASSWORD:?}@mongo-1:27017,mongo-2:27017,mongo-3:27017/notifications?replicaSet=rs0&authSource=notifications
       CAMPAIGNS_URL: http://campaigns:3000
+    secrets: [jwt_public]
+    networks: [edge, dados]
+    logging: *logging
+    deploy: *service-deploy
+
+  realtime:
+    image: ${REGISTRY:-127.0.0.1:5000}/alethea-realtime:latest
+    environment:
+      <<: *node-env
+      RABBITMQ_URL: amqp://realtime:${RABBITMQ_REALTIME_PASSWORD:?}@proxy:5672?heartbeat=10
+      DATABASE_URL: postgres://realtime:${REALTIME_DB_PASSWORD:?}@proxy:5432/realtime
+      CAMPAIGNS_URL: http://campaigns:3000
+      CHARACTERS_URL: http://characters:3000
     secrets: [jwt_public]
     networks: [edge, dados]
     logging: *logging
@@ -426,7 +440,7 @@ services:
     image: curlimages/curl:8.11.1
     entrypoint: ["/bin/sh", "/init-users.sh"]
     configs: [{ source: rabbitmq_init, target: /init-users.sh }]
-    secrets: [rabbitmq_admin_password, rabbitmq_auth_password, rabbitmq_campaigns_password, rabbitmq_characters_password, rabbitmq_dice_password, rabbitmq_notifications_password]
+    secrets: [rabbitmq_admin_password, rabbitmq_auth_password, rabbitmq_campaigns_password, rabbitmq_characters_password, rabbitmq_dice_password, rabbitmq_notifications_password, rabbitmq_realtime_password]
     networks: [dados]
     logging: *logging
     deploy:
@@ -490,6 +504,7 @@ secrets:
   rabbitmq_characters_password: { name: "rabbitmq_characters_password_${V_rabbitmq_characters_password:-1}", file: ./secrets/swarm/rabbitmq_characters_password }
   rabbitmq_dice_password: { name: "rabbitmq_dice_password_${V_rabbitmq_dice_password:-1}", file: ./secrets/swarm/rabbitmq_dice_password }
   rabbitmq_notifications_password: { name: "rabbitmq_notifications_password_${V_rabbitmq_notifications_password:-1}", file: ./secrets/swarm/rabbitmq_notifications_password }
+  rabbitmq_realtime_password: { name: "rabbitmq_realtime_password_${V_rabbitmq_realtime_password:-1}", file: ./secrets/swarm/rabbitmq_realtime_password }
 
 configs:
   haproxy_cfg: { name: "haproxy_cfg_${V_haproxy_cfg:-1}", file: ./swarm/haproxy/haproxy.cfg }

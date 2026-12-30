@@ -27,4 +27,5 @@ utilizador campaigns     '^(convite|sessao|campanha|membro)\\.'
 utilizador dice          '^dado\\.'
 utilizador characters    '^$'
 utilizador notifications '^$'
+utilizador realtime      '^$'
 echo "RabbitMQ pronto"

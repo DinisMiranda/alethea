@@ -32,10 +32,10 @@ aleatorio() { openssl rand -hex 24; }
 # Palavras-passe: geradas na primeira vez; as que faltarem (versões novas do stack) são acrescentadas.
 [[ -f "$SECRETS/swarm.env" ]] || echo "# Gerado por deploy-swarm.sh. Não vai para o Git." > "$SECRETS/swarm.env"
 chmod 600 "$SECRETS/swarm.env"
-for v in POSTGRES_PASSWORD REPLICATION_PASSWORD AUTH_DB_PASSWORD CAMPAIGNS_DB_PASSWORD DICE_DB_PASSWORD \
+for v in POSTGRES_PASSWORD REPLICATION_PASSWORD AUTH_DB_PASSWORD CAMPAIGNS_DB_PASSWORD DICE_DB_PASSWORD REALTIME_DB_PASSWORD \
          MONGO_ROOT_PASSWORD CHARACTERS_DB_PASSWORD NOTIFICATIONS_DB_PASSWORD RABBITMQ_PASSWORD RABBITMQ_COOKIE \
          GRAFANA_PASSWORD PATRONI_API_PASSWORD PROXY_STATS_PASSWORD RABBITMQ_AUTH_PASSWORD RABBITMQ_CAMPAIGNS_PASSWORD \
-         RABBITMQ_CHARACTERS_PASSWORD RABBITMQ_DICE_PASSWORD RABBITMQ_NOTIFICATIONS_PASSWORD DEMO_PASS; do
+         RABBITMQ_CHARACTERS_PASSWORD RABBITMQ_DICE_PASSWORD RABBITMQ_NOTIFICATIONS_PASSWORD RABBITMQ_REALTIME_PASSWORD DEMO_PASS; do
   grep -q "^$v=" "$SECRETS/swarm.env" || { echo "$v=$(aleatorio)" >> "$SECRETS/swarm.env"; echo "gerada $v"; }
 done
 if [[ ! -f "$SECRETS/mongo_keyfile" ]]; then
@@ -50,7 +50,7 @@ escrever() { printf '%s' "$2" > "$SECRETS/swarm/$1"; chmod 600 "$SECRETS/swarm/$
 escrever mongo_root_password "$MONGO_ROOT_PASSWORD"
 escrever grafana_password "$GRAFANA_PASSWORD"
 escrever rabbitmq_admin_password "$RABBITMQ_PASSWORD"
-for s in auth campaigns characters dice notifications; do
+for s in auth campaigns characters dice notifications realtime; do
   var="RABBITMQ_$(echo "$s" | tr '[:lower:]' '[:upper:]')_PASSWORD"
   escrever "rabbitmq_${s}_password" "${!var}"
 done
@@ -70,10 +70,33 @@ fi
 build() { docker build -q -t "$REGISTRY/alethea-$1:latest" "$2" >/dev/null && docker push -q "$REGISTRY/alethea-$1:latest" >/dev/null && echo "imagem $1 pronta"; }
 build gateway "$ROOT/gateway"
 build postgres "$ROOT/infra/swarm/postgres"
-for s in auth campaigns characters dice notifications; do build "$s" "$ROOT/services/$s"; done
+for s in auth campaigns characters dice notifications realtime; do build "$s" "$ROOT/services/$s"; done
 
 cd "$ROOT/infra"
 docker stack deploy --detach=true --with-registry-auth -c stack.yml "$STACK"
+
+# O post-bootstrap.sh só corre quando o cluster PostgreSQL nasce. Num cluster que já existia, um
+# serviço novo ficaria sem base de dados: cria-a aqui, no primário, se faltar. Espera pela base de
+# dados dice, a última do post-bootstrap.sh, para não se meter a meio dele num cluster novo.
+garantir_bd() {
+  local nome="$1" senha="$2" c
+  for _ in $(seq 1 60); do
+    for c in $(docker ps -q -f "name=^${STACK}_postgres-[123]\."); do
+      [[ "$(docker exec "$c" psql -tAc "SELECT 1 FROM pg_database WHERE datname = 'dice' AND NOT pg_is_in_recovery()" postgres 2>/dev/null)" == 1 ]] || continue
+      [[ "$(docker exec "$c" psql -tAc "SELECT 1 FROM pg_database WHERE datname = '$nome'" postgres)" == 1 ]] && return 0
+      docker exec -i "$c" psql -q -v ON_ERROR_STOP=1 postgres <<SQL && echo "base de dados $nome criada" && return 0
+DO \$\$ BEGIN
+  IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = '$nome') THEN CREATE ROLE $nome LOGIN PASSWORD '$senha'; END IF;
+END \$\$;
+CREATE DATABASE $nome OWNER $nome;
+REVOKE CONNECT ON DATABASE $nome FROM PUBLIC;
+SQL
+    done
+    sleep 3
+  done
+  echo "Não encontrei o primário do PostgreSQL nesta máquina: confirma se a base de dados $nome existe."
+}
+garantir_bd realtime "$REALTIME_DB_PASSWORD"
 
 echo "À espera que os serviços fiquem prontos (o primeiro arranque demora 1 a 3 minutos)…"
 for _ in $(seq 1 90); do
@@ -89,7 +112,7 @@ cat <<FIM
 
 Alethea no Swarm:
   API (gateway)        http://localhost:${GATEWAY_PORT:-8080}
-  Swagger              http://localhost:${GATEWAY_PORT:-8080}/api/<auth|campaigns|characters|dice|notifications>/docs
+  Swagger              http://localhost:${GATEWAY_PORT:-8080}/api/<auth|campaigns|characters|combates|dice|notifications>/docs
   Logs (Grafana)       http://localhost:${GRAFANA_PORT:-3001}   (admin / GRAFANA_PASSWORD em infra/secrets/swarm.env)
   RabbitMQ             http://localhost:${RABBITMQ_UI_PORT:-15672}  (alethea / RABBITMQ_PASSWORD)
   Estado do proxy      http://localhost:${PROXY_STATS_PORT:-8404}   (admin / PROXY_STATS_PASSWORD)

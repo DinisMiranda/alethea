@@ -60,6 +60,7 @@ jobs:
           - { name: characters, path: services/characters }
           - { name: dice, path: services/dice }
           - { name: notifications, path: services/notifications }
+          - { name: realtime, path: services/realtime }
           - { name: postgres, path: infra/swarm/postgres }
     steps:
       - uses: actions/checkout@v4
@@ -78,7 +79,7 @@ jobs:
           set -a; . infra/swarm/swarm.env.example; set +a
           docker compose -f infra/stack.yml config -q
       - name: Cliente de eventos igual nos serviços Node
-        run: for s in auth characters notifications; do cmp services/campaigns/src/lib/events.js services/$s/src/lib/events.js; done
+        run: for s in auth characters notifications realtime; do cmp services/campaigns/src/lib/events.js services/$s/src/lib/events.js; done
 
   api:
     name: API de ponta a ponta (Postman)

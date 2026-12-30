@@ -16,7 +16,7 @@ services:
   gateway:
     build: ../gateway
     ports: ["${GATEWAY_PORT:-8080}:8080"]
-    depends_on: [auth, campaigns, characters, dice, notifications]
+    depends_on: [auth, campaigns, characters, dice, notifications, realtime]
 
   auth:
     build: ../services/auth
@@ -69,6 +69,16 @@ services:
     secrets: [jwt_public]
     depends_on: { notifications-db: { condition: service_started }, rabbitmq: { condition: service_healthy } }
 
+  realtime:
+    build: ../services/realtime
+    environment:
+      <<: *node-env
+      DATABASE_URL: postgres://${POSTGRES_USER:-alethea}:${POSTGRES_PASSWORD:-alethea}@realtime-db:5432/realtime
+      CAMPAIGNS_URL: http://campaigns:3000
+      CHARACTERS_URL: http://characters:3000
+    secrets: [jwt_public]
+    depends_on: { realtime-db: { condition: service_healthy }, rabbitmq: { condition: service_healthy } }
+
   auth-db:
     image: postgres:17-alpine
     environment: { POSTGRES_USER: "${POSTGRES_USER:-alethea}", POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:-alethea}", POSTGRES_DB: auth }
@@ -85,6 +95,12 @@ services:
     image: postgres:17-alpine
     environment: { POSTGRES_USER: "${POSTGRES_USER:-alethea}", POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:-alethea}", POSTGRES_DB: dice }
     volumes: [dice-data:/var/lib/postgresql/data]
+    healthcheck: *pg-health
+
+  realtime-db:
+    image: postgres:17-alpine
+    environment: { POSTGRES_USER: "${POSTGRES_USER:-alethea}", POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:-alethea}", POSTGRES_DB: realtime }
+    volumes: [realtime-data:/var/lib/postgresql/data]
     healthcheck: *pg-health
 
   characters-db:
@@ -117,5 +133,6 @@ volumes:
   auth-data:
   campaigns-data:
   dice-data:
+  realtime-data:
   characters-data:
   notifications-data:
