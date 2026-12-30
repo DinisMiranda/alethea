@@ -1,0 +1,61 @@
+# Plano: mesa de combate em tempo real e Vista TV
+
+> Estado: **proposta, por aprovar**. Ainda não há código. Cobre RF16, RF17, RF19 e RNF04 (latência < 1 s).
+> A parte A está atribuída ao Dinis no `CLAUDE.md`; este documento serve de ponto de partida para ele aprovar ou mudar.
+
+## O que se constrói
+
+O mestre abre um combate numa campanha, junta combatentes, lança a iniciativa e passa os turnos. Dano, cura e condições aparecem logo em todos os aparelhos da mesa e na TV.
+
+## Decisões propostas
+
+| Decisão | Porquê |
+|---|---|
+| Serviço novo `realtime` (Node, Express e `ws`), com PostgreSQL próprio | O combate tem estado, escrita frequente e ligações abertas; separado, uma falha nele não afeta campanhas nem fichas. |
+| **Escrever por REST, receber por WebSocket** | As permissões, a validação e o Postman ficam como nos outros serviços. O WebSocket só envia o estado, não aceita comandos. |
+| O servidor envia sempre o **combate inteiro** com um número de `versao` | Um combate tem poucos KB. Quem perde uma mensagem recupera com a seguinte ou com um `GET`, sem reconstruir diferenças. |
+| Réplicas ligadas por RabbitMQ: `combate.atualizado`, cada réplica com uma fila exclusiva | Com 2 réplicas no Swarm, dois jogadores podem estar ligados a réplicas diferentes. |
+| Cada escrita leva a `versao` lida; se já mudou, responde `409` | O mestre com dois aparelhos não apaga uma alteração sem ver. |
+| O WebSocket autentica-se com a primeira mensagem (`{token}`), não no URL | O gateway regista os URLs nos logs. |
+| Os PV das personagens continuam no serviço Personagens | Uma só fonte de verdade. O `realtime` chama-o quando o dano é numa ficha; os inimigos vivem só no combate. |
+
+## Dados
+
+- `combates`: `id`, `campaign_id`, `estado` (`preparar`, `ativo`, `terminado`), `ronda`, `turno`, `versao`, datas. Um combate não terminado por campanha.
+- `combatentes`: `id`, `combate_id`, `character_id` (nulo num inimigo), `nome`, `iniciativa`, `ordem`, `pv_atual`, `pv_maximo`, `condicoes` (JSONB), `visivel`.
+
+## API
+
+| Método e rota | Quem | Para quê |
+|---|---|---|
+| `POST /api/combates` · `GET /api/combates?campaignId=` | mestre · membros | Criar · ver o que está aberto |
+| `POST /api/combates/:id/combatentes`, `PATCH` e `DELETE …/:cid` | mestre | Juntar, mudar PV e condições, tirar |
+| `POST /api/combates/:id/iniciativa` | mestre | Lançar para todos ou escrever valores |
+| `POST /api/combates/:id/turno` | mestre | Passar ou recuar o turno |
+| `POST /api/combates/:id/terminar` | mestre | Fechar |
+| `WS /api/combates/ws` | membros e TV | Receber o estado |
+
+Os jogadores não recebem os PV exatos dos inimigos nem os combatentes escondidos: o servidor filtra por papel antes de enviar.
+
+## Passos
+
+1. **Serviço e API REST**, com testes de permissões, ordem de iniciativa e versões; compose, stack, gateway, OpenAPI e Postman.
+2. **WebSocket** com autenticação, religação e várias réplicas. Medir a latência com um script (meta: p95 < 1 s).
+3. **App, mestre:** preparar o combate, passar o turno, aplicar dano e condições.
+4. **App, jogadores:** ordem, de quem é a vez e a própria ficha. Aviso "É a tua vez".
+5. **Vista TV** (Expo web, `/tv`, T1 a T5): mostra um código, o mestre aprova-o na app e a TV recebe um token só de leitura para essa campanha.
+
+Cada passo é um PR. A app só depende do passo 2 para ser em tempo real: até lá usa o `GET`.
+
+## Riscos
+
+- **`main` estável para a defesa de SIC (12 e 13/01).** O serviço é aditivo, mas mexe no gateway e no `stack.yml`. Proposta: congelar o backend a 10/01.
+- **Nginx fecha ligações paradas aos 15 s** (`proxy_read_timeout`). A rota do WebSocket precisa de um limite próprio e de um *ping* a cada 25 s.
+- **Memória no Swarm:** mais 2 réplicas de 256 MB no portátil da demonstração.
+- **Pouco tempo.** Se faltar, corta-se por esta ordem: código da TV (fica um link), condições, recuar o turno.
+
+## A decidir
+
+1. Serviço novo ou módulo dentro do Campanhas? O módulo poupa cerca de um dia, mas junta ligações abertas ao serviço que a defesa mais usa.
+2. Os jogadores mexem nos próprios PV durante o combate, ou só o mestre? Proposta: os dois.
+3. Que condições entram na primeira versão? Proposta: nome livre, com sugestões do sistema.
