@@ -66,7 +66,7 @@ export const openapi = {
                 papelMesa: { type: 'string', enum: ['jogador', 'mestre', 'ambos'] },
                 avatar: { type: 'string', maxLength: 500, description: 'http(s) ou arte da app (alethea://retratos/…)', example: 'alethea://retratos/ocultista' },
                 notificacoes: { type: 'object', properties: { sessoes: { type: 'boolean' }, lembreteAtivo: { type: 'boolean' }, lembrete: { type: 'string', enum: ['1h', '1d'] }, convites: { type: 'boolean' } } },
-                acessibilidade: { type: 'object', properties: { reduzirAnimacoes: { type: 'boolean' }, negrito: { type: 'boolean' }, vibrarDados: { type: 'boolean' } } },
+                acessibilidade: { type: 'object', properties: { reduzirAnimacoes: { type: 'boolean' }, negrito: { type: 'boolean' }, vibrarDados: { type: 'boolean' }, altoContraste: { type: 'boolean' } } },
               },
             },
           },

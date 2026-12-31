@@ -518,7 +518,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"preferences\": {\n    \"tema\": \"automatico\",\n    \"bio\": \"Mestre às sextas, jogador aos sábados.\",\n    \"papelMesa\": \"ambos\",\n    \"notificacoes\": {\n      \"sessoes\": true,\n      \"lembreteAtivo\": true,\n      \"lembrete\": \"1d\",\n      \"convites\": true\n    },\n    \"acessibilidade\": {\n      \"reduzirAnimacoes\": false,\n      \"negrito\": false,\n      \"vibrarDados\": true\n    }\n  }\n}",
+              "raw": "{\n  \"preferences\": {\n    \"tema\": \"automatico\",\n    \"bio\": \"Mestre às sextas, jogador aos sábados.\",\n    \"papelMesa\": \"ambos\",\n    \"notificacoes\": {\n      \"sessoes\": true,\n      \"lembreteAtivo\": true,\n      \"lembrete\": \"1d\",\n      \"convites\": true\n    },\n    \"acessibilidade\": {\n      \"reduzirAnimacoes\": false,\n      \"negrito\": false,\n      \"vibrarDados\": true,\n      \"altoContraste\": false\n    }\n  }\n}",
               "options": {
                 "raw": {
                   "language": "json"

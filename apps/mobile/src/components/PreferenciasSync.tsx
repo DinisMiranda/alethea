@@ -4,7 +4,7 @@ import { useProfile } from '@/lib/queries';
 import { useTheme } from '@/theme';
 
 /**
- * Aplica no aparelho as preferências guardadas no perfil (tema, tamanho do texto, negrito e animações),
+ * Aplica no aparelho as preferências guardadas no perfil (tema, tamanho do texto, negrito, contraste e animações),
  * quando o perfil chega ou muda. Assim a escolha segue a conta de um aparelho para o outro.
  */
 export function PreferenciasSync() {
@@ -18,6 +18,7 @@ export function PreferenciasSync() {
       escalaTexto: escalaValida(pref.tamanhoTexto),
       negrito: a.negrito,
       reduzirAnimacoes: a.reduzirAnimacoes,
+      altoContraste: !!a.altoContraste,
     });
   }, [pref, setAparencia]);
   return null;

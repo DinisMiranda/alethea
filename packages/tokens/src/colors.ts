@@ -79,5 +79,38 @@ export const claro: ColorTokens = {
   dado: { osso: { corpo: p.neutro[950], tinta: p.neutro[50], friso: p.dourado[500] }, fome: dadoFome },
 };
 
+/**
+ * Alto contraste (P12): os mesmos temas, só com primitivas mais afastadas do fundo. O texto chega a 7:1
+ * (WCAG AAA) sobre as superfícies e as linhas a 3:1. Não está no Figma: falta a equipa de design confirmar.
+ */
+const escuroContraste: ColorTokens = {
+  ...escuro,
+  superficie: { ...escuro.superficie, marca: p.dourado[300], destaque: p.azul[300] },
+  texto: { ...escuro.texto, secundario: p.neutro[200], marca: p.dourado[300], perigo: p.vermelho[100], sucesso: p.verde[100], aviso: p.laranja[100] },
+  borda: { subtil: p.neutro[400], marca: p.dourado[300], foco: p.azul[200] },
+  icone: { ...escuro.icone, secundario: p.neutro[200], marca: p.dourado[300] },
+  botao: {
+    primario: { fundo: p.dourado[300], texto: p.neutro[950], pressionado: p.dourado[200] },
+    secundario: { contorno: p.dourado[300], texto: p.dourado[300] },
+    perigo: { fundo: p.vermelho[700], texto: p.neutro[50], pressionado: p.vermelho[900] },
+  },
+  estado: { desativado: { fundo: p.neutro[800], texto: p.neutro[400] } },
+};
+
+const claroContraste: ColorTokens = {
+  ...claro,
+  superficie: { ...claro.superficie, marca: p.dourado[800], destaque: p.azul[800] },
+  texto: { ...claro.texto, secundario: p.neutro[800], marca: p.dourado[800], perigo: p.vermelho[900], sucesso: p.verde[900], aviso: p.laranja[900] },
+  borda: { subtil: p.neutro[600], marca: p.dourado[800], foco: p.azul[800] },
+  icone: { ...claro.icone, secundario: p.neutro[800], marca: p.dourado[800] },
+  botao: {
+    primario: { fundo: p.dourado[800], texto: p.neutro[50], pressionado: p.dourado[900] },
+    secundario: { contorno: p.dourado[800], texto: p.dourado[800] },
+    perigo: { fundo: p.vermelho[700], texto: p.neutro[50], pressionado: p.vermelho[900] },
+  },
+  estado: { desativado: { fundo: p.neutro[200], texto: p.neutro[600] } },
+};
+
 export const themes = { claro, escuro } as const;
+export const themesContraste = { claro: claroContraste, escuro: escuroContraste } as const;
 export type ThemeName = keyof typeof themes;

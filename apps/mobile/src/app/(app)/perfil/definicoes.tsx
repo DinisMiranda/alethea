@@ -26,13 +26,13 @@ export default function Definicoes() {
         <View>
           <Rotulo>Conta</Rotulo>
           <ListRow title="Conta e palavra-passe" subtitle={perfil.data?.email} chevron onPress={() => router.push('/perfil/conta')} />
-          <ListRow title="Privacidade" emBreve />
+          <ListRow title="Privacidade" chevron onPress={() => router.push('/perfil/privacidade')} />
         </View>
         <View>
           <Rotulo>App</Rotulo>
           <ListRow title="Idioma" meta="Português" metaTone="secundario" emBreve />
           <ListRow title="Tema e acessibilidade" meta={NOME_TEMA[aparencia.tema]} metaTone="secundario" chevron onPress={() => router.push('/perfil/tema')} />
-          <ListRow title="Sobre a Alethea" meta={versao ? `Versão ${versao}` : undefined} metaTone="secundario" />
+          <ListRow title="Sobre a Alethea" meta={versao ? `Versão ${versao}` : undefined} metaTone="secundario" chevron onPress={() => router.push('/perfil/sobre')} />
         </View>
         <ListRow title="Terminar sessão" titleTone="perigo" onPress={() => setSair(true)} />
       </ScrollView>
