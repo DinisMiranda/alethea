@@ -4,7 +4,8 @@ A defesa (12–13 de janeiro) pede quatro coisas: **chamadas à API**, **escala 
 
 ## 1. Antes de entrar (30 minutos antes)
 
-1. Liga o Docker Desktop e confirma que tem memória para o stack (8 GB atribuídos chegam).
+1. Liga o Docker Desktop e confirma que tem memória para o stack (8 GB atribuídos chegam) Com 4 GB, os serviços arrancam, mas o Docker acaba por bloquear: um portátil com 8 GB de memória no total não serve para a demonstração.
+   O `deploy-swarm.sh` precisa de internet para construir as imagens. Faz o deploy antes de sair de casa e não contes com a rede da sala.
 2. Se a porta 8080 estiver ocupada (por exemplo, pelo Adminer de outro projeto), pára o que a ocupa, ou usa outra porta no deploy (`GATEWAY_PORT=8088`) e no Postman (`baseUrl`).
 3. Faz o deploy e espera que acabe (1 a 3 minutos):
    ```bash
