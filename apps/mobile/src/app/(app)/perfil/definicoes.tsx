@@ -25,7 +25,7 @@ export default function Definicoes() {
       <ScrollView contentContainerStyle={{ gap: spacing.l, paddingBottom: spacing.xl }}>
         <View>
           <Rotulo>Conta</Rotulo>
-          <ListRow title="Conta e palavra-passe" subtitle={perfil.data?.email} emBreve />
+          <ListRow title="Conta e palavra-passe" subtitle={perfil.data?.email} chevron onPress={() => router.push('/perfil/conta')} />
           <ListRow title="Privacidade" emBreve />
         </View>
         <View>

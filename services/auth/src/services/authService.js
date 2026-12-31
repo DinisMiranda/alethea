@@ -39,6 +39,14 @@ export function createAuthService({ users, sign = signAccessToken, events = { pu
       return user;
     },
 
+    async changePassword(id, { atual, nova }) {
+      const hash = await users.passwordHash(id);
+      if (!hash) throw notFound('Utilizador');
+      // 403 e não 401: a sessão é válida, e a app termina-a quando recebe um 401.
+      if (!(await bcrypt.compare(atual, hash))) throw new HttpError(403, 'A palavra-passe atual não está certa.');
+      if (!(await users.changePassword(id, hash, await bcrypt.hash(nova, 10)))) throw conflict('A palavra-passe mudou entretanto. Tenta outra vez.');
+    },
+
     async deleteMe(id) {
       const removed = await users.remove(id);
       if (!removed) throw notFound('Utilizador');

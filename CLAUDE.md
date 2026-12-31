@@ -133,7 +133,7 @@ Passa sempre os ecrãs para os componentes que já existem e para os tokens. Nã
   - Notas;
   - Offline (RNF06): os dados já vistos ficam no aparelho; os recursos da ficha mudam sem ligação e seguem por uma fila (`src/lib/offline`); os lançamentos sem ligação fazem-se no aparelho e só quem lança os vê (`src/lib/dados/local.ts`);
   - Lembrete da sessão (RF14): notificações locais 1 hora ou 1 dia antes (`src/lib/lembretes.ts`); falta testar em telemóveis reais;
-  - Perfil: editar, sistemas, definições, tema, avisos e preferências de notificações.
+  - Perfil: editar, sistemas, definições, conta (mudar a palavra-passe e eliminar a conta), tema, avisos e preferências de notificações.
 
 **Prazos de CMU** (confirmar no Moodle)
 - Semana de 11/01/2027: relatório final, poster, vídeo e código.

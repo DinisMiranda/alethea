@@ -15,6 +15,15 @@ export const userModel = {
     const { rows } = await pool.query(`SELECT ${PUBLIC}, password_hash AS "passwordHash" FROM users WHERE email = $1`, [email]);
     return rows[0] ?? null;
   },
+  /** Só o resumo da palavra-passe, para a confirmar antes de uma ação sensível. */
+  async passwordHash(id) {
+    return (await pool.query('SELECT password_hash AS h FROM users WHERE id = $1', [id])).rows[0]?.h ?? null;
+  },
+  /** Só muda se a atual ainda for a que foi confirmada (dois pedidos ao mesmo tempo). */
+  async changePassword(id, hashAtual, hashNovo) {
+    const { rowCount } = await pool.query('UPDATE users SET password_hash = $3, updated_at = now() WHERE id = $1 AND password_hash = $2', [id, hashAtual, hashNovo]);
+    return rowCount > 0;
+  },
   async findById(id) {
     const { rows } = await pool.query(`SELECT ${PUBLIC} FROM users WHERE id = $1`, [id]);
     return rows[0] ?? null;

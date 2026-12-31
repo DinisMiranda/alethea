@@ -75,6 +75,13 @@ export const openapi = {
       },
       delete: { tags: ['Utilizadores'], summary: 'Eliminar conta (publica utilizador.eliminado)', security: [{ bearer: [] }], responses: { 204: { description: 'Conta eliminada' } } },
     },
+    '/api/users/me/password': {
+      post: {
+        tags: ['Utilizadores'], summary: 'Mudar a palavra-passe (pede a atual)', security: [{ bearer: [] }],
+        requestBody: json({ type: 'object', required: ['atual', 'nova'], properties: { atual: { type: 'string', format: 'password' }, nova: { type: 'string', format: 'password', minLength: 8, maxLength: 128 } } }),
+        responses: { 204: { description: 'Mudada' }, 400: { description: 'Dados inválidos', ...json(error) }, 403: { description: 'A atual está errada', ...json(error) } },
+      },
+    },
     '/api/users/by-username/{username}': {
       get: { tags: ['Utilizadores'], summary: 'Procurar utilizador (usado pelo serviço Campanhas)', security: [{ bearer: [] }], parameters: [{ in: 'path', name: 'username', required: true, schema: { type: 'string' } }], responses: { 200: { description: 'Utilizador' }, 404: { description: 'Não existe', ...json(error) } } },
     },
