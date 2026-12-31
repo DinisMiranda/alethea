@@ -1,8 +1,10 @@
-"""Publicação de eventos no RabbitMQ (exchange topic alethea.events)."""
+"""Eventos no RabbitMQ (exchange topic alethea.events): publicar e subscrever."""
 import asyncio
 import json
 import logging
+from collections.abc import Awaitable, Callable
 from datetime import datetime, timezone
+from functools import partial
 
 import aio_pika
 
@@ -13,6 +15,34 @@ EXCHANGE = "alethea.events"
 _exchange: aio_pika.abc.AbstractExchange | None = None
 _connection = None
 _tarefa: asyncio.Task | None = None
+_subscricoes: list[tuple[str, list[str], Callable[[dict], Awaitable[None]]]] = []
+
+
+def subscribe(queue: str, patterns: list[str], handler: Callable[[dict], Awaitable[None]]) -> None:
+    """Regista uma subscrição numa fila durável do serviço. Chama-se antes de connect_events."""
+    _subscricoes.append((queue, patterns, handler))
+
+
+async def _tratar(message: aio_pika.abc.AbstractIncomingMessage, handler) -> None:
+    """Se o handler falhar, a mensagem volta à fila uma vez; à segunda é descartada, para não a bloquear."""
+    try:
+        async with message.process(requeue=True, reject_on_redelivered=True):
+            await handler(json.loads(message.body))
+    except Exception as exc:
+        log(logging.ERROR, "falha a processar evento", err=str(exc), repetir=not message.redelivered)
+
+
+async def _preparar_subscricoes(conn) -> None:
+    """Num canal à parte dos lançamentos. O connect_robust refaz as filas e os consumidores ao religar."""
+    if not _subscricoes:
+        return
+    channel = await conn.channel()
+    exchange = await channel.declare_exchange(EXCHANGE, aio_pika.ExchangeType.TOPIC, durable=True)
+    for nome, patterns, handler in _subscricoes:
+        queue = await channel.declare_queue(nome, durable=True)
+        for p in patterns:
+            await queue.bind(exchange, p)
+        await queue.consume(partial(_tratar, handler=handler))
 
 
 async def _ligar_uma_vez(connect=aio_pika.connect_robust) -> None:
@@ -22,6 +52,7 @@ async def _ligar_uma_vez(connect=aio_pika.connect_robust) -> None:
     try:
         channel = await conn.channel(publisher_confirms=True)
         exchange = await channel.declare_exchange(EXCHANGE, aio_pika.ExchangeType.TOPIC, durable=True)
+        await _preparar_subscricoes(conn)
     except Exception:
         await conn.close()
         raise

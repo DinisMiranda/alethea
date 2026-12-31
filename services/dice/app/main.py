@@ -11,7 +11,7 @@ from fastapi.responses import JSONResponse
 from app.config import config
 from app.db import migrate, pool
 from app.lib.errors import HttpError, http_error_handler
-from app.lib.events import close_events, connect_events, publish
+from app.lib.events import close_events, connect_events, publish, subscribe
 from app.lib.logging import log, setup_logging
 from app.models.roll_model import FormulaModel, RollModel
 from app.routes.api import router
@@ -33,8 +33,13 @@ async def lifespan(app: FastAPI):
                 raise
             log(logging.WARNING, "base de dados indisponível, nova tentativa", tentativa=tentativa, err=str(exc))
             await asyncio.sleep(3)
+    service = app.state.service = DiceService(RollModel(), FormulaModel(), publish)
+
+    async def utilizador_eliminado(evento: dict) -> None:
+        await service.on_user_deleted(evento["payload"]["userId"])
+
+    subscribe("dice.utilizadores", ["utilizador.eliminado"], utilizador_eliminado)
     await connect_events()
-    app.state.service = DiceService(RollModel(), FormulaModel(), publish)
     log(logging.INFO, "dice pronto")
     yield
     await close_events()

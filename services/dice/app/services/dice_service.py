@@ -167,3 +167,8 @@ class DiceService:
     async def delete_formula(self, user, formula_id):
         await self.get_formula(user, formula_id)
         await self.formulas.delete(formula_id)
+
+    async def on_user_deleted(self, user_id: str) -> None:
+        """A conta foi eliminada: apaga os lançamentos (que guardam o nome de quem lançou) e as fórmulas."""
+        await self.rolls.delete_by_user(user_id)
+        await self.formulas.delete_by_user(user_id)

@@ -39,6 +39,10 @@ class RollModel:
             cur = await conn.execute("DELETE FROM rolls WHERE id = %s", (roll_id,))
             return cur.rowcount > 0
 
+    async def delete_by_user(self, user_id: str) -> None:
+        async with pool.connection() as conn:
+            await conn.execute("DELETE FROM rolls WHERE user_id = %s", (user_id,))
+
 
 class FormulaModel:
     async def list(self, user_id: str, character_id: str | None) -> list[dict]:
@@ -75,3 +79,7 @@ class FormulaModel:
         async with pool.connection() as conn:
             cur = await conn.execute("DELETE FROM formulas WHERE id = %s", (formula_id,))
             return cur.rowcount > 0
+
+    async def delete_by_user(self, user_id: str) -> None:
+        async with pool.connection() as conn:
+            await conn.execute("DELETE FROM formulas WHERE user_id = %s", (user_id,))

@@ -1,5 +1,6 @@
 """Ligação ao RabbitMQ: o serviço nunca desiste nem falha um lançamento por causa do broker."""
 import asyncio
+import contextlib
 import dataclasses
 
 import pytest
@@ -35,6 +36,7 @@ def limpar(monkeypatch):
     monkeypatch.setattr(events, "_exchange", None)
     monkeypatch.setattr(events, "_connection", None)
     monkeypatch.setattr(events, "_tarefa", None)
+    monkeypatch.setattr(events, "_subscricoes", [])
 
 
 def test_publish_nao_falha_o_pedido_se_o_broker_falhar(monkeypatch):
@@ -72,3 +74,61 @@ def test_continua_a_tentar_em_segundo_plano_depois_de_10_falhas():
 
     asyncio.run(cenario())
     assert events._connection is boa
+
+
+class FilaFalsa:
+    def __init__(self):
+        self.ligada_a, self.consumidor = [], None
+
+    async def bind(self, exchange, routing_key):
+        self.ligada_a.append(routing_key)
+
+    async def consume(self, callback):
+        self.consumidor = callback
+
+
+class Mensagem:
+    """Imita o process() do aio_pika: repete uma vez, descarta à segunda."""
+
+    def __init__(self, body, redelivered=False):
+        self.body, self.redelivered, self.fim = body, redelivered, None
+
+    @contextlib.asynccontextmanager
+    async def process(self, requeue=False, reject_on_redelivered=False):
+        try:
+            yield
+            self.fim = "ack"
+        except Exception:
+            self.fim = "descartada" if self.redelivered and reject_on_redelivered else "repetir" if requeue else "descartada"
+            raise
+
+
+def test_subscreve_ao_ligar_e_uma_falha_repete_so_uma_vez():
+    fila, recebidos = FilaFalsa(), []
+
+    class Conn(ConnFalsa):
+        async def declare_queue(self, nome, durable):
+            assert (nome, durable) == ("dice.utilizadores", True)
+            return fila
+
+    async def handler(evento):
+        if evento["payload"]["userId"] == "mau":
+            raise RuntimeError("base de dados a mudar de primário")
+        recebidos.append(evento["payload"]["userId"])
+
+    async def connect(url):
+        return Conn()
+
+    async def cenario():
+        events.subscribe("dice.utilizadores", ["utilizador.eliminado"], handler)
+        await events.connect_events(espera=0, connect=connect)
+        boa = Mensagem(b'{"payload": {"userId": "u1"}}')
+        ma = Mensagem(b'{"payload": {"userId": "mau"}}')
+        outra_vez = Mensagem(b'{"payload": {"userId": "mau"}}', redelivered=True)
+        for m in (boa, ma, outra_vez):
+            await fila.consumidor(m)  # nunca lança: o consumidor continua vivo
+        return [m.fim for m in (boa, ma, outra_vez)]
+
+    assert asyncio.run(cenario()) == ["ack", "repetir", "descartada"]
+    assert fila.ligada_a == ["utilizador.eliminado"]
+    assert recebidos == ["u1"]

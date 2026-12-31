@@ -170,3 +170,17 @@ def test_vampiro_usa_a_fome_da_ficha_por_omissao():
     assert len(res["detail"]["resultado"]["fome"]) == 3
     res = run(_servico("Vampiro: A Máscara 5e", 3, 1, fome=3).roll(user, {"characterId": "v1", "attribute": "Destreza", "hunger": 0}))
     assert res["detail"]["resultado"]["fome"] == []
+
+
+def test_conta_eliminada_apaga_os_lancamentos_e_as_formulas_so_dessa_pessoa():
+    class Tabela:
+        def __init__(self):
+            self.donos = ["u1", "u2", "u1"]
+
+        async def delete_by_user(self, user_id):
+            self.donos = [d for d in self.donos if d != user_id]
+
+    rolls, formulas = Tabela(), Tabela()
+    run(DiceService(rolls, formulas, no_publish).on_user_deleted("u1"))
+    assert rolls.donos == ["u2"]
+    assert formulas.donos == ["u2"]
