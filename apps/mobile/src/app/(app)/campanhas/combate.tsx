@@ -6,6 +6,7 @@ import { Dices, Flag, Tv, Undo2 } from 'lucide-react-native';
 import { fonts, radius, spacing } from '@alethea/tokens';
 import { CombatenteSheet } from '@/components/combate/CombatenteSheet';
 import { ListaCombatentes } from '@/components/combate/Combatentes';
+import { ResumoCombateSheet } from '@/components/combate/ResumoSheet';
 import { InimigoSheet } from '@/components/combate/InimigoSheet';
 import { Confirmar } from '@/components/Confirmar';
 import { Button, Header, IconButton, Rotulo, Screen, Text } from '@/components/ui';
@@ -13,6 +14,7 @@ import { erroDe } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { aSeguir, fichasForaDoCombate, pedidoIniciativa, regraIniciativa, resumoCombate } from '@/lib/combate';
 import { useMesa } from '@/lib/mesa';
+import { resumirCombate } from '@/lib/resumoCombate';
 import { useCampaign, useCampaignCharacters } from '@/lib/queries';
 import type { Combate } from '@/lib/types';
 import { useAbrirCombate, useCombate, useMudarCombate, useSeguirCombate } from '@/lib/useCombate';
@@ -28,6 +30,8 @@ export default function CombateEcra() {
   useSeguirCombate(id);
   const mestre = campanha.data?.role === 'mestre';
   const c = combate.data;
+  // Vive aqui e não na Mesa, que desaparece quando o combate termina.
+  const [rascunho, setRascunho] = useState<string | null>(null);
 
   return (
     <Screen largura="texto">
@@ -41,8 +45,9 @@ export default function CombateEcra() {
             <Button label="Tentar outra vez" variant="contorno" size="m" onPress={() => { void campanha.refetch(); void combate.refetch(); }} />
           </View>
         ) : <ActivityIndicator color={colors.icone.marca} />
-      ) : c ? <Mesa c={c} nome={campanha.data.name} sistema={campanha.data.system} mestre={mestre} />
+      ) : c ? <Mesa c={c} nome={campanha.data.name} sistema={campanha.data.system} mestre={mestre} onTerminado={setRascunho} />
         : <SemCombate campaignId={id} mestre={mestre} />}
+      {rascunho && mestre ? <ResumoCombateSheet campaignId={id} rascunho={rascunho} onClose={() => setRascunho(null)} /> : null}
     </Screen>
   );
 }
@@ -69,7 +74,7 @@ function EcraLigado() {
   return null;
 }
 
-function Mesa({ c, nome, sistema: nomeSistema, mestre }: { c: Combate; nome: string; sistema: string; mestre: boolean }) {
+function Mesa({ c, nome, sistema: nomeSistema, mestre, onTerminado }: { c: Combate; nome: string; sistema: string; mestre: boolean; onTerminado: (rascunho: string | null) => void }) {
   const eu = useAuth((s) => s.user?.id);
   const focado = useIsFocused();
   const { sistema } = useCatalogoDaCampanha(c.campaignId, nomeSistema);
@@ -141,7 +146,11 @@ function Mesa({ c, nome, sistema: nomeSistema, mestre }: { c: Combate; nome: str
       {aTerminar ? (
         <Confirmar Icon={Flag} titulo="Terminar o combate?" texto="Sai do ecrã de toda a mesa. Os PV ficam guardados nas fichas." acao="Terminar combate"
           aCorrer={terminar.isPending} erro={erroDe(terminar.error)} onClose={() => setATerminar(false)}
-          onConfirmar={() => terminar.mutate({ repetir: true, pedido: () => ({ caminho: '/terminar' }) })} />
+          onConfirmar={() => {
+            const rascunho = resumirCombate(c);
+            // mutateAsync: ao terminar, este ecrã sai antes de um onSuccess do mutate chegar a correr.
+            terminar.mutateAsync({ repetir: true, pedido: () => ({ caminho: '/terminar' }) }).then(() => onTerminado(rascunho), () => {});
+          }} />
       ) : null}
     </View>
   );
