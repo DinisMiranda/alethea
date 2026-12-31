@@ -146,7 +146,9 @@ Passa sempre os ecrãs para os componentes que já existem e para os tokens. Nã
 3. **Login com Google** (RF01): não existe. Precisa das credenciais OAuth da equipa.
 4. **Testes:** telemóveis reais (Android e iOS), iPad e PC, e teste SUS com 5 pessoas (RNF08).
 
-Se faltar tempo, passam a trabalho futuro: relógio e resumo automático do combate (RF18).
+O resumo automático do combate (RF18) está feito: ao terminar, o mestre revê um rascunho e junta-o ao diário (`src/lib/resumoCombate.ts`).
+
+Se faltar tempo, passa a trabalho futuro: relógio.
 
 **Calendário proposto**
 - Até 04/01: ponto 1.
