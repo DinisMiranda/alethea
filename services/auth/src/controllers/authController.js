@@ -11,6 +11,7 @@ const resetSchema = forgotSchema.extend({
   code: z.string().max(20).transform((c) => c.replace(/[\s-]/g, '').toUpperCase()).pipe(z.string().length(8, 'O código tem 8 caracteres.')),
   password: registerSchema.shape.password,
 });
+const passwordSchema = z.object({ atual: z.string().min(1, 'Escreve a palavra-passe atual.').max(128), nova: registerSchema.shape.password });
 const loginSchema = z.object({ email: z.email().transform((e) => e.toLowerCase()), password: z.string().min(1) });
 // As preferências são guardadas por junção rasa (preferences || novo). Por isso os subobjetos
 // (notificacoes, acessibilidade) têm de vir inteiros: um pedido parcial apagaria os outros campos.
@@ -61,6 +62,10 @@ export function createAuthController(service, recovery) {
     },
     me: async (req, res) => res.json(await service.me(req.user.id)),
     updateMe: async (req, res) => res.json(await service.updateMe(req.user.id, parse(updateSchema, req.body))),
+    changePassword: async (req, res) => {
+      await service.changePassword(req.user.id, parse(passwordSchema, req.body));
+      res.status(204).end();
+    },
     deleteMe: async (req, res) => {
       await service.deleteMe(req.user.id);
       res.status(204).end();

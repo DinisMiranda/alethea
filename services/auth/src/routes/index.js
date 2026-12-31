@@ -15,6 +15,7 @@ export function createRoutes(controller) {
   users.use(requireAuth);
   users.get('/me', controller.me);
   users.patch('/me', controller.updateMe);
+  users.post('/me/password', controller.changePassword);
   users.delete('/me', controller.deleteMe);
   users.get('/by-username/:username', controller.byUsername);
 

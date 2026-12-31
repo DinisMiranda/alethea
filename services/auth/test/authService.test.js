@@ -13,6 +13,8 @@ function memoryUsers() {
     },
     findByEmailWithHash: async (email) => rows.find((r) => r.email === email) ?? null,
     findById: async (id) => rows.find((r) => r.id === id) ?? null,
+    passwordHash: async (id) => rows.find((r) => r.id === id)?.passwordHash ?? null,
+    changePassword: async (id, atual, novo) => { const r = rows.find((x) => x.id === id && x.passwordHash === atual); if (r) r.passwordHash = novo; return !!r; },
     remove: async (id) => rows.splice(rows.findIndex((r) => r.id === id), 1).length > 0,
   };
 }
@@ -43,6 +45,16 @@ describe('authService', () => {
     const ok = await service.login({ email: 'r@x.pt', password: 'segredo123' });
     expect(ok.user).not.toHaveProperty('passwordHash');
     await expect(service.login({ email: 'r@x.pt', password: 'errada' })).rejects.toMatchObject({ status: 401 });
+  });
+
+  it('muda a palavra-passe só com a atual certa', async () => {
+    const { service } = setup();
+    const { user } = await service.register({ username: 'rita', email: 'r@x.pt', password: 'segredo123' });
+    await expect(service.changePassword(user.id, { atual: 'errada', nova: 'outra-boa-1' })).rejects.toMatchObject({ status: 403 });
+    await service.changePassword(user.id, { atual: 'segredo123', nova: 'outra-boa-1' });
+    await expect(service.login({ email: 'r@x.pt', password: 'segredo123' })).rejects.toMatchObject({ status: 401 });
+    await expect(service.login({ email: 'r@x.pt', password: 'outra-boa-1' })).resolves.toMatchObject({ user: { id: user.id } });
+    await expect(service.changePassword('ninguem', { atual: 'a', nova: 'outra-boa-1' })).rejects.toMatchObject({ status: 404 });
   });
 
   it('elimina a conta e publica utilizador.eliminado', async () => {

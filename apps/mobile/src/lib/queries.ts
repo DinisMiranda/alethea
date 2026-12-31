@@ -137,6 +137,11 @@ export const useGuardarRegisto = (campaignId: string) =>
 export const useApagarRegisto = (campaignId: string) =>
   useApiMutation((id: string) => api(`/campaigns/${campaignId}/diario/${id}`, { method: 'DELETE' }), [keys.diario(campaignId)]);
 
+export const useMudarPassword = () =>
+  useApiMutation((b: { atual: string; nova: string }) => api('/users/me/password', { method: 'POST', json: b }), []);
+
+export const useEliminarConta = () => useApiMutation(() => api('/users/me', { method: 'DELETE' }), []);
+
 /** TVs ligadas à mesa (só o mestre). */
 export const useTvs = (campaignId: string | null) =>
   useQuery({ queryKey: keys.tvs(campaignId ?? ''), queryFn: () => api<Tv[]>(`/combates/tvs?campaignId=${campaignId}`), enabled: !!campaignId });
