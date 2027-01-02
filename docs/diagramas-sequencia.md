@@ -257,6 +257,8 @@ sequenceDiagram
     participant C as Campanhas
     participant P as Personagens
     participant N as Notificações
+    participant D as Dados
+    participant T as Tempo real
 
     U->>GW: DELETE /api/users/me
     GW->>A: encaminha
@@ -272,6 +274,12 @@ sequenceDiagram
     and
         MQ-)N: utilizador.eliminado
         N->>N: apaga os avisos
+    and
+        MQ-)D: utilizador.eliminado
+        D->>D: apaga lançamentos e fórmulas
+    and
+        MQ-)T: utilizador.eliminado
+        T->>T: apaga os combates de que é mestre e tira as suas fichas dos outros
     end
     Note over MQ: se um serviço estiver em baixo, a mensagem<br/>espera na fila quorum até ele voltar
 ```

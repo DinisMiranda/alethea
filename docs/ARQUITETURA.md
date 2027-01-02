@@ -106,7 +106,7 @@ Exchange `alethea.events` do tipo *topic*. Cada mensagem tem o formato `{ type, 
 | Evento | Publicado por | Consumido por | Efeito |
 |---|---|---|---|
 | `utilizador.registado` | auth | notifications | Aviso de boas-vindas |
-| `utilizador.eliminado` | auth | campaigns, characters, notifications, realtime | Cada serviço apaga os dados desse utilizador |
+| `utilizador.eliminado` | auth | campaigns, characters, dice, notifications, realtime | Cada serviço apaga os dados desse utilizador |
 | `combate.atualizado` | realtime | realtime (todas as réplicas) | Cada réplica envia o combate às ligações que tem abertas |
 | `combate.tv` | realtime | realtime (todas as réplicas) | Fecha a ligação da TV que o mestre desligou ou cujas opções mudou |
 | `personagem.recurso` | characters | realtime (todas as réplicas) | Os PV mudados na ficha aparecem no combate |
