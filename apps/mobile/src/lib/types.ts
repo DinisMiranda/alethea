@@ -147,7 +147,8 @@ export type RollBody = {
 };
 
 export type Notificacoes = { sessoes: boolean; lembreteAtivo: boolean; lembrete: '1h' | '1d'; convites: boolean };
-export type Acessibilidade = { reduzirAnimacoes: boolean; negrito: boolean; vibrarDados: boolean };
+/** altoContraste é opcional: as contas mais antigas não o têm. */
+export type Acessibilidade = { reduzirAnimacoes: boolean; negrito: boolean; vibrarDados: boolean; altoContraste?: boolean };
 
 /** Junção rasa no servidor: notificacoes e acessibilidade vão sempre inteiras. */
 export type Preferences = {

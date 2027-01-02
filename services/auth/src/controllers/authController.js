@@ -39,6 +39,7 @@ export const updateSchema = z.object({
       reduzirAnimacoes: z.boolean(),
       negrito: z.boolean(),
       vibrarDados: z.boolean(),
+      altoContraste: z.boolean().optional(), // opcional: as versões mais antigas da app não o mandam
     }).optional(),
   }).optional(),
 });

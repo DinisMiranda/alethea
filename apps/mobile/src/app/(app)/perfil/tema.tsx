@@ -26,7 +26,8 @@ export default function TemaAcessibilidade() {
   const mudarTema = (tema: Tema) => { setAparencia({ tema }); guardar.mutate({ preferences: { tema } }); };
   const mudarEscala = (v: string) => { const n = Number(v); setAparencia({ escalaTexto: n }); guardar.mutate({ preferences: { tamanhoTexto: n } }); };
   const mudarAcess = (m: Partial<Acessibilidade>) => {
-    setAparencia({ ...(m.negrito !== undefined ? { negrito: m.negrito } : {}), ...(m.reduzirAnimacoes !== undefined ? { reduzirAnimacoes: m.reduzirAnimacoes } : {}) });
+    const { vibrarDados: _, ...visual } = m; // o resto vê-se logo; a vibração só se lê ao lançar
+    setAparencia(visual);
     guardar.mutate({ preferences: { acessibilidade: juntarAcessibilidade(acess, m) } });
   };
 
@@ -53,7 +54,7 @@ export default function TemaAcessibilidade() {
           <Opcao titulo="Reduzir animações" subtitulo="Menos movimento nos dados e nos menus" valor={acess.reduzirAnimacoes} onChange={(v) => mudarAcess({ reduzirAnimacoes: v })} />
           <Opcao titulo="Texto em negrito" valor={acess.negrito} onChange={(v) => mudarAcess({ negrito: v })} />
           <Opcao titulo="Vibrar ao rolar dados" valor={acess.vibrarDados} onChange={(v) => mudarAcess({ vibrarDados: v })} />
-          <ListRow title="Alto contraste" emBreve />
+          <Opcao titulo="Alto contraste" subtitulo="Texto e linhas mais fortes, nos dois temas" valor={!!acess.altoContraste} onChange={(v) => mudarAcess({ altoContraste: v })} />
         </View>
         {guardar.error ? <Text variant="corpo/s" tone="perigo">{erroDe(guardar.error)}</Text> : null}
       </ScrollView>

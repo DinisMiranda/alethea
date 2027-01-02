@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type PropsWithChildren } from 'react';
 import { useColorScheme } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
-import { themes, type ColorTokens, type ThemeName } from '@alethea/tokens';
+import { themes, themesContraste, type ColorTokens, type ThemeName } from '@alethea/tokens';
 import { escalaValida, temaEfetivo } from '@/lib/preferencias';
 import { storage } from '@/lib/storage';
 import type { Preferences } from '@/lib/types';
@@ -12,6 +12,7 @@ export type Aparencia = {
   escalaTexto: number;
   negrito: boolean;
   reduzirAnimacoes: boolean;
+  altoContraste: boolean;
 };
 
 type ThemeContextValue = {
@@ -25,7 +26,7 @@ type ThemeContextValue = {
 };
 
 const CHAVE = 'alethea.aparencia';
-const PADRAO: Aparencia = { tema: 'escuro', escalaTexto: 1, negrito: false, reduzirAnimacoes: false };
+const PADRAO: Aparencia = { tema: 'escuro', escalaTexto: 1, negrito: false, reduzirAnimacoes: false, altoContraste: false };
 const ThemeContext = createContext<ThemeContextValue | null>(null);
 
 function lerGuardada(raw: string | null): Partial<Aparencia> {
@@ -59,7 +60,7 @@ export function AletheaThemeProvider({ children }: PropsWithChildren) {
     const name = temaEfetivo(aparencia.tema, sistema === 'light' || sistema === 'dark' ? sistema : null);
     return {
       name,
-      colors: themes[name],
+      colors: (aparencia.altoContraste ? themesContraste : themes)[name],
       aparencia,
       reduzirMovimento: movimentoSistema || aparencia.reduzirAnimacoes,
       setAparencia,

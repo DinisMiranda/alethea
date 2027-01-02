@@ -17,7 +17,7 @@ describe('preferências do perfil (Drafts3)', () => {
   it('aceita as preferências de notificações e de acessibilidade', () => {
     const r = ok({
       notificacoes: { lembreteAtivo: true, lembrete: '1d', convites: false, sessoes: true },
-      acessibilidade: { reduzirAnimacoes: true, negrito: false, vibrarDados: true },
+      acessibilidade: { reduzirAnimacoes: true, negrito: false, vibrarDados: true, altoContraste: true },
     });
     expect(r.success).toBe(true);
     expect(ok({ notificacoes: { sessoes: true, lembreteAtivo: true, lembrete: '3h', convites: true } }).success).toBe(false);
